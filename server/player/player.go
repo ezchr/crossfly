@@ -634,11 +634,23 @@ func (p *Player) updateFallState(distanceThisTick float64) {
 			p.fall(p.fallDistance)
 		}
 		p.ResetFallDistance()
-	case distanceThisTick < 0 && distanceThisTick < p.fallDistance:
-		p.fallDistance -= distanceThisTick
-	default:
+	case p.Flying() || p.hasFallResetEffect():
+		// Flight, Slow Falling and Levitation end a fall, as in vanilla.
 		p.ResetFallDistance()
+	case distanceThisTick < 0:
+		p.fallDistance -= distanceThisTick
 	}
+	// Moving up or not moving vertically in the air keeps the fall distance, as in vanilla
+	// (Actor::checkFallDamage / Entity.checkFallDamage): a jump or a knockback during a fall does
+	// not cancel it, and neither do tiny upward moves sent to dodge fall damage. Water, lava,
+	// cobwebs, ladders and vines reset it from their EntityInside, gliding sets it to 1.
+}
+
+// hasFallResetEffect reports whether the player has an effect that ends any fall.
+func (p *Player) hasFallResetEffect() bool {
+	_, slow := p.Effect(effect.SlowFalling)
+	_, lev := p.Effect(effect.Levitation)
+	return slow || lev
 }
 
 // fall is called when a falling entity hits the ground.
@@ -3347,9 +3359,15 @@ func (p *Player) Move(deltaPos mgl64.Vec3, deltaYaw, deltaPitch float64) {
 		logNonFinite("move", deltaPos)
 		return
 	}
-	if p.Dead() || (deltaPos.ApproxEqual(mgl64.Vec3{}) && mgl64.FloatEqual(deltaYaw, 0) && mgl64.FloatEqual(deltaPitch, 0)) {
+	if p.Dead() {
 		p.onGround = true
-		p.updateFallState(deltaPos.Y())
+		p.ResetFallDistance()
+		return
+	}
+	if deltaPos.ApproxEqual(mgl64.Vec3{}) && mgl64.FloatEqual(deltaYaw, 0) && mgl64.FloatEqual(deltaPitch, 0) {
+		// Nothing moved: the ground state and the fall stay as they are. Taking a still move as
+		// landing would end a fall in the air without damage (a no-fall: a still move every few
+		// ticks of the fall).
 		return
 	}
 	if p.immobile {
