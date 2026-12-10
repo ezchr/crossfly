@@ -567,7 +567,8 @@ func (srv *Server) defaultGameData() minecraft.GameData {
 			RewindHistorySize:                40,
 			ServerAuthoritativeBlockBreaking: true,
 		},
-		Dimensions: srv.customDimensions,
+		Dimensions:  srv.customDimensions,
+		VoxelShapes: vanillaVoxelShapes(),
 	}
 }
 
