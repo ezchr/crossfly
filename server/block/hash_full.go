@@ -25,7 +25,7 @@ func (d IronDoor) Hash() (uint64, uint64) {
 }
 
 func (r RedstoneRepeater) Hash() (uint64, uint64) {
-	return hashRedstoneRepeater, uint64(r.Facing) | uint64(boolByte(r.Powered))<<2 | uint64(r.Delay)<<3
+	return hashRedstoneRepeater, uint64(r.Facing) | uint64(boolByte(r.Powered))<<2 | uint64(r.Delay)<<3 | uint64(boolByte(r.Locked))<<5
 }
 
 func (c RedstoneComparator) Hash() (uint64, uint64) {

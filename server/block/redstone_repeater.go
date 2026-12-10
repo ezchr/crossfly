@@ -27,6 +27,9 @@ type RedstoneRepeater struct {
 	Powered bool
 	// Delay is the delay in redstone ticks, less one: 0 to 3.
 	Delay int
+	// Locked is the locked state of the block (Bedrock 1.26.70 on). Whether the repeater is locked is worked out
+	// from its sides; this only keeps the state a world was saved with.
+	Locked bool
 }
 
 var (
@@ -64,7 +67,7 @@ func (r RedstoneRepeater) EncodeBlock() (string, map[string]any) {
 	if r.Powered {
 		name = "minecraft:powered_repeater"
 	}
-	return name, map[string]any{"minecraft:cardinal_direction": r.Facing.String(), "repeater_delay": int32(r.Delay)}
+	return name, map[string]any{"minecraft:cardinal_direction": r.Facing.String(), "locked": r.Locked, "repeater_delay": int32(r.Delay)}
 }
 
 // UseOnBlock places the repeater on a full top face, pointing away from the player.
@@ -235,7 +238,9 @@ func allRedstoneRepeaters() (repeaters []world.Block) {
 	for _, d := range cube.Directions() {
 		for _, p := range []bool{false, true} {
 			for delay := range 4 {
-				repeaters = append(repeaters, RedstoneRepeater{Facing: d, Powered: p, Delay: delay})
+				for _, l := range []bool{false, true} {
+					repeaters = append(repeaters, RedstoneRepeater{Facing: d, Powered: p, Delay: delay, Locked: l})
+				}
 			}
 		}
 	}
