@@ -31,7 +31,7 @@ type File struct {
 	Data []byte
 }
 
-// Entities returns the 129 entity definition files, sorted by name.
+// Entities returns the 131 entity definition files, sorted by name.
 func Entities() []File { return files(entities, "entities") }
 
 // SpawnRules returns the spawn rule files, sorted by name.

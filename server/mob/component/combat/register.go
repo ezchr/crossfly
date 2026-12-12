@@ -10,12 +10,14 @@ package combat
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/df-mc/dragonfly/server/item"
 
 	"github.com/df-mc/dragonfly/server/mob"
 )
 
 func init() {
 	mob.RegisterComponent("minecraft:shooter", newShooter)
+	item.ThrowDefinedProjectile = throwDefined
 	mob.RegisterComponent("minecraft:explode", newExplode)
 	mob.RegisterComponent("minecraft:burns_in_daylight", newBurnsInDaylight)
 	mob.RegisterComponent("minecraft:environment_sensor", newEnvironmentSensor)

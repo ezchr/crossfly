@@ -32,7 +32,9 @@ var javaEntityName = map[string]string{
 	"minecraft:npc":                    "",
 	"minecraft:agent":                  "",
 	"minecraft:test_moving_ent":        "",
-	"minecraft:cushion":                "minecraft:cushion", // 26.3; older versions have none
+	"minecraft:cushion":                "minecraft:cushion",  // 26.3; older versions have none
+	"minecraft:frostbite":              "minecraft:zombie",   // Bedrock 1.26.70; Java 26.3 has no frostbite
+	"minecraft:ice_ball":               "minecraft:snowball", // Bedrock 1.26.70
 	"dragonfly:text":                   "minecraft:text_display",
 
 	// Bedrock ids Java spells differently. minecraft:boat and minecraft:chest_boat are one id for

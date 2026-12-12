@@ -15,7 +15,7 @@ import (
 	"github.com/df-mc/dragonfly/server/mob/data"
 )
 
-// TestLoadAllDefinitions parses all 129 vanilla definitions and reports the
+// TestLoadAllDefinitions parses all 131 vanilla definitions (1.26.70 adds frostbite and ice_ball) and reports the
 // component keys no linked package supports yet, most used first. Run with
 // -v to see the report; MOB_SUPPORT_REPORT=<file> also writes it to a file.
 func TestLoadAllDefinitions(t *testing.T) {
@@ -23,8 +23,8 @@ func TestLoadAllDefinitions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(defs) != 129 {
-		t.Fatalf("got %d definitions, want 129", len(defs))
+	if len(defs) != 131 {
+		t.Fatalf("got %d definitions, want 131", len(defs))
 	}
 	ids := map[string]bool{}
 	type usage struct {
@@ -121,7 +121,7 @@ func TestSpawnRulesEmbedded(t *testing.T) {
 		}
 		n++
 	}
-	if n != 60 {
-		t.Fatalf("got %d spawn rule files, want 60", n)
+	if n != 61 {
+		t.Fatalf("got %d spawn rule files, want 61", n)
 	}
 }
