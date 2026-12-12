@@ -265,6 +265,9 @@ const (
 	hashRespawnAnchor
 	hashHeavyCore
 	hashMobSpawner
+	hashPackedIceBricks
+	hashChiseledPackedIce
+	hashSnowBricks
 	hashCustomBlockBase
 )
 
@@ -1230,4 +1233,16 @@ func (r RespawnAnchor) Hash() (uint64, uint64) {
 
 func (HeavyCore) Hash() (uint64, uint64) {
 	return hashHeavyCore, 0
+}
+
+func (PackedIceBricks) Hash() (uint64, uint64) {
+	return hashPackedIceBricks, 0
+}
+
+func (ChiseledPackedIce) Hash() (uint64, uint64) {
+	return hashChiseledPackedIce, 0
+}
+
+func (SnowBricks) Hash() (uint64, uint64) {
+	return hashSnowBricks, 0
 }

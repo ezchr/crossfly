@@ -93,6 +93,10 @@ func encodeWallBlock(block world.Block) string {
 		if !block.Chiseled {
 			return "sulfur"
 		}
+	case PackedIceBricks:
+		return "packed_ice_brick"
+	case SnowBricks:
+		return "snow_brick"
 	case SulfurBricks:
 		return "sulfur_brick"
 	case Tuff:
@@ -140,6 +144,8 @@ func WallBlocks() []world.Block {
 		StoneBricks{},
 		Sulfur{},
 		SulfurBricks{},
+		PackedIceBricks{},
+		SnowBricks{},
 		Tuff{},
 		TuffBricks{},
 	}

@@ -155,6 +155,10 @@ func encodeSlabBlock(block world.Block, double bool) (id string, suffix string) 
 		if !block.Chiseled {
 			return "sulfur", suffix
 		}
+	case PackedIceBricks:
+		return "packed_ice_brick", suffix
+	case SnowBricks:
+		return "snow_brick", suffix
 	case SulfurBricks:
 		return "sulfur_brick", suffix
 	case Tuff:
@@ -210,6 +214,8 @@ func SlabBlocks() []world.Block {
 		Stone{},
 		Sulfur{},
 		SulfurBricks{},
+		PackedIceBricks{},
+		SnowBricks{},
 		Tuff{},
 		TuffBricks{},
 	}
