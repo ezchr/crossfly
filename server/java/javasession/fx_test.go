@@ -80,7 +80,7 @@ func TestFxNamesResolve(t *testing.T) {
 		}
 	}
 	for _, d := range sound.MusicDiscs() {
-		if jukeboxSongs[d.Uint8()] < 0 {
+		if jukeboxSongs[d.Uint8()] < 0 && d != sound.DiscFlurry() { // flurry: Bedrock 1.26.70, not in Java 26.3
 			t.Errorf("disc %v has no jukebox song", d)
 		}
 	}

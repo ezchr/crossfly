@@ -1125,6 +1125,8 @@ func (s *Session) playSound(pos mgl64.Vec3, t world.Sound, disableRelative bool)
 			pk.SoundType = packet.SoundEventRecordTears
 		case sound.DiscLavaChicken():
 			pk.SoundType = packet.SoundEventRecordLavaChicken
+		case sound.DiscFlurry():
+			pk.SoundType = packet.SoundEventRecordFlurry
 		default:
 			panic(fmt.Errorf("disc (%v) does not have sound", so.DiscType.String()))
 		}

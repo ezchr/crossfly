@@ -131,6 +131,7 @@ var javaDiscSignal = map[string]int{
 	"creator":           12,
 	"creator_music_box": 11,
 	"far":               5,
+	"flurry":            7, // Java 26.4 (not in the 26.3 data)
 	"lava_chicken":      9,
 	"mall":              6,
 	"mellohi":           7,

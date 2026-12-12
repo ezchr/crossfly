@@ -10,7 +10,7 @@ import (
 )
 
 func TestJukeboxComparatorReadings(t *testing.T) {
-	expected := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 13, 15, 14, 12, 11, 13, 10, 9}
+	expected := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 13, 15, 14, 12, 11, 13, 10, 9, 7}
 	for i, disc := range sound.MusicDiscs() {
 		got, ok := redstoneAnalogOutput(cube.Pos{}, Jukebox{Item: item.NewStack(item.MusicDisc{DiscType: disc}, 1)}, nil)
 		if !ok || got != expected[i] {

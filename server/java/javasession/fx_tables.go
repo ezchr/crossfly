@@ -201,7 +201,7 @@ var bedrockEffectNames = map[int]string{
 var discSongs = [...]string{
 	"13", "cat", "blocks", "chirp", "far", "mall", "mellohi", "stal", "strad", "ward", "11", "wait",
 	"otherside", "pigstep", "5", "relic", "creator", "creator_music_box", "precipice", "tears",
-	"lava_chicken",
+	"lava_chicken", "flurry",
 }
 
 // soundOverrides are Bedrock sound names mapped by hand, ahead of bedrockSoundNames (generated from

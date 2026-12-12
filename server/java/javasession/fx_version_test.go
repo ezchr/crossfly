@@ -64,6 +64,9 @@ func TestFxNamesResolve262(t *testing.T) {
 		}
 	}
 	for _, d := range sound.MusicDiscs() {
+		if d == sound.DiscFlurry() {
+			continue // Bedrock 1.26.70; no Java 26.3 jukebox song
+		}
 		if version.Map(l.jukeboxSong, jukeboxSongs[d.Uint8()]) < 0 {
 			t.Errorf("disc %v has no 26.2 jukebox song", d)
 		}

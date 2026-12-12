@@ -115,12 +115,17 @@ func DiscLavaChicken() DiscType {
 	return DiscType{20}
 }
 
+// DiscFlurry returns the music disc "Flurry" (Bedrock 1.26.70).
+func DiscFlurry() DiscType {
+	return DiscType{21}
+}
+
 // MusicDiscs returns a list of all existing music discs.
 func MusicDiscs() []DiscType {
 	return []DiscType{
 		Disc13(), DiscCat(), DiscBlocks(), DiscChirp(), DiscFar(), DiscMall(), DiscMellohi(), DiscStal(),
 		DiscStrad(), DiscWard(), Disc11(), DiscWait(), DiscOtherside(), DiscPigstep(), Disc5(), DiscRelic(),
-		DiscCreator(), DiscCreatorMusicBox(), DiscPrecipice(), DiscTears(), DiscLavaChicken(),
+		DiscCreator(), DiscCreatorMusicBox(), DiscPrecipice(), DiscTears(), DiscLavaChicken(), DiscFlurry(),
 	}
 }
 
@@ -177,6 +182,8 @@ func (d disc) String() string {
 		return "tears"
 	case 20:
 		return "lava_chicken"
+	case 21:
+		return "flurry"
 	}
 	panic("unknown record type")
 }
@@ -209,7 +216,7 @@ func (d disc) Author() string {
 		return "Aaron Cherof"
 	case 19:
 		return "Amos Roddy"
-	case 20:
+	case 20, 21:
 		return "Hyper Potions"
 	}
 	panic("unknown record type")

@@ -22,6 +22,12 @@ type Jukebox struct {
 
 	// handle is the sound handle of the music disc currently playing.
 	handle uint64
+	// PlaylistPosition is the slot of the playlist chest above the jukebox that the disc came from
+	// (Bedrock 1.26.70 jukebox playlists).
+	PlaylistPosition int
+	// fromPlaylist is true if the disc playing came from the playlist chest.
+	fromPlaylist bool
+
 	// started is the world tick the music disc started playing at.
 	started int64
 }
@@ -52,6 +58,8 @@ var discSeconds = map[sound.DiscType]float64{
 	sound.DiscOtherside(): 195, sound.DiscPigstep(): 149, sound.Disc5(): 178, sound.DiscRelic(): 218,
 	sound.DiscCreator(): 176, sound.DiscCreatorMusicBox(): 73, sound.DiscPrecipice(): 299,
 	sound.DiscTears(): 175, sound.DiscLavaChicken(): 134,
+	// Flurry (1.26.70) plays for the 2:34 of the track; its BDS duration was not read out.
+	sound.DiscFlurry(): 154,
 }
 
 // startDisc puts the disc s in the jukebox at pos and starts the music.
@@ -78,6 +86,9 @@ func (j Jukebox) ScheduledTick(pos cube.Pos, tx *world.Tx, _ *rand.Rand) {
 	if float64(elapsed)*0.05 > discSeconds[d] {
 		tx.PlaySound(pos.Vec3Centre(), sound.MusicDiscEnd{Handle: j.handle})
 		jukeboxPlaying(tx, pos, false)
+		if j.playlistNext(pos, tx) {
+			return
+		}
 		// The song is over: the disc stays, but the jukebox no longer plays (nor gives a redstone signal).
 		j.handle = 0
 		tx.SetBlock(pos, j, nil)
@@ -100,6 +111,7 @@ func (j Jukebox) InsertItem(h Hopper, pos cube.Pos, tx *world.Tx) bool {
 
 		if m, ok := sourceStack.Item().(item.MusicDisc); ok {
 			_ = h.inventory.SetItem(sourceSlot, sourceStack.Grow(-1))
+			j.fromPlaylist = false
 			j.startDisc(pos, tx, sourceStack, m.DiscType)
 			return true
 		}
@@ -147,9 +159,12 @@ func (j Jukebox) Activate(pos cube.Pos, _ cube.Face, tx *world.Tx, u item.User, 
 		tx.SetBlock(pos, j, nil)
 		postBlockEvent(tx, gameevent.BlockChange, pos, u)
 		jukeboxPlaying(tx, pos, false)
+		// Taking the disc out moves a playlist on to its next disc.
+		j.playlistNext(pos, tx)
 	} else if held, _ := u.HeldItems(); !held.Empty() {
 		if m, ok := held.Item().(item.MusicDisc); ok {
 			ctx.SubtractFromCount(1)
+			j.fromPlaylist = false
 			j.startDisc(pos, tx, held, m.DiscType)
 			if u, ok := u.(jukeboxUser); ok {
 				u.SendJukeboxPopup(fmt.Sprintf("Now playing: %v - %v", m.DiscType.Author(), m.DiscType.DisplayName()))
@@ -175,6 +190,9 @@ func (j Jukebox) EncodeNBT() map[string]any {
 	if _, hasDisc := j.Disc(); hasDisc {
 		m["RecordItem"] = item.WriteNBT(j.Item, true)
 	}
+	if j.PlaylistPosition != 0 {
+		m["PlaylistPosition"] = int32(j.PlaylistPosition)
+	}
 	return m
 }
 
@@ -183,6 +201,9 @@ func (j Jukebox) DecodeNBT(data map[string]any) any {
 	s := item.MapNBT(data, "RecordItem")
 	if _, ok := s.Item().(item.MusicDisc); ok {
 		j.Item = s
+	}
+	if v, ok := data["PlaylistPosition"].(int32); ok {
+		j.PlaylistPosition, j.fromPlaylist = int(v), true
 	}
 	return j
 }
