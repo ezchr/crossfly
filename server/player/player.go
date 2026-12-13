@@ -3149,7 +3149,9 @@ func (p *Player) BreakBlock(pos cube.Pos) {
 		// Don't do anything if the position broken is already air.
 		return
 	}
-	if !p.canReachBreaking(pos) || !p.GameMode().AllowsEditing() || !p.buildPermitted(pos) {
+	// A creative player may break the border block itself, as in Bedrock; the rest of its column stays locked.
+	_, isBorder := p.tx.Block(pos).(interface{ BorderColumn() })
+	if !p.canReachBreaking(pos) || !p.GameMode().AllowsEditing() || (!p.buildPermitted(pos) && !(isBorder && p.GameMode().CreativeInventory())) {
 		p.resendNearbyBlocks(pos)
 		return
 	}
