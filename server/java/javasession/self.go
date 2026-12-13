@@ -240,6 +240,11 @@ func (s *Session) ViewEntityState(e world.Entity) {
 	if mobBool(e, (interface{ Invisible() bool }).Invisible) || isGhost(e) {
 		flags |= 0x20
 	}
+	if m := entityModelFor(e); m != nil && len(m.Parts) > 0 {
+		// Drawn as a model of item displays (entitymodel.go): its stand-in stays invisible, or
+		// any later state (angry, on fire, hurt) shows the stand-in (a rabbit under a Gubby).
+		flags |= flagInvisible
+	}
 	w := s.packet()
 	w.VarInt(id)
 	w.Byte(0)
