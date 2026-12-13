@@ -715,6 +715,8 @@ func DamageCause(src world.DamageSource) string {
 		return "lava"
 	case block.MagmaDamageSource:
 		return "magma"
+	case block.FreezeDamageSource:
+		return "freezing"
 	case block.DamageSource:
 		return "contact"
 	case effect.InstantDamageSource:

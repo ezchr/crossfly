@@ -295,4 +295,6 @@ const (
 	CauldronDyeArmour
 	CauldronCleanArmour
 	CauldronExplode
+	CauldronFillPowderSnow
+	CauldronTakePowderSnow
 )

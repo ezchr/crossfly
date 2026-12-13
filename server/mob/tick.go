@@ -197,6 +197,16 @@ func (m *Mob) defaultEnvironment() {
 			return
 		}
 	}
+	m.tickFreezing()
+	if m.Dead() || m.closed() {
+		return
+	}
+	if m.OnGround() {
+		below := cube.PosFromVec3(m.Position().Sub(mgl64.Vec3{0, 0.2, 0}))
+		if ice, ok := tx.Block(below).(block.BrittleIce); ok {
+			ice.EntityStepOn(below, tx, m)
+		}
+	}
 	box := m.H().Type().BBox(m).Translate(m.Position()).Grow(-0.0001)
 	low, high := cube.PosFromVec3(box.Min()), cube.PosFromVec3(box.Max())
 	for pos := range cube.Range3D(low, high) {

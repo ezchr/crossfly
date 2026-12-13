@@ -81,8 +81,8 @@ func IsFireImmune(e world.Entity) bool {
 // Freezing is minecraft:freezing_immune and minecraft:freezing_vulnerable
 // (BDS FreezingComponent): immune mobs take no freezing damage, vulnerable
 // ones take five times as much (source: java/paper, the
-// freeze_hurts_extra_types tag). Dragonfly has no powder snow, so freezing
-// damage only comes from other code using the "freezing" cause.
+// freeze_hurts_extra_types tag). Freezing damage comes from powder snow
+// (mob/freeze.go) and other code using the "freezing" cause.
 type Freezing struct{ Immune bool }
 
 func newFreezing(key string, _ json.RawMessage) (mob.Component, error) {

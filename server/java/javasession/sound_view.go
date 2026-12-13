@@ -119,6 +119,10 @@ func (s *Session) playSound(pos mgl64.Vec3, t world.Sound, broadcast bool) {
 			s.customSound(pos, "minecraft:item.bucket.empty_lava", 1, 1)
 		case sound.CauldronTakeLava:
 			s.customSound(pos, "minecraft:item.bucket.fill_lava", 1, 1)
+		case sound.CauldronFillPowderSnow:
+			s.customSound(pos, "minecraft:item.bucket.empty_powder_snow", 1, 1)
+		case sound.CauldronTakePowderSnow:
+			s.customSound(pos, "minecraft:item.bucket.fill_powder_snow", 1, 1)
 		case sound.CauldronExplode:
 			s.customSound(pos, "minecraft:block.fire.extinguish", 0.5, 2.6)
 		}
@@ -322,6 +326,12 @@ func (s *Session) playSound(pos mgl64.Vec3, t world.Sound, broadcast bool) {
 		} else {
 			s.sound(centre(pos), sndBucketFillLava, srcBlocks, 1, 1)
 		}
+	case sound.BrittleIceCrack:
+		s.customSound(centre(pos), "minecraft:block.brittle_ice.crack", 1, 1)
+	case sound.BucketFillPowderSnow:
+		s.customSound(centre(pos), "minecraft:item.bucket.fill_powder_snow", 1, 1)
+	case sound.BucketEmptyPowderSnow:
+		s.customSound(centre(pos), "minecraft:item.bucket.empty_powder_snow", 1, 1)
 	case sound.BucketEmpty:
 		if broadcast && s.predictedUse() {
 			return

@@ -152,11 +152,18 @@ func newSlowdownImmunity(_ string, raw json.RawMessage) (mob.Component, error) {
 		return nil, err
 	}
 	web := slices.Contains(v.Blocks, "minecraft:web") || slices.Contains(v.Blocks, "web")
-	return webImmunityComponent{web: web}, nil
+	snow := slices.Contains(v.Blocks, "minecraft:powder_snow") || slices.Contains(v.Blocks, "powder_snow")
+	return webImmunityComponent{web: web, snow: snow}, nil
 }
 
-// webImmunityComponent makes the core environment step skip cobwebs.
-type webImmunityComponent struct{ web bool }
+// webImmunityComponent makes the core environment step skip cobwebs and powder snow skip the slowdown.
+type webImmunityComponent struct{ web, snow bool }
 
-func (c webImmunityComponent) Attach(m *mob.Mob) { m.SetIgnoresCobwebs(c.web) }
-func (c webImmunityComponent) Detach(m *mob.Mob) { m.SetIgnoresCobwebs(false) }
+func (c webImmunityComponent) Attach(m *mob.Mob) {
+	m.SetIgnoresCobwebs(c.web)
+	m.SetIgnoresPowderSnowSlowdown(c.snow)
+}
+func (c webImmunityComponent) Detach(m *mob.Mob) {
+	m.SetIgnoresCobwebs(false)
+	m.SetIgnoresPowderSnowSlowdown(false)
+}

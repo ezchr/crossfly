@@ -73,6 +73,8 @@ func SourceOf(cause string) world.DamageSource {
 		return block.FireDamageSource{}
 	case "magma":
 		return block.MagmaDamageSource{}
+	case "freezing":
+		return block.FreezeDamageSource{}
 	case "drowning":
 		return entity.DrowningDamageSource{}
 	case "suffocation":

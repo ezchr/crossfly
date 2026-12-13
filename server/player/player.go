@@ -89,8 +89,11 @@ type playerData struct {
 
 	usingSince time.Time
 
-	glideTicks   int64
-	fireTicks    int64
+	glideTicks int64
+	fireTicks  int64
+	// inPowderSnow is set by powder snow the player is inside this tick; freezeTicks counts the freezing.
+	inPowderSnow bool
+	freezeTicks  int
 	fallDistance float64
 	// wind is the state a wind burst leaves on the player (BDS WindChargeKnockbackComponent).
 	wind windLaunch
@@ -3809,6 +3812,7 @@ func (p *Player) Tick(tx *world.Tx, current int64) {
 
 	p.checkBlockCollisions(p.data.Vel)
 	p.onGround = p.checkOnGround(mgl64.Vec3{})
+	p.tickFreezing(current)
 	p.tickWindLaunch()
 	p.checkEntitySteppers()
 	p.tickBorder(tx)

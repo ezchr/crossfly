@@ -86,6 +86,9 @@ func (s *Session) addSpecificMetadata(e any, m protocol.EntityMetadata) {
 	if i, ok := e.(immobile); ok && i.Immobile() {
 		m.SetFlag(protocol.EntityDataKeyFlags, protocol.EntityDataFlagNoAI)
 	}
+	if f, ok := e.(freezer); ok && f.FreezeTicks() > 0 {
+		m[protocol.EntityDataKeyFreezingEffectStrength] = float32(f.FreezeTicks()) / float32(f.FreezeTicksMax())
+	}
 	if o, ok := e.(onFire); ok && o.OnFireDuration() > 0 {
 		m.SetFlag(protocol.EntityDataKeyFlags, protocol.EntityDataFlagOnFire)
 	}
@@ -410,6 +413,12 @@ type glint interface {
 type areaEffectCloud interface {
 	effectBearer
 	Radius() float64
+}
+
+// freezer is an entity that freezes in powder snow.
+type freezer interface {
+	FreezeTicks() int
+	FreezeTicksMax() int
 }
 
 type onFire interface {

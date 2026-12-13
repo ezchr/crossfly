@@ -929,9 +929,16 @@ func (s *Session) playSound(pos mgl64.Vec3, t world.Sound, disableRelative bool)
 			sound.CauldronFillLava: packet.LevelEventCauldronFillLava, sound.CauldronTakeLava: packet.LevelEventCauldronTakeLava,
 			sound.CauldronAddDye: packet.LevelEventCauldronAddDye, sound.CauldronDyeArmour: packet.LevelEventCauldronDyeArmor,
 			sound.CauldronCleanArmour: packet.LevelEventCauldronCleanArmor, sound.CauldronExplode: packet.LevelEventCauldronExplode,
+			sound.CauldronFillPowderSnow: packet.LevelEventCauldronFillPowderSnow, sound.CauldronTakePowderSnow: packet.LevelEventCauldronTakePowderSnow,
 		}
 		s.writePacket(&packet.LevelEvent{EventType: events[so.Event], Position: vec64To32(pos)})
 		return
+	case sound.BrittleIceCrack:
+		rid := int32(s.br.BlockRuntimeID(so.Block))
+		if so.Particles {
+			s.writePacket(&packet.LevelEvent{EventType: packet.LevelEventParticlesCrackBlock, Position: vec64To32(pos), EventData: rid})
+		}
+		pk.SoundType, pk.ExtraData = packet.SoundEventHit, rid
 	case sound.ArmourStandPlace:
 		s.writePacket(&packet.LevelEvent{EventType: packet.LevelEventSoundArmorStandPlace, Position: vec64To32(pos)})
 		return
@@ -1029,6 +1036,10 @@ func (s *Session) playSound(pos mgl64.Vec3, t world.Sound, disableRelative bool)
 			break
 		}
 		pk.SoundType = packet.SoundEventBucketFillLava
+	case sound.BucketFillPowderSnow:
+		pk.SoundType = packet.SoundEventBucketFillPowderSnow
+	case sound.BucketEmptyPowderSnow:
+		pk.SoundType = packet.SoundEventBucketEmptyPowderSnow
 	case sound.BucketEmpty:
 		if _, water := so.Liquid.(block.Water); water {
 			pk.SoundType = packet.SoundEventBucketEmptyWater

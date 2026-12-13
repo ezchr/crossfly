@@ -1,6 +1,7 @@
 package javasession
 
 import (
+	"github.com/ezchr/go-mcjava/wire"
 	"time"
 
 	"github.com/df-mc/dragonfly/server/block/cube"
@@ -257,6 +258,7 @@ func (s *Session) ViewEntityState(e world.Entity) {
 		w.Byte(bit(u.UsingItem() || off, 0x01) | bit(off, 0x02))
 	}
 	s.writeLivingFxData(w, e)
+	writeTicksFrozen(w, e)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
@@ -297,6 +299,19 @@ func (s *Session) viewSelfFlags(e world.Entity) {
 	w.Byte(0)
 	w.VarInt(dataTypeByte)
 	w.Byte(flags)
+	writeTicksFrozen(w, e)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
+}
+
+// writeTicksFrozen writes Entity.DATA_TICKS_FROZEN (7): the client draws the powder snow frost overlay and
+// shakes the entity from it.
+func writeTicksFrozen(w *wire.Writer, e world.Entity) {
+	f, ok := mobAs[interface{ FreezeTicks() int }](e)
+	if !ok {
+		return
+	}
+	w.Byte(7)
+	w.VarInt(dataTypeInt)
+	w.VarInt(int32(f.FreezeTicks()))
 }

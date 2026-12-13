@@ -54,6 +54,21 @@ type BucketEmpty struct {
 	sound
 }
 
+// BucketFillPowderSnow is a sound played when a bucket is filled with powder snow.
+type BucketFillPowderSnow struct{ sound }
+
+// BucketEmptyPowderSnow is a sound played when powder snow is placed from a bucket.
+type BucketEmptyPowderSnow struct{ sound }
+
+// BrittleIceCrack is played when brittle ice cracks under an entity. Particles shows the crack
+// particles too (the first crack).
+type BrittleIceCrack struct {
+	Block     world.Block
+	Particles bool
+
+	sound
+}
+
 // BowShoot is a sound played when a bow is shot.
 type BowShoot struct{ sound }
 

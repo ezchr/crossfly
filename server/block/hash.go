@@ -268,6 +268,8 @@ const (
 	hashPackedIceBricks
 	hashChiseledPackedIce
 	hashSnowBricks
+	hashPowderSnow
+	hashBrittleIce
 	hashCustomBlockBase
 )
 
@@ -1245,4 +1247,12 @@ func (ChiseledPackedIce) Hash() (uint64, uint64) {
 
 func (SnowBricks) Hash() (uint64, uint64) {
 	return hashSnowBricks, 0
+}
+
+func (PowderSnow) Hash() (uint64, uint64) {
+	return hashPowderSnow, 0
+}
+
+func (b BrittleIce) Hash() (uint64, uint64) {
+	return hashBrittleIce, uint64(b.Age)
 }

@@ -92,13 +92,23 @@ func (c Cauldron) Activate(pos cube.Pos, _ cube.Face, tx *world.Tx, u item.User,
 			case CauldronLava():
 				bucket = item.NewStack(item.Bucket{Content: item.LiquidBucketContent(Lava{Still: true, Depth: 8})}, 1)
 			default:
-				return false // no powder snow bucket yet
+				bucket = item.NewStack(PowderSnowBucket{}, 1)
 			}
 			c.set(pos, tx, 0, c.Liquid, color.RGBA{})
 			tx.PlaySound(pos.Vec3Centre(), sound.CauldronEvent{Event: takeEvent(c.Liquid)})
 			c.useUp(ctx, bucket)
 			return true
 		}
+	case PowderSnowBucket:
+		if c.Level > 0 && c.Liquid != CauldronPowderSnow() {
+			c.set(pos, tx, 0, c.Liquid, color.RGBA{})
+			tx.PlaySound(pos.Vec3Centre(), sound.CauldronEvent{Event: sound.CauldronExplode})
+		} else {
+			c.set(pos, tx, 6, CauldronPowderSnow(), color.RGBA{})
+			tx.PlaySound(pos.Vec3Centre(), sound.CauldronEvent{Event: sound.CauldronFillPowderSnow})
+		}
+		c.useUp(ctx, item.NewStack(item.Bucket{}, 1))
+		return true
 	case item.GlassBottle:
 		if c.Level < 2 || c.Liquid != CauldronWater() {
 			return false
@@ -244,6 +254,9 @@ func dyeLeather(held item.Stack, colour color.RGBA) (item.Stack, bool) {
 // fillEvent and takeEvent return the event of filling or emptying a cauldron
 // with a bucket of liquid.
 func fillEvent(l CauldronLiquid) sound.CauldronEventType {
+	if l == CauldronPowderSnow() {
+		return sound.CauldronFillPowderSnow
+	}
 	if l == CauldronLava() {
 		return sound.CauldronFillLava
 	}
@@ -251,6 +264,9 @@ func fillEvent(l CauldronLiquid) sound.CauldronEventType {
 }
 
 func takeEvent(l CauldronLiquid) sound.CauldronEventType {
+	if l == CauldronPowderSnow() {
+		return sound.CauldronTakePowderSnow
+	}
 	if l == CauldronLava() {
 		return sound.CauldronTakeLava
 	}

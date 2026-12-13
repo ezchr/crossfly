@@ -35,7 +35,7 @@ func init() {
 	// changes nothing.
 	mob.RegisterComponent("minecraft:uses_legacy_friction", newFlag(0))
 	// can_stand_on_powder_snow (1.26; BDS 1.21.3 CanStandOnSnowFlag) is read
-	// by block_climber and the navigation. Dragonfly has no powder snow.
+	// by block_climber and the navigation.
 	mob.RegisterComponent("minecraft:can_stand_on_powder_snow", newFlag(0))
 	// pushable_by_block (1.26; BDS pushable is_pushable_by_piston): pistons
 	// may move the mob. Dragonfly has no pistons.

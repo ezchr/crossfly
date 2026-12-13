@@ -78,6 +78,9 @@ type state struct {
 	// ignoreWebs: minecraft:block_movement_slowdown_immunity lists
 	// minecraft:web, so the environment step skips cobwebs.
 	ignoreWebs bool
+	// Powder snow (mob_freeze.go).
+	inPowderSnow, wasInPowderSnow, ignorePowderSnow bool
+	freezeTicks                                     int
 
 	// sent and sentJava are the movement Bedrock and Java viewers were last
 	// shown (SendMovement).
