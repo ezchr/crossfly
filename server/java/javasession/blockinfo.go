@@ -73,8 +73,7 @@ func blocksFor(v *version.Version) *blockInfo {
 			bi.biomes[i] = uint32(plains)
 		}
 	}
-	bi.encoder = jchunk.NewEncoder(v.BlockStates, v.Biomes)
-	bi.encoder.SetProtocol(v.Protocol) // light mask and biome layouts of the client
+	bi.encoder = jchunk.NewEncoder(v.Protocol, v.BlockStates, v.Biomes)
 	actual, _ := versionBlocks.LoadOrStore(v, bi)
 	return actual.(*blockInfo)
 }

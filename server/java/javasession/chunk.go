@@ -31,12 +31,8 @@ type blockInfo struct {
 var (
 	infoOnce sync.Once
 	info     *blockInfo
-	encoder  = func() *jchunk.Encoder {
-		e := jchunk.NewEncoder(jchunk.VanillaBlockStates, jchunk.VanillaBiomes)
-		e.SetProtocol(version.Newest.Protocol)
-		return e
-	}()
-	encMu sync.Mutex // the encoder keeps scratch buffers
+	encoder  = jchunk.NewEncoder(version.Newest.Protocol, jchunk.VanillaBlockStates, jchunk.VanillaBiomes)
+	encMu    sync.Mutex // the encoder keeps scratch buffers
 )
 
 func blocks() *blockInfo {
