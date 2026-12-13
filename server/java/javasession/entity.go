@@ -471,8 +471,9 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 		// DEATH entity event plays the death sound. The entity is spawned anew on respawn.
 		w := s.packet()
 		w.VarInt(id)
-		dataEntry(w, s.ver, edLivingHealth)
-		w.Float32(0)
+		if s.dataEntry(w, edLivingHealth) {
+			w.Float32(0)
+		}
 		w.Byte(0xff)
 		s.queue(v778.ClientboundPlaySetEntityData, w)
 		w = s.packet()

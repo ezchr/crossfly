@@ -49,16 +49,18 @@ func (s *Session) viewCustomName(e world.Entity, id int32) {
 
 	w := s.packet()
 	w.VarInt(id)
-	dataEntry(w, s.ver, edEntityCustomName)
-	if tag == "" {
-		w.Bool(false)
-	} else {
-		w.Bool(true)
-		c := text.Legacy(tag, text.Bedrock)
-		c.Write(w)
+	if s.dataEntry(w, edEntityCustomName) {
+		if tag == "" {
+			w.Bool(false)
+		} else {
+			w.Bool(true)
+			c := text.Legacy(tag, text.Bedrock)
+			c.Write(w)
+		}
 	}
-	dataEntry(w, s.ver, edEntityCustomNameVisible)
-	w.Bool(tag != "" && always)
+	if s.dataEntry(w, edEntityCustomNameVisible) {
+		w.Bool(tag != "" && always)
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }

@@ -1,6 +1,11 @@
 package javasession
 
 import (
+	"fmt"
+	"slices"
+	"sync"
+
+	v778 "github.com/ezchr/go-mcjava/v778"
 	"github.com/ezchr/go-mcjava/version"
 	"github.com/ezchr/go-mcjava/wire"
 )
@@ -199,19 +204,48 @@ var versionedFields = []edField{
 
 var edCushionColour = edField{"Cushion", "DATA_COLOR"}
 
-// dataHead writes the index and serializer of f for a client of version v (nil: the newest) and
-// reports whether it did; false: v has no such field, and its value must not be written either.
-func dataHead(w *wire.Writer, v *version.Version, f edField) bool {
+// edStrict makes a refused field panic (the tests); a server skips it, which keeps the client
+// connected (data of a class the entity is not drops it: "Invalid entity data item type").
+var edStrict bool
+
+// lookupField is f's index and serializer for an entity of Java type typ ("minecraft:slime"; ""
+// unknown) in version v (nil: the newest). ok is false when v has no f, or typ is known and f's
+// class is not one of typ's classes in v.
+func lookupField(v *version.Version, typ string, f edField) (index byte, ser int32, ok bool) {
 	if v == nil {
 		v = version.Newest
 	}
-	i, ser, ok := v.EntityDataField(f.class, f.field)
+	if typ == "" {
+		index, ser, ok = v.EntityDataField(f.class, f.field)
+	} else {
+		index, ser, ok = v.EntityDataFieldFor(typ, f.class, f.field)
+	}
+	if !ok && edStrict && (typ == "" || v.EntityTypeClasses(typ) != nil) && !isVersioned(f) {
+		panic(fmt.Sprintf("javasession: entity data %s.%s refused for %q in %s (classes %v)", f.class, f.field, typ, v.Name, v.EntityTypeClasses(typ)))
+	}
+	return index, ser, ok
+}
+
+func isVersioned(f edField) bool { return slices.Contains(versionedFields, f) }
+
+// dataHead writes the index and serializer of f for an entity of Java type typ ("" unknown) and
+// reports whether it did; false: the entity has no such field for this client, and its value must
+// not be written either.
+func dataHead(w *wire.Writer, v *version.Version, typ string, f edField) bool {
+	i, ser, ok := lookupField(v, typ, f)
 	if !ok {
 		return false
 	}
 	w.Byte(i)
 	w.VarInt(ser)
 	return true
+}
+
+// dataEntry writes the index and serializer of f in the set_entity_data body w, whose entity (the
+// id w starts with) has the Java type this client was sent for it; false: that entity has no f
+// (write no value).
+func (s *Session) dataEntry(w *wire.Writer, f edField) bool {
+	return dataHead(w, s.ver, s.sentTypeOf(w.B), f)
 }
 
 // dataIndex is the index of f for v's clients (nil: the newest), -1 when v has none.
@@ -222,22 +256,23 @@ func dataIndex(v *version.Version, f edField) int32 {
 	return v.EntityDataIndex(f.class, f.field)
 }
 
-// mobData collects set_entity_data entries for a client of version v (nil: the newest).
+// mobData collects set_entity_data entries for an entity of Java type typ ("" unknown) for a
+// client of version v (nil: the newest).
 type mobData struct {
-	w *wire.Writer
-	v *version.Version
-	n int
+	w   *wire.Writer
+	v   *version.Version
+	typ string
+	n   int
 }
 
-// head writes f's index and serializer; false: the version has no f (write no value).
+// head writes f's index and serializer; false: the entity has no f for this client (write no value).
 func (d *mobData) head(f edField) bool {
-	if !dataHead(d.w, d.v, f) {
+	if !dataHead(d.w, d.v, d.typ, f) {
 		return false
 	}
 	d.n++
 	return true
 }
-
 func (d *mobData) byteVal(f edField, v byte) {
 	if d.head(f) {
 		d.w.Byte(v)
@@ -276,10 +311,68 @@ func (d *mobData) holder(f edField, id int32) {
 	}
 }
 
-// dataEntry writes the index and serializer of f, a field every version has (see
-// TestEntityDataFieldsExist), for a client of version v; its value follows.
-func dataEntry(w *wire.Writer, v *version.Version, f edField) {
-	if !dataHead(w, v, f) {
-		panic("javasession: entity data field " + f.class + "." + f.field + " missing in a client version")
+// entityTypeNames maps a version's entity_type ids to their names, for the types it has.
+var entityTypeNames sync.Map // *version.Version -> map[int32]string
+
+func entityTypeName(v *version.Version, id int32) string {
+	if m, ok := entityTypeNames.Load(v); ok {
+		return m.(map[int32]string)[id]
 	}
+	m := map[int32]string{}
+	for name := range v778.Builtin["minecraft:entity_type"] {
+		if v.EntityTypeClasses(name) != nil {
+			m[v.BuiltinID("minecraft:entity_type", name)] = name
+		}
+	}
+	entityTypeNames.Store(v, m)
+	return m[id]
+}
+
+// noteSent records the Java type of every entity an add_entity tells the client of (id, UUID,
+// type), so that its entity data is checked against that type (a stand-in's, not the entity's).
+func (s *Session) noteSent(id int32, b []byte) {
+	if id != v778.ClientboundPlayAddEntity {
+		return
+	}
+	r := wire.NewReader(b)
+	eid := r.VarInt()
+	r.UUID()
+	typ := r.VarInt()
+	if r.Err != nil {
+		return
+	}
+	name := entityTypeName(s.ver, typ)
+	s.sentMu.Lock()
+	if s.sentTypes == nil {
+		s.sentTypes = map[int32]string{}
+	}
+	s.sentTypes[eid] = name
+	s.sentMu.Unlock()
+}
+
+// sentTypeOf is the Java type sent for the entity whose id body starts with ("" unknown).
+func (s *Session) sentTypeOf(body []byte) string {
+	r := wire.NewReader(body)
+	id := r.VarInt()
+	if r.Err != nil {
+		return ""
+	}
+	return s.sentType(id)
+}
+
+// sentType is the Java type this client was sent for entity id ("" unknown).
+func (s *Session) sentType(id int32) string {
+	if id == selfEntityID {
+		return "minecraft:player"
+	}
+	s.sentMu.Lock()
+	defer s.sentMu.Unlock()
+	return s.sentTypes[id]
+}
+
+// sentIs reports whether the Java type sent for entity id is of class (an unknown type is taken
+// to be: the lookups then skip what it is not).
+func (s *Session) sentIs(id int32, class string) bool {
+	typ := s.sentType(id)
+	return typ == "" || s.ver.EntityTypeHasClass(typ, class)
 }

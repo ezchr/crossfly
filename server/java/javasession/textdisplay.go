@@ -33,23 +33,29 @@ func (s *Session) viewTextDisplay(e world.Entity, id int32, full bool) {
 	w := s.packet()
 	w.VarInt(id)
 	if full {
-		dataEntry(w, s.ver, edDisplayBillboard)
-		w.Byte(billboardCenter)
-		dataEntry(w, s.ver, edTextDisplayLineWidth)
-		w.VarInt(1000) // Bedrock does not wrap name tags; Java wraps at 200 pixels by default
+		if s.dataEntry(w, edDisplayBillboard) {
+			w.Byte(billboardCenter)
+		}
+		if s.dataEntry(w, edTextDisplayLineWidth) {
+			w.VarInt(1000) // Bedrock does not wrap name tags; Java wraps at 200 pixels by default
+		}
 		// A Bedrock name tag shows through blocks and at full light whatever is around it.
-		dataEntry(w, s.ver, edTextDisplayFlags)
-		w.Byte(textFlagSeeThrough)
-		dataEntry(w, s.ver, edDisplayBrightness)
-		w.VarInt(fullBrightness)
+		if s.dataEntry(w, edTextDisplayFlags) {
+			w.Byte(textFlagSeeThrough)
+		}
+		if s.dataEntry(w, edDisplayBrightness) {
+			w.VarInt(fullBrightness)
+		}
 	}
 	// With every text, as the shift depends on its number of lines.
-	dataEntry(w, s.ver, edDisplayTranslation)
-	w.Float32(0)
-	w.Float32(textDisplayShift(ent.NameTag()))
-	w.Float32(0)
-	dataEntry(w, s.ver, edTextDisplayText)
-	c.Write(w)
+	if s.dataEntry(w, edDisplayTranslation) {
+		w.Float32(0)
+		w.Float32(textDisplayShift(ent.NameTag()))
+		w.Float32(0)
+	}
+	if s.dataEntry(w, edTextDisplayText) {
+		c.Write(w)
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }

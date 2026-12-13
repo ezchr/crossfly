@@ -89,8 +89,9 @@ func (s *Session) viewModel(e world.Entity, id int32, pos mgl64.Vec3, rot cube.R
 	}
 	w := s.packet()
 	w.VarInt(id)
-	dataEntry(w, s.ver, edEntitySharedFlags)
-	w.Byte(flagInvisible)
+	if s.dataEntry(w, edEntitySharedFlags) {
+		w.Byte(flagInvisible)
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 
@@ -129,31 +130,37 @@ func (s *Session) viewModel(e world.Entity, id int32, pos mgl64.Vec3, rot cube.R
 		js.Add(jitem.CompItemModel)
 		w = s.packet()
 		w.VarInt(pid)
-		dataEntry(w, s.ver, edDisplayPosRotDur)
-		w.VarInt(3) // moves and turns are interpolated over 3 ticks, like the stand-in's
-		dataEntry(w, s.ver, edDisplayTranslation)
-		off := p.Offset.Mul(f)
-		w.Float32(float32(off[0]))
-		w.Float32(float32(off[1]))
-		w.Float32(float32(off[2]))
+		if s.dataEntry(w, edDisplayPosRotDur) {
+			w.VarInt(3) // moves and turns are interpolated over 3 ticks, like the stand-in's
+		}
+		if s.dataEntry(w, edDisplayTranslation) {
+			off := p.Offset.Mul(f)
+			w.Float32(float32(off[0]))
+			w.Float32(float32(off[1]))
+			w.Float32(float32(off[2]))
+		}
 		if f != 1 {
 			// An entity drawn at another size than its model (a projectile's Scale): every part
 			// with it.
-			dataEntry(w, s.ver, edDisplayScale)
-			w.Float32(float32(f))
-			w.Float32(float32(f))
-			w.Float32(float32(f))
+			if s.dataEntry(w, edDisplayScale) {
+				w.Float32(float32(f))
+				w.Float32(float32(f))
+				w.Float32(float32(f))
+			}
 		}
-		dataEntry(w, s.ver, edDisplayLeftRotation)
-		w.Float32(float32(q[0]))
-		w.Float32(float32(q[1]))
-		w.Float32(float32(q[2]))
-		w.Float32(float32(q[3]))
-		dataEntry(w, s.ver, edItemDisplayItem)
-		js.EncodeFor(w, s.items().proto)
+		if s.dataEntry(w, edDisplayLeftRotation) {
+			w.Float32(float32(q[0]))
+			w.Float32(float32(q[1]))
+			w.Float32(float32(q[2]))
+			w.Float32(float32(q[3]))
+		}
+		if s.dataEntry(w, edItemDisplayItem) {
+			js.EncodeFor(w, s.items().proto)
+		}
 		if p.Display != 0 {
-			dataEntry(w, s.ver, edItemDisplayContext)
-			w.Byte(p.Display)
+			if s.dataEntry(w, edItemDisplayContext) {
+				w.Byte(p.Display)
+			}
 		}
 		w.Byte(0xff)
 		s.queue(v778.ClientboundPlaySetEntityData, w)
@@ -248,8 +255,9 @@ func (s *Session) setModelItem(e world.Entity, i int, itemModel string) {
 	js.Add(jitem.CompItemModel)
 	w := s.packet()
 	w.VarInt(ids[i])
-	dataEntry(w, s.ver, edItemDisplayItem)
-	js.EncodeFor(w, s.items().proto)
+	if s.dataEntry(w, edItemDisplayItem) {
+		js.EncodeFor(w, s.items().proto)
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }

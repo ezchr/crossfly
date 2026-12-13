@@ -129,34 +129,40 @@ func (s *Session) writeLivingFxData(w *wire.Writer, e world.Entity) {
 				ambient = ambient && ef.Ambient()
 			}
 		}
-		dataEntry(w, s.ver, edLivingEffectParticles)
-		w.VarInt(int32(n))
-		for _, ef := range effects {
-			if ef.ParticlesHidden() {
-				continue
+		if s.dataEntry(w, edLivingEffectParticles) {
+			w.VarInt(int32(n))
+			for _, ef := range effects {
+				if ef.ParticlesHidden() {
+					continue
+				}
+				// MobEffect.createParticleOptions: entity_effect in the effect's colour, alpha 38
+				// for ambient (beacon) effects.
+				c := ef.Type().RGBA()
+				a := int32(255)
+				if ef.Ambient() {
+					a = 38
+				}
+				w.VarInt(s.particleID(ptEntityEffect))
+				w.Int32(a<<24 | rgb(c))
 			}
-			// MobEffect.createParticleOptions: entity_effect in the effect's colour, alpha 38
-			// for ambient (beacon) effects.
-			c := ef.Type().RGBA()
-			a := int32(255)
-			if ef.Ambient() {
-				a = 38
-			}
-			w.VarInt(s.particleID(ptEntityEffect))
-			w.Int32(a<<24 | rgb(c))
 		}
-		dataEntry(w, s.ver, edLivingEffectAmbience)
-		w.Bool(n > 0 && ambient)
+		if s.dataEntry(w, edLivingEffectAmbience) {
+			w.Bool(n > 0 && ambient)
+		}
 	}
 	if sl, ok := e.(interface{ Sleeping() (cube.Pos, bool) }); ok {
 		pos, sleeping := sl.Sleeping()
-		dataEntry(w, s.ver, edLivingSleepingPos)
-		w.Bool(sleeping)
+		if s.dataEntry(w, edLivingSleepingPos) {
+			w.Bool(sleeping)
+			if sleeping {
+				w.Position(pos[0], pos[1], pos[2])
+			}
+		}
 		if sleeping {
-			w.Position(pos[0], pos[1], pos[2])
 			// Overrides the pose ViewEntityState wrote: later entries win.
-			dataEntry(w, s.ver, edEntityPose)
-			w.VarInt(poseSleepingID)
+			if s.dataEntry(w, edEntityPose) {
+				w.VarInt(poseSleepingID)
+			}
 		}
 	}
 }

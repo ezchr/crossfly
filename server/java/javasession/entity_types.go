@@ -175,12 +175,7 @@ func (s *Session) viewOtherEntity(e world.Entity) {
 	typ, data, ok := javaEntity(e)
 	if ok {
 		// The client's own ids: entity types and the falling block's state.
-		if typ == entityTypeFrostbite && s.ver.Protocol < 778 {
-			// Java 26.3 and older have no frostbite: show a zombie, whose entity data the frostbite's is
-			// (the version tables' stand-in, a stray, has none of the zombie's fields).
-			typ = entityTypeZombie
-		}
-		if typ = s.ver.Builtin("minecraft:entity_type", typ); typ < 0 {
+		if typ = s.clientEntityType(typ); typ < 0 {
 			ok = false
 		} else if typ == s.ver.BuiltinID("minecraft:entity_type", "minecraft:falling_block") {
 			data = s.ver.BlockState(data)
@@ -232,8 +227,9 @@ func (s *Session) viewOtherEntity(e world.Entity) {
 		// model parts are (displays otherwise jump to each new place, and so would a rider).
 		w := s.packet()
 		w.VarInt(id)
-		dataEntry(w, s.ver, edDisplayPosRotDur)
-		w.VarInt(3)
+		if s.dataEntry(w, edDisplayPosRotDur) {
+			w.VarInt(3)
+		}
 		w.Byte(0xff)
 		s.queue(v778.ClientboundPlaySetEntityData, w)
 	}
@@ -286,8 +282,20 @@ func (s *Session) viewEntityMeta(e world.Entity, id int32) {
 	javaStack(ib.Item(), &js)
 	w := s.packet()
 	w.VarInt(id)
-	dataEntry(w, s.ver, edItemEntityItem)
-	js.EncodeFor(w, s.items().proto) // item and component ids of the client version
+	if s.dataEntry(w, edItemEntityItem) {
+		js.EncodeFor(w, s.items().proto) // item and component ids of the client version
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
+}
+
+// clientEntityType is this client's id of the entity type a newest-version id names: the type
+// itself, or the stand-in its version shows instead (-1: none).
+func (s *Session) clientEntityType(typ int32) int32 {
+	if typ == entityTypeFrostbite && s.ver.EntityTypeClasses("minecraft:frostbite") == nil {
+		// No frostbite in this version (26.3 and older): show a zombie, whose entity data the
+		// frostbite's is (the version tables' stand-in, a stray, has none of the zombie's fields).
+		typ = entityTypeZombie
+	}
+	return s.ver.Builtin("minecraft:entity_type", typ)
 }

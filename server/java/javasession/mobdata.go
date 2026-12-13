@@ -409,7 +409,11 @@ func (s *Session) viewMobData(e world.Entity, id int32) {
 	w := s.packet()
 	w.VarInt(id)
 	start := len(w.B)
-	d := mobData{w: w, v: s.ver}
+	typ := s.sentType(id)
+	if typ == "" {
+		typ = name // not spawned through this session (tests): the type it would be sent as
+	}
+	d := mobData{w: w, v: s.ver, typ: typ}
 	s.writeMobData(&d, k, e, bedrockName(e))
 	body := w.B[start:]
 	s.entMu.Lock()

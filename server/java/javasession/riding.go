@@ -124,7 +124,7 @@ func (s *Session) viewCushionColour(c *entity.Cushion, id int32) {
 	}
 	w := s.packet()
 	w.VarInt(id)
-	if !dataHead(w, s.ver, edCushionColour) { // Cushion.DATA_COLOR, a DYE_COLOR (26.3 on)
+	if !dataHead(w, s.ver, s.sentTypeOf(w.B), edCushionColour) { // Cushion.DATA_COLOR, a DYE_COLOR (26.3 on)
 		s.writers.Put(w)
 		return
 	}

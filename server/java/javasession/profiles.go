@@ -53,8 +53,9 @@ func skinPartsOf(id uuid.UUID) byte {
 func (s *Session) sendSkinParts(entityID int32, parts byte) {
 	w := s.packet()
 	w.VarInt(entityID)
-	dataEntry(w, s.ver, edAvatarSkinParts)
-	w.Byte(parts)
+	if s.dataEntry(w, edAvatarSkinParts) {
+		w.Byte(parts)
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }

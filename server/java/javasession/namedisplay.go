@@ -119,16 +119,20 @@ func (s *Session) viewNameDisplay(p *player.Player) {
 	w := s.packet()
 	w.VarInt(id)
 	if created {
-		dataEntry(w, s.ver, edDisplayBillboard)
-		w.Byte(billboardCenter)
-		dataEntry(w, s.ver, edTextDisplayLineWidth)
-		w.VarInt(1000)
-		dataEntry(w, s.ver, edDisplayBrightness)
-		w.VarInt(fullBrightness)
-		dataEntry(w, s.ver, edDisplayTranslation)
-		w.Float32(0)
-		w.Float32(nameDisplayLift)
-		w.Float32(0)
+		if s.dataEntry(w, edDisplayBillboard) {
+			w.Byte(billboardCenter)
+		}
+		if s.dataEntry(w, edTextDisplayLineWidth) {
+			w.VarInt(1000)
+		}
+		if s.dataEntry(w, edDisplayBrightness) {
+			w.VarInt(fullBrightness)
+		}
+		if s.dataEntry(w, edDisplayTranslation) {
+			w.Float32(0)
+			w.Float32(nameDisplayLift)
+			w.Float32(0)
+		}
 	}
 	// Like a vanilla name tag: seen through blocks, but faint and not through blocks while the
 	// player sneaks.
@@ -136,13 +140,16 @@ func (s *Session) viewNameDisplay(p *player.Player) {
 	if sneak {
 		flags, opacity = 0, sneakTextOpacity
 	}
-	dataEntry(w, s.ver, edTextDisplayFlags)
-	w.Byte(flags)
-	dataEntry(w, s.ver, edTextDisplayOpacity)
-	w.Byte(opacity)
-	c := text.Legacy(txt, text.Bedrock)
-	dataEntry(w, s.ver, edTextDisplayText)
-	c.Write(w)
+	if s.dataEntry(w, edTextDisplayFlags) {
+		w.Byte(flags)
+	}
+	if s.dataEntry(w, edTextDisplayOpacity) {
+		w.Byte(opacity)
+	}
+	if s.dataEntry(w, edTextDisplayText) {
+		c := text.Legacy(txt, text.Bedrock)
+		c.Write(w)
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 	if created {

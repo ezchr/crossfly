@@ -22,8 +22,9 @@ func (s *Session) viewThrownEgg(e *entity.Ent, id int32) bool {
 	javaStack(egg, &js)
 	w := s.packet()
 	w.VarInt(id)
-	dataEntry(w, s.ver, edThrownItem)
-	js.EncodeFor(w, s.items().proto) // item and component ids of the client version
+	if s.dataEntry(w, edThrownItem) {
+		js.EncodeFor(w, s.items().proto) // item and component ids of the client version
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 	return true

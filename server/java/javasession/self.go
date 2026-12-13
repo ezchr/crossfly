@@ -43,8 +43,9 @@ func (s *Session) SendHealth(health, maxHealth, absorption float64) {
 	if sendAbs {
 		w := s.packet()
 		w.VarInt(selfEntityID)
-		dataEntry(w, s.ver, edPlayerAbsorption)
-		w.Float32(float32(absorption))
+		if s.dataEntry(w, edPlayerAbsorption) {
+			w.Float32(float32(absorption))
+		}
 		w.Byte(0xff)
 		s.queue(v778.ClientboundPlaySetEntityData, w)
 	}
@@ -240,19 +241,24 @@ func (s *Session) ViewEntityState(e world.Entity) {
 	}
 	w := s.packet()
 	w.VarInt(id)
-	dataEntry(w, s.ver, edEntitySharedFlags)
-	w.Byte(flags)
-	dataEntry(w, s.ver, edEntityPose)
-	w.VarInt(pose)
-	if u, ok := mobAs[mobUsing](e); ok {
+	if s.dataEntry(w, edEntitySharedFlags) {
+		w.Byte(flags)
+	}
+	if s.dataEntry(w, edEntityPose) {
+		w.VarInt(pose)
+	}
+	if u, ok := mobAs[mobUsing](e); ok && s.sentIs(id, "LivingEntity") { // a boat has items in use too
 		// LivingEntity.DATA_LIVING_ENTITY_FLAGS: using the main-hand item draws a bow (a skeleton
 		// aiming), raises a shield or plays eating.
-		dataEntry(w, s.ver, edLivingFlags)
-		// 0x01: using an item, 0x02: the one in the off hand (a shield raised there, the usual place).
-		off := mobBool(e, (interface{ UsingOffHand() bool }).UsingOffHand)
-		w.Byte(bit(u.UsingItem() || off, 0x01) | bit(off, 0x02))
+		if s.dataEntry(w, edLivingFlags) {
+			// 0x01: using an item, 0x02: the one in the off hand (a shield raised there, the usual place).
+			off := mobBool(e, (interface{ UsingOffHand() bool }).UsingOffHand)
+			w.Byte(bit(u.UsingItem() || off, 0x01) | bit(off, 0x02))
+		}
 	}
-	s.writeLivingFxData(w, e)
+	if s.sentIs(id, "LivingEntity") {
+		s.writeLivingFxData(w, e)
+	}
 	s.writeTicksFrozen(w, e)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
@@ -291,8 +297,9 @@ func (s *Session) viewSelfFlags(e world.Entity) {
 	}
 	w := s.packet()
 	w.VarInt(selfEntityID)
-	dataEntry(w, s.ver, edEntitySharedFlags)
-	w.Byte(flags)
+	if s.dataEntry(w, edEntitySharedFlags) {
+		w.Byte(flags)
+	}
 	s.writeTicksFrozen(w, e)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
@@ -305,6 +312,7 @@ func (s *Session) writeTicksFrozen(w *wire.Writer, e world.Entity) {
 	if !ok {
 		return
 	}
-	dataEntry(w, s.ver, edEntityTicksFrozen)
-	w.VarInt(int32(f.FreezeTicks()))
+	if s.dataEntry(w, edEntityTicksFrozen) {
+		w.VarInt(int32(f.FreezeTicks()))
+	}
 }

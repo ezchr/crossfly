@@ -70,12 +70,15 @@ func (s *Session) viewCushionStandIn(c *entity.Cushion) {
 	s.queue(v778.ClientboundPlayAddEntity, w)
 	w = s.packet()
 	w.VarInt(id)
-	dataEntry(w, s.ver, edInteractionWidth)
-	w.Float32(1)
-	dataEntry(w, s.ver, edInteractionHeight)
-	w.Float32(0.25)
-	dataEntry(w, s.ver, edInteractionResponse) // the arm swings on a right click, as on a cushion
-	w.Bool(true)
+	if s.dataEntry(w, edInteractionWidth) {
+		w.Float32(1)
+	}
+	if s.dataEntry(w, edInteractionHeight) {
+		w.Float32(0.25)
+	}
+	if s.dataEntry(w, edInteractionResponse) { // the arm swings on a right click, as on a cushion
+		w.Bool(true)
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 
@@ -99,12 +102,14 @@ func (s *Session) viewCushionStandIn(c *entity.Cushion) {
 	}
 	w = s.packet()
 	w.VarInt(did)
-	dataEntry(w, s.ver, edDisplayTranslation) // a block display draws the block from its corner: centre it
-	w.Float32(-0.5)
-	w.Float32(0)
-	w.Float32(-0.5)
-	dataEntry(w, s.ver, edBlockDisplayBlock)
-	w.VarInt(state)
+	if s.dataEntry(w, edDisplayTranslation) { // a block display draws the block from its corner: centre it
+		w.Float32(-0.5)
+		w.Float32(0)
+		w.Float32(-0.5)
+	}
+	if s.dataEntry(w, edBlockDisplayBlock) {
+		w.VarInt(state)
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 	s.entMu.Lock()

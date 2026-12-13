@@ -120,13 +120,16 @@ func (s *Session) showFrame(pos cube.Pos, f block.ItemFrame) {
 	w = s.packet()
 	w.VarInt(id)
 	if InvisibleFrame != nil && InvisibleFrame(f) {
-		dataEntry(w, s.ver, edEntitySharedFlags)
-		w.Byte(flagInvisible)
+		if s.dataEntry(w, edEntitySharedFlags) {
+			w.Byte(flagInvisible)
+		}
 	}
-	dataEntry(w, s.ver, edItemFrameItem)
-	s.writeFrameItem(w, f.Item)
-	dataEntry(w, s.ver, edItemFrameRotation)
-	w.VarInt(int32(f.Rotations))
+	if s.dataEntry(w, edItemFrameItem) {
+		s.writeFrameItem(w, f.Item)
+	}
+	if s.dataEntry(w, edItemFrameRotation) {
+		w.VarInt(int32(f.Rotations))
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }

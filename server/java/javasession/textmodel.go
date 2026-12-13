@@ -112,25 +112,31 @@ func (s *Session) writeTextModel(e world.Entity, id int32, m *TextModel) {
 	w := s.packet()
 	w.VarInt(id)
 	if m.Billboard != 0 {
-		dataEntry(w, s.ver, edDisplayBillboard)
-		w.Byte(m.Billboard)
+		if s.dataEntry(w, edDisplayBillboard) {
+			w.Byte(m.Billboard)
+		}
 	}
 	if m.FullBright {
-		dataEntry(w, s.ver, edDisplayBrightness)
-		w.VarInt(fullBrightness)
+		if s.dataEntry(w, edDisplayBrightness) {
+			w.VarInt(fullBrightness)
+		}
 	}
 	if f != 1 {
-		dataEntry(w, s.ver, edDisplayScale)
-		w.Float32(f)
-		w.Float32(f)
-		w.Float32(f)
+		if s.dataEntry(w, edDisplayScale) {
+			w.Float32(f)
+			w.Float32(f)
+			w.Float32(f)
+		}
 	}
-	dataEntry(w, s.ver, edTextDisplayLineWidth)
-	w.VarInt(1 << 16) // never wrapped
-	dataEntry(w, s.ver, edTextDisplayBackground)
-	w.VarInt(m.Background)
-	dataEntry(w, s.ver, edTextDisplayText)
-	m.Text.Write(w)
+	if s.dataEntry(w, edTextDisplayLineWidth) {
+		w.VarInt(1 << 16) // never wrapped
+	}
+	if s.dataEntry(w, edTextDisplayBackground) {
+		w.VarInt(m.Background)
+	}
+	if s.dataEntry(w, edTextDisplayText) {
+		m.Text.Write(w)
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 
@@ -162,8 +168,9 @@ func (s *Session) remeasureTextModels() {
 	for _, id := range ids {
 		w := s.packet()
 		w.VarInt(id)
-		dataEntry(w, s.ver, edTextDisplayLineWidth)
-		w.VarInt(width)
+		if s.dataEntry(w, edTextDisplayLineWidth) {
+			w.VarInt(width)
+		}
 		w.Byte(0xff)
 		s.queue(v778.ClientboundPlaySetEntityData, w)
 	}

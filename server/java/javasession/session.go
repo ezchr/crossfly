@@ -67,7 +67,10 @@ type Session struct {
 	spawned     atomic.Bool
 
 	// Java entity ids of the entities this client sees (it is selfEntityID itself).
-	entMu     sync.Mutex
+	entMu sync.Mutex
+	// sentMu guards sentTypes: the Java type of each entity id sent to the client (entitydata.go).
+	sentMu    sync.Mutex
+	sentTypes map[int32]string
 	entityIDs map[*world.EntityHandle]int32
 	// hiddenEnts are the entities hidden from this player (StopShowingEntity): never shown, even
 	// when they come into view again.
@@ -189,6 +192,7 @@ func (s *Session) queue(id int32, w *wire.Writer) {
 		return // nothing will send it
 	default:
 	}
+	s.noteSent(id, w.B)
 	s.outMu.Lock()
 	s.out = append(s.out, outPacket{id, w})
 	n := len(s.out)

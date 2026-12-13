@@ -28,13 +28,16 @@ const (
 func (s *Session) viewFirework(fb *entity.FireworkBehaviour, id int32) {
 	w := s.packet()
 	w.VarInt(id)
-	dataEntry(w, s.ver, edEntitySilent)
-	w.Bool(true)
-	dataEntry(w, s.ver, edFireworkItem)
-	s.writeStack(w, item.NewStack(fb.Firework(), 1))
+	if s.dataEntry(w, edEntitySilent) {
+		w.Bool(true)
+	}
+	if s.dataEntry(w, edFireworkItem) {
+		s.writeStack(w, item.NewStack(fb.Firework(), 1))
+	}
 	if attached, ok := s.fireworkTarget(fb); ok {
-		dataEntry(w, s.ver, edFireworkAttached)
-		w.VarInt(attached + 1)
+		if s.dataEntry(w, edFireworkAttached) {
+			w.VarInt(attached + 1)
+		}
 	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

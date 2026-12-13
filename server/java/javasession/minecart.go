@@ -38,12 +38,15 @@ func (s *Session) viewMinecart(e world.Entity, id int32) {
 	hurt, dir, damage := m.MinecartWobble()
 	w := s.packet()
 	w.VarInt(id)
-	dataEntry(w, s.ver, edVehicleHurt)
-	w.VarInt(int32(hurt))
-	dataEntry(w, s.ver, edVehicleHurtDir)
-	w.VarInt(int32(dir))
-	dataEntry(w, s.ver, edVehicleDamage)
-	w.Float32(damage)
+	if s.dataEntry(w, edVehicleHurt) {
+		w.VarInt(int32(hurt))
+	}
+	if s.dataEntry(w, edVehicleHurtDir) {
+		w.VarInt(int32(dir))
+	}
+	if s.dataEntry(w, edVehicleDamage) {
+		w.Float32(damage)
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
@@ -60,10 +63,12 @@ func (s *Session) viewBoat(e world.Entity, id int32) {
 	left, right := b.BoatPaddles()
 	w := s.packet()
 	w.VarInt(id)
-	dataEntry(w, s.ver, edBoatPaddleLeft)
-	w.Bool(left)
-	dataEntry(w, s.ver, edBoatPaddleRight)
-	w.Bool(right)
+	if s.dataEntry(w, edBoatPaddleLeft) {
+		w.Bool(left)
+	}
+	if s.dataEntry(w, edBoatPaddleRight) {
+		w.Bool(right)
+	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }

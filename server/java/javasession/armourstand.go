@@ -58,13 +58,15 @@ func (s *Session) viewArmourStand(e world.Entity, id int32) {
 	}
 	w := s.packet()
 	w.VarInt(id)
-	dataEntry(w, s.ver, edArmorStandFlags)
-	w.Byte(armourStandShowArms)
+	if s.dataEntry(w, edArmorStandFlags) {
+		w.Byte(armourStandShowArms)
+	}
 	for i, r := range pose {
-		dataEntry(w, s.ver, armourStandPoseFields[i])
-		w.Float32(r[0])
-		w.Float32(r[1])
-		w.Float32(r[2])
+		if s.dataEntry(w, armourStandPoseFields[i]) {
+			w.Float32(r[0])
+			w.Float32(r[1])
+			w.Float32(r[2])
+		}
 	}
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
