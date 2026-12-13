@@ -3100,7 +3100,12 @@ func (p *Player) buildPermitted(pos cube.Pos) bool {
 
 // SetWorldBuilder sets the world builder ability of the player: a world builder may place and break blocks
 // regardless of allow, deny and border blocks, as with /wb on Bedrock Edition.
-func (p *Player) SetWorldBuilder(v bool) { p.worldBuilder = v }
+func (p *Player) SetWorldBuilder(v bool) {
+	p.worldBuilder = v
+	if s := p.session(); s != session.Nop {
+		s.SetIgnoreBorders(v)
+	}
+}
 
 // WorldBuilder reports whether the player has the world builder ability (SetWorldBuilder).
 func (p *Player) WorldBuilder() bool { return p.worldBuilder }

@@ -86,6 +86,9 @@ func borderClip(tx *world.Tx, e world.Entity, delta mgl64.Vec3) (mgl64.Vec3, boo
 	if g, ok := e.(interface{ GameMode() world.GameMode }); ok && !g.GameMode().HasCollision() {
 		return delta, false
 	}
+	if b, ok := e.(interface{ WorldBuilder() bool }); ok && b.WorldBuilder() {
+		return delta, false // a world builder passes through border columns
+	}
 	box := e.H().Type().BBox(e).Translate(e.Position())
 	clipped := clipBorderMove(box, delta, tx.HasBorderBlock)
 	return clipped, clipped != delta

@@ -34,6 +34,9 @@ import (
 // Session handles incoming packets from connections and sends outgoing packets by providing a thin layer
 // of abstraction over direct packets. A Session basically 'controls' an entity.
 type Session struct {
+	// ignoreBorders leaves border columns out of the chunks sent (a world builder passes through them).
+	ignoreBorders atomic.Bool
+
 	// packetErrors counts packets that failed to be handled (see handlePackets).
 	packetErrors   packetErrors
 	blockPreviews  atomic.Pointer[map[cube.Pos]world.Block]
@@ -872,4 +875,11 @@ func (s *Session) sendAvailableEntities(w *world.World) {
 	s.writePacket(&packet.AvailableActorIdentifiers{SerialisedEntityIdentifiers: serialisedEntityData})
 	// The property schemas must arrive before the first AddActor that carries property values.
 	s.sendActorPropertySchemas(w.EntityRegistry().Types())
+}
+
+// SetIgnoreBorders makes the chunks sent from now on carry no border columns (true) or the real ones (false).
+func (s *Session) SetIgnoreBorders(v bool) {
+	if s != nil {
+		s.ignoreBorders.Store(v)
+	}
 }
