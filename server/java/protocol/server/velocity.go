@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"time"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 )
 
@@ -33,14 +33,14 @@ func (l *Listener) velocityForward(c *wire.Conn, deadline time.Time) (Profile, s
 	w.VarInt(queryID)
 	w.String(velocityChannel)
 	w.B = append(w.B, velocityForwardingVersion)
-	if err := c.Send(v777.ClientboundLoginCustomQuery, w.B); err != nil {
+	if err := c.Send(v778.ClientboundLoginCustomQuery, w.B); err != nil {
 		return Profile{}, "", err
 	}
 	id, body, err := c.ReadPacket()
 	if err != nil {
 		return Profile{}, "", err
 	}
-	if id != v777.ServerboundLoginCustomQueryAnswer {
+	if id != v778.ServerboundLoginCustomQueryAnswer {
 		return Profile{}, "", fmt.Errorf("velocity: expected custom_query_answer, got %#x", id)
 	}
 	r := wire.NewReader(body)

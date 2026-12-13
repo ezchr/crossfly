@@ -4,7 +4,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 )
 
@@ -34,7 +34,7 @@ func TestFishingBobberHooked(t *testing.T) {
 		s.entityIDs[other.H()] = 42
 		s.viewMobData(hookFake{newFakeMob("minecraft:fishing_hook"), c.target}, 7)
 		out := s.take()
-		if len(out) != 1 || out[0].id != v777.ClientboundPlaySetEntityData {
+		if len(out) != 1 || out[0].id != v778.ClientboundPlaySetEntityData {
 			t.Fatalf("%s: want one set_entity_data, got %d packets", c.name, len(out))
 		}
 		if got, want := hex.EncodeToString(out[0].w.B), entityData(7).i(8, c.want).z(9, false).end(); got != want {

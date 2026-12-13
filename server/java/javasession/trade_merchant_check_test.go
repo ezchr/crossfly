@@ -3,7 +3,7 @@
 package javasession
 
 import (
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"testing"
 	"time"
 
@@ -61,11 +61,11 @@ func TestJavaBossBarRemovedWithEntity(t *testing.T) {
 		s.ShowMobBossBar(e, "Boss", 1, 5, false)
 		itemsPackets(s)
 		s.HideEntity(e)
-		if n := itemsCount(itemsPackets(s), v777.ClientboundPlayBossEvent); n != 1 {
+		if n := itemsCount(itemsPackets(s), v778.ClientboundPlayBossEvent); n != 1 {
 			t.Fatalf("%d boss events when the boss was hidden, want 1 (remove)", n)
 		}
 		s.HideEntity(e)
-		if n := itemsCount(itemsPackets(s), v777.ClientboundPlayBossEvent); n != 0 {
+		if n := itemsCount(itemsPackets(s), v778.ClientboundPlayBossEvent); n != 0 {
 			t.Fatalf("bar removed twice")
 		}
 	})

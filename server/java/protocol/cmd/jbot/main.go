@@ -65,7 +65,7 @@ func run(addr, name string, stay time.Duration, attack, still bool) error {
 	defer c.Close()
 	host, port, _ := net.SplitHostPort(addr)
 	var w wire.Writer
-	w.VarInt(server.ProtocolVersion)
+	w.VarInt(777) // 26.3: jbot speaks the 26.3 login (capbot speaks 26.4's)
 	w.String(host)
 	var p int
 	fmt.Sscan(port, &p)

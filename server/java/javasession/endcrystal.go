@@ -3,7 +3,7 @@ package javasession
 import (
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/entity"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 )
 
@@ -38,6 +38,6 @@ func (s *Session) viewEndCrystal(e world.Entity, id int32) bool {
 	w.VarInt(dataTypeBoolean)
 	w.Bool(b.ShowBase())
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 	return true
 }

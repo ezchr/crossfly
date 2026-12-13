@@ -2,7 +2,7 @@ package javasession
 
 import (
 	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
 )
@@ -67,7 +67,7 @@ func (s *Session) viewCustomName(e world.Entity, id int32) {
 	w.VarInt(dataTypeBoolean)
 	w.Bool(tag != "" && always)
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
 
 // forgetCustomName drops what was sent for an entity id that left view.

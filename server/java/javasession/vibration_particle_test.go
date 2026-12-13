@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/df-mc/dragonfly/server/world/particle"
@@ -18,7 +18,7 @@ func TestVibrationParticle(t *testing.T) {
 	s := fxTestSession()
 	s.ViewParticle(mgl64.Vec3{1.5, 70, 2.5}, particle.Vibration{Pos: mgl64.Vec3{5.5, 64.5, -3.5}, Ticks: 7})
 	out := s.take()
-	if len(out) != 1 || out[0].id != v777.ClientboundPlayLevelParticles {
+	if len(out) != 1 || out[0].id != v778.ClientboundPlayLevelParticles {
 		t.Fatalf("%d packets", len(out))
 	}
 	want := &wire.Writer{}
@@ -33,7 +33,7 @@ func TestVibrationParticle(t *testing.T) {
 
 	s.ViewParticle(mgl64.Vec3{-3, 20, 7}, particle.Shriek{})
 	out = s.take()
-	if len(out) != 1 || out[0].id != v777.ClientboundPlayLevelEvent || checkLevelEvent(t, out[0].w.B) != levelEventSculkShriek {
+	if len(out) != 1 || out[0].id != v778.ClientboundPlayLevelEvent || checkLevelEvent(t, out[0].w.B) != levelEventSculkShriek {
 		t.Errorf("shriek: %d packets", len(out))
 	}
 }

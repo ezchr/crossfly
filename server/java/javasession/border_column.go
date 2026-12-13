@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/df-mc/dragonfly/server/block/cube"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/go-gl/mathgl/mgl64"
@@ -115,5 +115,5 @@ func (s *Session) snapBackVehicle(pos mgl64.Vec3, yaw, pitch float32) {
 	w.Float64(pos[2])
 	w.Float32(yaw)
 	w.Float32(pitch)
-	s.queue(v777.ClientboundPlayMoveVehicle, w)
+	s.queue(v778.ClientboundPlayMoveVehicle, w)
 }

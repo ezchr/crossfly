@@ -9,7 +9,7 @@ import (
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/java/javamap"
 	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
@@ -80,7 +80,7 @@ func (s *Session) hideFrames(match func(cube.Pos) bool) {
 	for _, id := range ids {
 		w.VarInt(id)
 	}
-	s.queue(v777.ClientboundPlayRemoveEntities, w)
+	s.queue(v778.ClientboundPlayRemoveEntities, w)
 }
 
 func (s *Session) showFrame(pos cube.Pos, f block.ItemFrame) {
@@ -115,7 +115,7 @@ func (s *Session) showFrame(pos cube.Pos, f block.ItemFrame) {
 	w.Angle(0)
 	// The frame's direction (Direction.get3DDataValue) is the way it faces out of its block.
 	w.VarInt(int32(javaDirection(f.Facing.Opposite())))
-	s.queue(v777.ClientboundPlayAddEntity, w)
+	s.queue(v778.ClientboundPlayAddEntity, w)
 
 	if f.Item.Empty() {
 		return
@@ -134,7 +134,7 @@ func (s *Session) showFrame(pos cube.Pos, f block.ItemFrame) {
 	w.VarInt(dataTypeInt)
 	w.VarInt(int32(f.Rotations))
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
 
 // writeFrameItem writes the Java item a frame shows for it: a map is sent its picture first.
@@ -183,7 +183,7 @@ func (s *Session) sendMap(id int64, again bool) {
 	for _, p := range pixels {
 		w.Byte(javaMapColour(p))
 	}
-	s.queue(v777.ClientboundPlayMapItemData, w)
+	s.queue(v778.ClientboundPlayMapItemData, w)
 }
 
 func init() {

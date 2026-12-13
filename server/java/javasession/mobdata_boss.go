@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
@@ -44,7 +44,7 @@ func (s *Session) ShowMobBossBar(e world.Entity, name string, health float64, co
 	w.VarInt(col)
 	w.VarInt(0) // progress, no notches
 	w.Byte(flags)
-	s.queue(v777.ClientboundPlayBossEvent, w)
+	s.queue(v778.ClientboundPlayBossEvent, w)
 }
 
 // UpdateMobBossBar changes the health shown on e's boss bar.
@@ -53,7 +53,7 @@ func (s *Session) UpdateMobBossBar(e world.Entity, health float64) {
 	w.UUID(e.H().UUID())
 	w.VarInt(bossProgress)
 	w.Float32(float32(min(max(health, 0), 1)))
-	s.queue(v777.ClientboundPlayBossEvent, w)
+	s.queue(v778.ClientboundPlayBossEvent, w)
 }
 
 // HideMobBossBar removes e's boss bar.
@@ -93,7 +93,7 @@ func (s *Session) removeMobBossBar(h *world.EntityHandle) {
 	w := s.packet()
 	w.UUID(h.UUID())
 	w.VarInt(bossRemove)
-	s.queue(v777.ClientboundPlayBossEvent, w)
+	s.queue(v778.ClientboundPlayBossEvent, w)
 }
 
 // mobExtraData is the extra Bedrock actor data of a mob (mob.Mob.ExtraActorData).
@@ -217,14 +217,14 @@ func (s *Session) bossEntityEvent(e world.Entity, id int32, ev uint8) bool {
 		w := s.packet()
 		w.Byte(10) // GUARDIAN_ELDER_EFFECT: the ghost and its sound
 		w.Float32(1)
-		s.queue(v777.ClientboundPlayGameEvent, w)
+		s.queue(v778.ClientboundPlayGameEvent, w)
 		return true
 	case packet.ActorEventVibrationDetected:
 		if bedrockName(e) == "minecraft:warden" {
 			w := s.packet()
 			w.Int32(id)
 			w.Byte(61) // TENDRILS_SHIVER
-			s.queue(v777.ClientboundPlayEntityEvent, w)
+			s.queue(v778.ClientboundPlayEntityEvent, w)
 		}
 		return true
 	}

@@ -2,7 +2,7 @@ package javasession
 
 import (
 	"github.com/df-mc/dragonfly/server/block/cube"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 )
 
@@ -34,5 +34,5 @@ func (s *Session) sendBlockEntityData(pos cube.Pos, typ string, data []byte) {
 	w.Position(pos[0], pos[1], pos[2])
 	w.VarInt(id)
 	w.Raw(data)
-	s.queue(v777.ClientboundPlayBlockEntityData, w)
+	s.queue(v778.ClientboundPlayBlockEntityData, w)
 }

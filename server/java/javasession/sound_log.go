@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/go-gl/mathgl/mgl64"
 )
 
@@ -23,7 +23,7 @@ var (
 func soundEventName(id int32) string {
 	soundNamesOnce.Do(func() {
 		soundNamesByID = map[int32]string{}
-		for n, i := range v777.Builtin["minecraft:sound_event"] {
+		for n, i := range v778.Builtin["minecraft:sound_event"] {
 			soundNamesByID[i] = strings.TrimPrefix(n, "minecraft:")
 		}
 	})

@@ -10,7 +10,7 @@
 //   - vanilla/: the configuration packets vanilla sends that we send unchanged (feature flags,
 //     known packs, registry data, tags), embedded with an ordered list.
 //
-//     go run ./java/cmd/javagen -packets packets.json -capture capture/vanilla/conn001 -out java/v777 -pkg v777
+//     go run ./java/cmd/javagen -packets packets.json -capture capture/vanilla/conn001 -out v778 -pkg v778
 package main
 
 import (

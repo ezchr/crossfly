@@ -9,7 +9,7 @@
 # i <Bedrock item>[@meta]  <Java item>  <origin>
 # g <Bedrock biome id>  <Java biome>  <origin>
 # d <Java block or Bedrock name>  <properties>  <source>      (javamap.NeighbourDependent)
-java	26.3
+java	26.4
 B	acacia_button button_pressed_bit facing_direction	acacia_button face facing powered	geyser
 	0 0	ceiling north false
 	0 1	floor north false
@@ -3273,6 +3273,11 @@ B	brick_wall wall_connection_type_east wall_connection_type_north wall_connectio
 	"tall" "tall" "tall" "short" 1	tall tall tall true false low
 	"tall" "tall" "tall" "tall" 0	tall tall tall false false tall
 	"tall" "tall" "tall" "tall" 1	tall tall tall true false tall
+B	brittle_ice age	brittle_ice age	auto:analog
+	0	0
+	1	1
+	2	2
+	3	3
 B	brown_candle candles lit	brown_candle candles lit waterlogged	geyser
 	0 0	1 false false
 	0 1	1 true false
@@ -3484,6 +3489,220 @@ B	cake bite_counter	cake bites	geyser
 	6	6
 B	calcite -	calcite -	geyser
 	-	-
+B	calcite_double_slab minecraft:vertical_half	calcite_slab type waterlogged	auto:analog
+	"bottom"	double false
+	"top"	double false
+B	calcite_pillar pillar_axis	calcite_pillar axis	auto:analog
+	"x"	x
+	"y"	y
+	"z"	z
+B	calcite_slab minecraft:vertical_half	calcite_slab type waterlogged	auto:analog
+	"bottom"	bottom false
+	"top"	top false
+B	calcite_stairs minecraft:corner upside_down_bit weirdo_direction	calcite_stairs facing half shape waterlogged	auto:analog
+	"inner_left" 0 0	east bottom inner_left false
+	"inner_left" 0 1	west bottom inner_left false
+	"inner_left" 0 2	south bottom inner_left false
+	"inner_left" 0 3	north bottom inner_left false
+	"inner_left" 1 0	east top inner_left false
+	"inner_left" 1 1	west top inner_left false
+	"inner_left" 1 2	south top inner_left false
+	"inner_left" 1 3	north top inner_left false
+	"inner_right" 0 0	east bottom inner_right false
+	"inner_right" 0 1	west bottom inner_right false
+	"inner_right" 0 2	south bottom inner_right false
+	"inner_right" 0 3	north bottom inner_right false
+	"inner_right" 1 0	east top inner_right false
+	"inner_right" 1 1	west top inner_right false
+	"inner_right" 1 2	south top inner_right false
+	"inner_right" 1 3	north top inner_right false
+	"none" 0 0	east bottom straight false
+	"none" 0 1	west bottom straight false
+	"none" 0 2	south bottom straight false
+	"none" 0 3	north bottom straight false
+	"none" 1 0	east top straight false
+	"none" 1 1	west top straight false
+	"none" 1 2	south top straight false
+	"none" 1 3	north top straight false
+	"outer_left" 0 0	east bottom outer_left false
+	"outer_left" 0 1	west bottom outer_left false
+	"outer_left" 0 2	south bottom outer_left false
+	"outer_left" 0 3	north bottom outer_left false
+	"outer_left" 1 0	east top outer_left false
+	"outer_left" 1 1	west top outer_left false
+	"outer_left" 1 2	south top outer_left false
+	"outer_left" 1 3	north top outer_left false
+	"outer_right" 0 0	east bottom outer_right false
+	"outer_right" 0 1	west bottom outer_right false
+	"outer_right" 0 2	south bottom outer_right false
+	"outer_right" 0 3	north bottom outer_right false
+	"outer_right" 1 0	east top outer_right false
+	"outer_right" 1 1	west top outer_right false
+	"outer_right" 1 2	south top outer_right false
+	"outer_right" 1 3	north top outer_right false
+B	calcite_wall wall_connection_type_east wall_connection_type_north wall_connection_type_south wall_connection_type_west wall_post_bit	calcite_wall east north south up waterlogged west	auto:analog
+	"none" "none" "none" "none" 0	none none none false false none
+	"none" "none" "none" "none" 1	none none none true false none
+	"none" "none" "none" "short" 0	none none none false false low
+	"none" "none" "none" "short" 1	none none none true false low
+	"none" "none" "none" "tall" 0	none none none false false tall
+	"none" "none" "none" "tall" 1	none none none true false tall
+	"none" "none" "short" "none" 0	none none low false false none
+	"none" "none" "short" "none" 1	none none low true false none
+	"none" "none" "short" "short" 0	none none low false false low
+	"none" "none" "short" "short" 1	none none low true false low
+	"none" "none" "short" "tall" 0	none none low false false tall
+	"none" "none" "short" "tall" 1	none none low true false tall
+	"none" "none" "tall" "none" 0	none none tall false false none
+	"none" "none" "tall" "none" 1	none none tall true false none
+	"none" "none" "tall" "short" 0	none none tall false false low
+	"none" "none" "tall" "short" 1	none none tall true false low
+	"none" "none" "tall" "tall" 0	none none tall false false tall
+	"none" "none" "tall" "tall" 1	none none tall true false tall
+	"none" "short" "none" "none" 0	none low none false false none
+	"none" "short" "none" "none" 1	none low none true false none
+	"none" "short" "none" "short" 0	none low none false false low
+	"none" "short" "none" "short" 1	none low none true false low
+	"none" "short" "none" "tall" 0	none low none false false tall
+	"none" "short" "none" "tall" 1	none low none true false tall
+	"none" "short" "short" "none" 0	none low low false false none
+	"none" "short" "short" "none" 1	none low low true false none
+	"none" "short" "short" "short" 0	none low low false false low
+	"none" "short" "short" "short" 1	none low low true false low
+	"none" "short" "short" "tall" 0	none low low false false tall
+	"none" "short" "short" "tall" 1	none low low true false tall
+	"none" "short" "tall" "none" 0	none low tall false false none
+	"none" "short" "tall" "none" 1	none low tall true false none
+	"none" "short" "tall" "short" 0	none low tall false false low
+	"none" "short" "tall" "short" 1	none low tall true false low
+	"none" "short" "tall" "tall" 0	none low tall false false tall
+	"none" "short" "tall" "tall" 1	none low tall true false tall
+	"none" "tall" "none" "none" 0	none tall none false false none
+	"none" "tall" "none" "none" 1	none tall none true false none
+	"none" "tall" "none" "short" 0	none tall none false false low
+	"none" "tall" "none" "short" 1	none tall none true false low
+	"none" "tall" "none" "tall" 0	none tall none false false tall
+	"none" "tall" "none" "tall" 1	none tall none true false tall
+	"none" "tall" "short" "none" 0	none tall low false false none
+	"none" "tall" "short" "none" 1	none tall low true false none
+	"none" "tall" "short" "short" 0	none tall low false false low
+	"none" "tall" "short" "short" 1	none tall low true false low
+	"none" "tall" "short" "tall" 0	none tall low false false tall
+	"none" "tall" "short" "tall" 1	none tall low true false tall
+	"none" "tall" "tall" "none" 0	none tall tall false false none
+	"none" "tall" "tall" "none" 1	none tall tall true false none
+	"none" "tall" "tall" "short" 0	none tall tall false false low
+	"none" "tall" "tall" "short" 1	none tall tall true false low
+	"none" "tall" "tall" "tall" 0	none tall tall false false tall
+	"none" "tall" "tall" "tall" 1	none tall tall true false tall
+	"short" "none" "none" "none" 0	low none none false false none
+	"short" "none" "none" "none" 1	low none none true false none
+	"short" "none" "none" "short" 0	low none none false false low
+	"short" "none" "none" "short" 1	low none none true false low
+	"short" "none" "none" "tall" 0	low none none false false tall
+	"short" "none" "none" "tall" 1	low none none true false tall
+	"short" "none" "short" "none" 0	low none low false false none
+	"short" "none" "short" "none" 1	low none low true false none
+	"short" "none" "short" "short" 0	low none low false false low
+	"short" "none" "short" "short" 1	low none low true false low
+	"short" "none" "short" "tall" 0	low none low false false tall
+	"short" "none" "short" "tall" 1	low none low true false tall
+	"short" "none" "tall" "none" 0	low none tall false false none
+	"short" "none" "tall" "none" 1	low none tall true false none
+	"short" "none" "tall" "short" 0	low none tall false false low
+	"short" "none" "tall" "short" 1	low none tall true false low
+	"short" "none" "tall" "tall" 0	low none tall false false tall
+	"short" "none" "tall" "tall" 1	low none tall true false tall
+	"short" "short" "none" "none" 0	low low none false false none
+	"short" "short" "none" "none" 1	low low none true false none
+	"short" "short" "none" "short" 0	low low none false false low
+	"short" "short" "none" "short" 1	low low none true false low
+	"short" "short" "none" "tall" 0	low low none false false tall
+	"short" "short" "none" "tall" 1	low low none true false tall
+	"short" "short" "short" "none" 0	low low low false false none
+	"short" "short" "short" "none" 1	low low low true false none
+	"short" "short" "short" "short" 0	low low low false false low
+	"short" "short" "short" "short" 1	low low low true false low
+	"short" "short" "short" "tall" 0	low low low false false tall
+	"short" "short" "short" "tall" 1	low low low true false tall
+	"short" "short" "tall" "none" 0	low low tall false false none
+	"short" "short" "tall" "none" 1	low low tall true false none
+	"short" "short" "tall" "short" 0	low low tall false false low
+	"short" "short" "tall" "short" 1	low low tall true false low
+	"short" "short" "tall" "tall" 0	low low tall false false tall
+	"short" "short" "tall" "tall" 1	low low tall true false tall
+	"short" "tall" "none" "none" 0	low tall none false false none
+	"short" "tall" "none" "none" 1	low tall none true false none
+	"short" "tall" "none" "short" 0	low tall none false false low
+	"short" "tall" "none" "short" 1	low tall none true false low
+	"short" "tall" "none" "tall" 0	low tall none false false tall
+	"short" "tall" "none" "tall" 1	low tall none true false tall
+	"short" "tall" "short" "none" 0	low tall low false false none
+	"short" "tall" "short" "none" 1	low tall low true false none
+	"short" "tall" "short" "short" 0	low tall low false false low
+	"short" "tall" "short" "short" 1	low tall low true false low
+	"short" "tall" "short" "tall" 0	low tall low false false tall
+	"short" "tall" "short" "tall" 1	low tall low true false tall
+	"short" "tall" "tall" "none" 0	low tall tall false false none
+	"short" "tall" "tall" "none" 1	low tall tall true false none
+	"short" "tall" "tall" "short" 0	low tall tall false false low
+	"short" "tall" "tall" "short" 1	low tall tall true false low
+	"short" "tall" "tall" "tall" 0	low tall tall false false tall
+	"short" "tall" "tall" "tall" 1	low tall tall true false tall
+	"tall" "none" "none" "none" 0	tall none none false false none
+	"tall" "none" "none" "none" 1	tall none none true false none
+	"tall" "none" "none" "short" 0	tall none none false false low
+	"tall" "none" "none" "short" 1	tall none none true false low
+	"tall" "none" "none" "tall" 0	tall none none false false tall
+	"tall" "none" "none" "tall" 1	tall none none true false tall
+	"tall" "none" "short" "none" 0	tall none low false false none
+	"tall" "none" "short" "none" 1	tall none low true false none
+	"tall" "none" "short" "short" 0	tall none low false false low
+	"tall" "none" "short" "short" 1	tall none low true false low
+	"tall" "none" "short" "tall" 0	tall none low false false tall
+	"tall" "none" "short" "tall" 1	tall none low true false tall
+	"tall" "none" "tall" "none" 0	tall none tall false false none
+	"tall" "none" "tall" "none" 1	tall none tall true false none
+	"tall" "none" "tall" "short" 0	tall none tall false false low
+	"tall" "none" "tall" "short" 1	tall none tall true false low
+	"tall" "none" "tall" "tall" 0	tall none tall false false tall
+	"tall" "none" "tall" "tall" 1	tall none tall true false tall
+	"tall" "short" "none" "none" 0	tall low none false false none
+	"tall" "short" "none" "none" 1	tall low none true false none
+	"tall" "short" "none" "short" 0	tall low none false false low
+	"tall" "short" "none" "short" 1	tall low none true false low
+	"tall" "short" "none" "tall" 0	tall low none false false tall
+	"tall" "short" "none" "tall" 1	tall low none true false tall
+	"tall" "short" "short" "none" 0	tall low low false false none
+	"tall" "short" "short" "none" 1	tall low low true false none
+	"tall" "short" "short" "short" 0	tall low low false false low
+	"tall" "short" "short" "short" 1	tall low low true false low
+	"tall" "short" "short" "tall" 0	tall low low false false tall
+	"tall" "short" "short" "tall" 1	tall low low true false tall
+	"tall" "short" "tall" "none" 0	tall low tall false false none
+	"tall" "short" "tall" "none" 1	tall low tall true false none
+	"tall" "short" "tall" "short" 0	tall low tall false false low
+	"tall" "short" "tall" "short" 1	tall low tall true false low
+	"tall" "short" "tall" "tall" 0	tall low tall false false tall
+	"tall" "short" "tall" "tall" 1	tall low tall true false tall
+	"tall" "tall" "none" "none" 0	tall tall none false false none
+	"tall" "tall" "none" "none" 1	tall tall none true false none
+	"tall" "tall" "none" "short" 0	tall tall none false false low
+	"tall" "tall" "none" "short" 1	tall tall none true false low
+	"tall" "tall" "none" "tall" 0	tall tall none false false tall
+	"tall" "tall" "none" "tall" 1	tall tall none true false tall
+	"tall" "tall" "short" "none" 0	tall tall low false false none
+	"tall" "tall" "short" "none" 1	tall tall low true false none
+	"tall" "tall" "short" "short" 0	tall tall low false false low
+	"tall" "tall" "short" "short" 1	tall tall low true false low
+	"tall" "tall" "short" "tall" 0	tall tall low false false tall
+	"tall" "tall" "short" "tall" 1	tall tall low true false tall
+	"tall" "tall" "tall" "none" 0	tall tall tall false false none
+	"tall" "tall" "tall" "none" 1	tall tall tall true false none
+	"tall" "tall" "tall" "short" 0	tall tall tall false false low
+	"tall" "tall" "tall" "short" 1	tall tall tall true false low
+	"tall" "tall" "tall" "tall" 0	tall tall tall false false tall
+	"tall" "tall" "tall" "tall" 1	tall tall tall true false tall
 B	calibrated_sculk_sensor minecraft:cardinal_direction sculk_sensor_phase	calibrated_sculk_sensor facing power sculk_sensor_phase waterlogged	geyser
 	"east" 0	east 0 inactive false
 	"east" 1	east 0 active false
@@ -4567,6 +4786,8 @@ B	chiseled_deepslate -	chiseled_deepslate -	geyser
 	-	-
 B	chiseled_nether_bricks -	chiseled_nether_bricks -	geyser
 	-	-
+B	chiseled_packed_ice -	chiseled_packed_ice -	auto:analog
+	-	-
 B	chiseled_polished_blackstone -	chiseled_polished_blackstone -	geyser
 	-	-
 B	chiseled_quartz_block pillar_axis	chiseled_quartz_block -	geyser
@@ -4578,6 +4799,8 @@ B	chiseled_red_sandstone -	chiseled_red_sandstone -	geyser
 B	chiseled_resin_bricks -	chiseled_resin_bricks -	geyser
 	-	-
 B	chiseled_sandstone -	chiseled_sandstone -	geyser
+	-	-
+B	chiseled_soulshale -	chiseled_soulshale -	auto:same-name
 	-	-
 B	chiseled_stone_bricks -	chiseled_stone_bricks -	geyser
 	-	-
@@ -8037,11 +8260,6 @@ B	dirt -	dirt -	geyser
 	-	-
 B	dirt_with_roots -	rooted_dirt -	geyser
 	-	-
-B	disc_press minecraft:cardinal_direction	stone -	miss
-	"east"	-
-	"north"	-
-	"south"	-
-	"west"	-
 B	dispenser facing_direction triggered_bit	dispenser facing triggered	geyser
 	0 0	down false
 	0 1	down true
@@ -10576,8 +10794,8 @@ B	jigsaw facing_direction rotation	jigsaw orientation	geyser
 	5 1	down_west
 	5 2	down_south
 	5 3	down_east
-B	jukebox -	jukebox has_record	geyser
-	-	false
+B	jukebox -	jukebox has_record playlist_mode	geyser
+	-	false false
 B	jungle_button button_pressed_bit facing_direction	jungle_button face facing powered	geyser
 	0 0	ceiling north false
 	0 1	floor north false
@@ -14493,6 +14711,218 @@ B	oxidized_lightning_rod facing_direction powered_bit	oxidized_lightning_rod fac
 	5 1	east true false
 B	packed_ice -	packed_ice -	geyser
 	-	-
+B	packed_ice_brick_double_slab minecraft:vertical_half	packed_ice_brick_slab type waterlogged	auto:analog
+	"bottom"	double false
+	"top"	double false
+B	packed_ice_brick_slab minecraft:vertical_half	packed_ice_brick_slab type waterlogged	auto:analog
+	"bottom"	bottom false
+	"top"	top false
+B	packed_ice_brick_stairs minecraft:corner upside_down_bit weirdo_direction	packed_ice_brick_stairs facing half shape waterlogged	auto:analog
+	"inner_left" 0 0	east bottom inner_left false
+	"inner_left" 0 1	west bottom inner_left false
+	"inner_left" 0 2	south bottom inner_left false
+	"inner_left" 0 3	north bottom inner_left false
+	"inner_left" 1 0	east top inner_left false
+	"inner_left" 1 1	west top inner_left false
+	"inner_left" 1 2	south top inner_left false
+	"inner_left" 1 3	north top inner_left false
+	"inner_right" 0 0	east bottom inner_right false
+	"inner_right" 0 1	west bottom inner_right false
+	"inner_right" 0 2	south bottom inner_right false
+	"inner_right" 0 3	north bottom inner_right false
+	"inner_right" 1 0	east top inner_right false
+	"inner_right" 1 1	west top inner_right false
+	"inner_right" 1 2	south top inner_right false
+	"inner_right" 1 3	north top inner_right false
+	"none" 0 0	east bottom straight false
+	"none" 0 1	west bottom straight false
+	"none" 0 2	south bottom straight false
+	"none" 0 3	north bottom straight false
+	"none" 1 0	east top straight false
+	"none" 1 1	west top straight false
+	"none" 1 2	south top straight false
+	"none" 1 3	north top straight false
+	"outer_left" 0 0	east bottom outer_left false
+	"outer_left" 0 1	west bottom outer_left false
+	"outer_left" 0 2	south bottom outer_left false
+	"outer_left" 0 3	north bottom outer_left false
+	"outer_left" 1 0	east top outer_left false
+	"outer_left" 1 1	west top outer_left false
+	"outer_left" 1 2	south top outer_left false
+	"outer_left" 1 3	north top outer_left false
+	"outer_right" 0 0	east bottom outer_right false
+	"outer_right" 0 1	west bottom outer_right false
+	"outer_right" 0 2	south bottom outer_right false
+	"outer_right" 0 3	north bottom outer_right false
+	"outer_right" 1 0	east top outer_right false
+	"outer_right" 1 1	west top outer_right false
+	"outer_right" 1 2	south top outer_right false
+	"outer_right" 1 3	north top outer_right false
+B	packed_ice_brick_wall wall_connection_type_east wall_connection_type_north wall_connection_type_south wall_connection_type_west wall_post_bit	packed_ice_brick_wall east north south up waterlogged west	auto:analog
+	"none" "none" "none" "none" 0	none none none false false none
+	"none" "none" "none" "none" 1	none none none true false none
+	"none" "none" "none" "short" 0	none none none false false low
+	"none" "none" "none" "short" 1	none none none true false low
+	"none" "none" "none" "tall" 0	none none none false false tall
+	"none" "none" "none" "tall" 1	none none none true false tall
+	"none" "none" "short" "none" 0	none none low false false none
+	"none" "none" "short" "none" 1	none none low true false none
+	"none" "none" "short" "short" 0	none none low false false low
+	"none" "none" "short" "short" 1	none none low true false low
+	"none" "none" "short" "tall" 0	none none low false false tall
+	"none" "none" "short" "tall" 1	none none low true false tall
+	"none" "none" "tall" "none" 0	none none tall false false none
+	"none" "none" "tall" "none" 1	none none tall true false none
+	"none" "none" "tall" "short" 0	none none tall false false low
+	"none" "none" "tall" "short" 1	none none tall true false low
+	"none" "none" "tall" "tall" 0	none none tall false false tall
+	"none" "none" "tall" "tall" 1	none none tall true false tall
+	"none" "short" "none" "none" 0	none low none false false none
+	"none" "short" "none" "none" 1	none low none true false none
+	"none" "short" "none" "short" 0	none low none false false low
+	"none" "short" "none" "short" 1	none low none true false low
+	"none" "short" "none" "tall" 0	none low none false false tall
+	"none" "short" "none" "tall" 1	none low none true false tall
+	"none" "short" "short" "none" 0	none low low false false none
+	"none" "short" "short" "none" 1	none low low true false none
+	"none" "short" "short" "short" 0	none low low false false low
+	"none" "short" "short" "short" 1	none low low true false low
+	"none" "short" "short" "tall" 0	none low low false false tall
+	"none" "short" "short" "tall" 1	none low low true false tall
+	"none" "short" "tall" "none" 0	none low tall false false none
+	"none" "short" "tall" "none" 1	none low tall true false none
+	"none" "short" "tall" "short" 0	none low tall false false low
+	"none" "short" "tall" "short" 1	none low tall true false low
+	"none" "short" "tall" "tall" 0	none low tall false false tall
+	"none" "short" "tall" "tall" 1	none low tall true false tall
+	"none" "tall" "none" "none" 0	none tall none false false none
+	"none" "tall" "none" "none" 1	none tall none true false none
+	"none" "tall" "none" "short" 0	none tall none false false low
+	"none" "tall" "none" "short" 1	none tall none true false low
+	"none" "tall" "none" "tall" 0	none tall none false false tall
+	"none" "tall" "none" "tall" 1	none tall none true false tall
+	"none" "tall" "short" "none" 0	none tall low false false none
+	"none" "tall" "short" "none" 1	none tall low true false none
+	"none" "tall" "short" "short" 0	none tall low false false low
+	"none" "tall" "short" "short" 1	none tall low true false low
+	"none" "tall" "short" "tall" 0	none tall low false false tall
+	"none" "tall" "short" "tall" 1	none tall low true false tall
+	"none" "tall" "tall" "none" 0	none tall tall false false none
+	"none" "tall" "tall" "none" 1	none tall tall true false none
+	"none" "tall" "tall" "short" 0	none tall tall false false low
+	"none" "tall" "tall" "short" 1	none tall tall true false low
+	"none" "tall" "tall" "tall" 0	none tall tall false false tall
+	"none" "tall" "tall" "tall" 1	none tall tall true false tall
+	"short" "none" "none" "none" 0	low none none false false none
+	"short" "none" "none" "none" 1	low none none true false none
+	"short" "none" "none" "short" 0	low none none false false low
+	"short" "none" "none" "short" 1	low none none true false low
+	"short" "none" "none" "tall" 0	low none none false false tall
+	"short" "none" "none" "tall" 1	low none none true false tall
+	"short" "none" "short" "none" 0	low none low false false none
+	"short" "none" "short" "none" 1	low none low true false none
+	"short" "none" "short" "short" 0	low none low false false low
+	"short" "none" "short" "short" 1	low none low true false low
+	"short" "none" "short" "tall" 0	low none low false false tall
+	"short" "none" "short" "tall" 1	low none low true false tall
+	"short" "none" "tall" "none" 0	low none tall false false none
+	"short" "none" "tall" "none" 1	low none tall true false none
+	"short" "none" "tall" "short" 0	low none tall false false low
+	"short" "none" "tall" "short" 1	low none tall true false low
+	"short" "none" "tall" "tall" 0	low none tall false false tall
+	"short" "none" "tall" "tall" 1	low none tall true false tall
+	"short" "short" "none" "none" 0	low low none false false none
+	"short" "short" "none" "none" 1	low low none true false none
+	"short" "short" "none" "short" 0	low low none false false low
+	"short" "short" "none" "short" 1	low low none true false low
+	"short" "short" "none" "tall" 0	low low none false false tall
+	"short" "short" "none" "tall" 1	low low none true false tall
+	"short" "short" "short" "none" 0	low low low false false none
+	"short" "short" "short" "none" 1	low low low true false none
+	"short" "short" "short" "short" 0	low low low false false low
+	"short" "short" "short" "short" 1	low low low true false low
+	"short" "short" "short" "tall" 0	low low low false false tall
+	"short" "short" "short" "tall" 1	low low low true false tall
+	"short" "short" "tall" "none" 0	low low tall false false none
+	"short" "short" "tall" "none" 1	low low tall true false none
+	"short" "short" "tall" "short" 0	low low tall false false low
+	"short" "short" "tall" "short" 1	low low tall true false low
+	"short" "short" "tall" "tall" 0	low low tall false false tall
+	"short" "short" "tall" "tall" 1	low low tall true false tall
+	"short" "tall" "none" "none" 0	low tall none false false none
+	"short" "tall" "none" "none" 1	low tall none true false none
+	"short" "tall" "none" "short" 0	low tall none false false low
+	"short" "tall" "none" "short" 1	low tall none true false low
+	"short" "tall" "none" "tall" 0	low tall none false false tall
+	"short" "tall" "none" "tall" 1	low tall none true false tall
+	"short" "tall" "short" "none" 0	low tall low false false none
+	"short" "tall" "short" "none" 1	low tall low true false none
+	"short" "tall" "short" "short" 0	low tall low false false low
+	"short" "tall" "short" "short" 1	low tall low true false low
+	"short" "tall" "short" "tall" 0	low tall low false false tall
+	"short" "tall" "short" "tall" 1	low tall low true false tall
+	"short" "tall" "tall" "none" 0	low tall tall false false none
+	"short" "tall" "tall" "none" 1	low tall tall true false none
+	"short" "tall" "tall" "short" 0	low tall tall false false low
+	"short" "tall" "tall" "short" 1	low tall tall true false low
+	"short" "tall" "tall" "tall" 0	low tall tall false false tall
+	"short" "tall" "tall" "tall" 1	low tall tall true false tall
+	"tall" "none" "none" "none" 0	tall none none false false none
+	"tall" "none" "none" "none" 1	tall none none true false none
+	"tall" "none" "none" "short" 0	tall none none false false low
+	"tall" "none" "none" "short" 1	tall none none true false low
+	"tall" "none" "none" "tall" 0	tall none none false false tall
+	"tall" "none" "none" "tall" 1	tall none none true false tall
+	"tall" "none" "short" "none" 0	tall none low false false none
+	"tall" "none" "short" "none" 1	tall none low true false none
+	"tall" "none" "short" "short" 0	tall none low false false low
+	"tall" "none" "short" "short" 1	tall none low true false low
+	"tall" "none" "short" "tall" 0	tall none low false false tall
+	"tall" "none" "short" "tall" 1	tall none low true false tall
+	"tall" "none" "tall" "none" 0	tall none tall false false none
+	"tall" "none" "tall" "none" 1	tall none tall true false none
+	"tall" "none" "tall" "short" 0	tall none tall false false low
+	"tall" "none" "tall" "short" 1	tall none tall true false low
+	"tall" "none" "tall" "tall" 0	tall none tall false false tall
+	"tall" "none" "tall" "tall" 1	tall none tall true false tall
+	"tall" "short" "none" "none" 0	tall low none false false none
+	"tall" "short" "none" "none" 1	tall low none true false none
+	"tall" "short" "none" "short" 0	tall low none false false low
+	"tall" "short" "none" "short" 1	tall low none true false low
+	"tall" "short" "none" "tall" 0	tall low none false false tall
+	"tall" "short" "none" "tall" 1	tall low none true false tall
+	"tall" "short" "short" "none" 0	tall low low false false none
+	"tall" "short" "short" "none" 1	tall low low true false none
+	"tall" "short" "short" "short" 0	tall low low false false low
+	"tall" "short" "short" "short" 1	tall low low true false low
+	"tall" "short" "short" "tall" 0	tall low low false false tall
+	"tall" "short" "short" "tall" 1	tall low low true false tall
+	"tall" "short" "tall" "none" 0	tall low tall false false none
+	"tall" "short" "tall" "none" 1	tall low tall true false none
+	"tall" "short" "tall" "short" 0	tall low tall false false low
+	"tall" "short" "tall" "short" 1	tall low tall true false low
+	"tall" "short" "tall" "tall" 0	tall low tall false false tall
+	"tall" "short" "tall" "tall" 1	tall low tall true false tall
+	"tall" "tall" "none" "none" 0	tall tall none false false none
+	"tall" "tall" "none" "none" 1	tall tall none true false none
+	"tall" "tall" "none" "short" 0	tall tall none false false low
+	"tall" "tall" "none" "short" 1	tall tall none true false low
+	"tall" "tall" "none" "tall" 0	tall tall none false false tall
+	"tall" "tall" "none" "tall" 1	tall tall none true false tall
+	"tall" "tall" "short" "none" 0	tall tall low false false none
+	"tall" "tall" "short" "none" 1	tall tall low true false none
+	"tall" "tall" "short" "short" 0	tall tall low false false low
+	"tall" "tall" "short" "short" 1	tall tall low true false low
+	"tall" "tall" "short" "tall" 0	tall tall low false false tall
+	"tall" "tall" "short" "tall" 1	tall tall low true false tall
+	"tall" "tall" "tall" "none" 0	tall tall tall false false none
+	"tall" "tall" "tall" "none" 1	tall tall tall true false none
+	"tall" "tall" "tall" "short" 0	tall tall tall false false low
+	"tall" "tall" "tall" "short" 1	tall tall tall true false low
+	"tall" "tall" "tall" "tall" 0	tall tall tall false false tall
+	"tall" "tall" "tall" "tall" 1	tall tall tall true false tall
+B	packed_ice_bricks -	packed_ice_bricks -	auto:analog
+	-	-
 B	packed_mud -	packed_mud -	geyser
 	-	-
 B	pale_hanging_moss tip	pale_hanging_moss tip	geyser
@@ -15882,6 +16312,430 @@ B	polished_blackstone_stairs minecraft:corner upside_down_bit weirdo_direction	p
 	"outer_right" 1 2	south top outer_right false
 	"outer_right" 1 3	north top outer_right false
 B	polished_blackstone_wall wall_connection_type_east wall_connection_type_north wall_connection_type_south wall_connection_type_west wall_post_bit	polished_blackstone_wall east north south up waterlogged west	geyser
+	"none" "none" "none" "none" 0	none none none false false none
+	"none" "none" "none" "none" 1	none none none true false none
+	"none" "none" "none" "short" 0	none none none false false low
+	"none" "none" "none" "short" 1	none none none true false low
+	"none" "none" "none" "tall" 0	none none none false false tall
+	"none" "none" "none" "tall" 1	none none none true false tall
+	"none" "none" "short" "none" 0	none none low false false none
+	"none" "none" "short" "none" 1	none none low true false none
+	"none" "none" "short" "short" 0	none none low false false low
+	"none" "none" "short" "short" 1	none none low true false low
+	"none" "none" "short" "tall" 0	none none low false false tall
+	"none" "none" "short" "tall" 1	none none low true false tall
+	"none" "none" "tall" "none" 0	none none tall false false none
+	"none" "none" "tall" "none" 1	none none tall true false none
+	"none" "none" "tall" "short" 0	none none tall false false low
+	"none" "none" "tall" "short" 1	none none tall true false low
+	"none" "none" "tall" "tall" 0	none none tall false false tall
+	"none" "none" "tall" "tall" 1	none none tall true false tall
+	"none" "short" "none" "none" 0	none low none false false none
+	"none" "short" "none" "none" 1	none low none true false none
+	"none" "short" "none" "short" 0	none low none false false low
+	"none" "short" "none" "short" 1	none low none true false low
+	"none" "short" "none" "tall" 0	none low none false false tall
+	"none" "short" "none" "tall" 1	none low none true false tall
+	"none" "short" "short" "none" 0	none low low false false none
+	"none" "short" "short" "none" 1	none low low true false none
+	"none" "short" "short" "short" 0	none low low false false low
+	"none" "short" "short" "short" 1	none low low true false low
+	"none" "short" "short" "tall" 0	none low low false false tall
+	"none" "short" "short" "tall" 1	none low low true false tall
+	"none" "short" "tall" "none" 0	none low tall false false none
+	"none" "short" "tall" "none" 1	none low tall true false none
+	"none" "short" "tall" "short" 0	none low tall false false low
+	"none" "short" "tall" "short" 1	none low tall true false low
+	"none" "short" "tall" "tall" 0	none low tall false false tall
+	"none" "short" "tall" "tall" 1	none low tall true false tall
+	"none" "tall" "none" "none" 0	none tall none false false none
+	"none" "tall" "none" "none" 1	none tall none true false none
+	"none" "tall" "none" "short" 0	none tall none false false low
+	"none" "tall" "none" "short" 1	none tall none true false low
+	"none" "tall" "none" "tall" 0	none tall none false false tall
+	"none" "tall" "none" "tall" 1	none tall none true false tall
+	"none" "tall" "short" "none" 0	none tall low false false none
+	"none" "tall" "short" "none" 1	none tall low true false none
+	"none" "tall" "short" "short" 0	none tall low false false low
+	"none" "tall" "short" "short" 1	none tall low true false low
+	"none" "tall" "short" "tall" 0	none tall low false false tall
+	"none" "tall" "short" "tall" 1	none tall low true false tall
+	"none" "tall" "tall" "none" 0	none tall tall false false none
+	"none" "tall" "tall" "none" 1	none tall tall true false none
+	"none" "tall" "tall" "short" 0	none tall tall false false low
+	"none" "tall" "tall" "short" 1	none tall tall true false low
+	"none" "tall" "tall" "tall" 0	none tall tall false false tall
+	"none" "tall" "tall" "tall" 1	none tall tall true false tall
+	"short" "none" "none" "none" 0	low none none false false none
+	"short" "none" "none" "none" 1	low none none true false none
+	"short" "none" "none" "short" 0	low none none false false low
+	"short" "none" "none" "short" 1	low none none true false low
+	"short" "none" "none" "tall" 0	low none none false false tall
+	"short" "none" "none" "tall" 1	low none none true false tall
+	"short" "none" "short" "none" 0	low none low false false none
+	"short" "none" "short" "none" 1	low none low true false none
+	"short" "none" "short" "short" 0	low none low false false low
+	"short" "none" "short" "short" 1	low none low true false low
+	"short" "none" "short" "tall" 0	low none low false false tall
+	"short" "none" "short" "tall" 1	low none low true false tall
+	"short" "none" "tall" "none" 0	low none tall false false none
+	"short" "none" "tall" "none" 1	low none tall true false none
+	"short" "none" "tall" "short" 0	low none tall false false low
+	"short" "none" "tall" "short" 1	low none tall true false low
+	"short" "none" "tall" "tall" 0	low none tall false false tall
+	"short" "none" "tall" "tall" 1	low none tall true false tall
+	"short" "short" "none" "none" 0	low low none false false none
+	"short" "short" "none" "none" 1	low low none true false none
+	"short" "short" "none" "short" 0	low low none false false low
+	"short" "short" "none" "short" 1	low low none true false low
+	"short" "short" "none" "tall" 0	low low none false false tall
+	"short" "short" "none" "tall" 1	low low none true false tall
+	"short" "short" "short" "none" 0	low low low false false none
+	"short" "short" "short" "none" 1	low low low true false none
+	"short" "short" "short" "short" 0	low low low false false low
+	"short" "short" "short" "short" 1	low low low true false low
+	"short" "short" "short" "tall" 0	low low low false false tall
+	"short" "short" "short" "tall" 1	low low low true false tall
+	"short" "short" "tall" "none" 0	low low tall false false none
+	"short" "short" "tall" "none" 1	low low tall true false none
+	"short" "short" "tall" "short" 0	low low tall false false low
+	"short" "short" "tall" "short" 1	low low tall true false low
+	"short" "short" "tall" "tall" 0	low low tall false false tall
+	"short" "short" "tall" "tall" 1	low low tall true false tall
+	"short" "tall" "none" "none" 0	low tall none false false none
+	"short" "tall" "none" "none" 1	low tall none true false none
+	"short" "tall" "none" "short" 0	low tall none false false low
+	"short" "tall" "none" "short" 1	low tall none true false low
+	"short" "tall" "none" "tall" 0	low tall none false false tall
+	"short" "tall" "none" "tall" 1	low tall none true false tall
+	"short" "tall" "short" "none" 0	low tall low false false none
+	"short" "tall" "short" "none" 1	low tall low true false none
+	"short" "tall" "short" "short" 0	low tall low false false low
+	"short" "tall" "short" "short" 1	low tall low true false low
+	"short" "tall" "short" "tall" 0	low tall low false false tall
+	"short" "tall" "short" "tall" 1	low tall low true false tall
+	"short" "tall" "tall" "none" 0	low tall tall false false none
+	"short" "tall" "tall" "none" 1	low tall tall true false none
+	"short" "tall" "tall" "short" 0	low tall tall false false low
+	"short" "tall" "tall" "short" 1	low tall tall true false low
+	"short" "tall" "tall" "tall" 0	low tall tall false false tall
+	"short" "tall" "tall" "tall" 1	low tall tall true false tall
+	"tall" "none" "none" "none" 0	tall none none false false none
+	"tall" "none" "none" "none" 1	tall none none true false none
+	"tall" "none" "none" "short" 0	tall none none false false low
+	"tall" "none" "none" "short" 1	tall none none true false low
+	"tall" "none" "none" "tall" 0	tall none none false false tall
+	"tall" "none" "none" "tall" 1	tall none none true false tall
+	"tall" "none" "short" "none" 0	tall none low false false none
+	"tall" "none" "short" "none" 1	tall none low true false none
+	"tall" "none" "short" "short" 0	tall none low false false low
+	"tall" "none" "short" "short" 1	tall none low true false low
+	"tall" "none" "short" "tall" 0	tall none low false false tall
+	"tall" "none" "short" "tall" 1	tall none low true false tall
+	"tall" "none" "tall" "none" 0	tall none tall false false none
+	"tall" "none" "tall" "none" 1	tall none tall true false none
+	"tall" "none" "tall" "short" 0	tall none tall false false low
+	"tall" "none" "tall" "short" 1	tall none tall true false low
+	"tall" "none" "tall" "tall" 0	tall none tall false false tall
+	"tall" "none" "tall" "tall" 1	tall none tall true false tall
+	"tall" "short" "none" "none" 0	tall low none false false none
+	"tall" "short" "none" "none" 1	tall low none true false none
+	"tall" "short" "none" "short" 0	tall low none false false low
+	"tall" "short" "none" "short" 1	tall low none true false low
+	"tall" "short" "none" "tall" 0	tall low none false false tall
+	"tall" "short" "none" "tall" 1	tall low none true false tall
+	"tall" "short" "short" "none" 0	tall low low false false none
+	"tall" "short" "short" "none" 1	tall low low true false none
+	"tall" "short" "short" "short" 0	tall low low false false low
+	"tall" "short" "short" "short" 1	tall low low true false low
+	"tall" "short" "short" "tall" 0	tall low low false false tall
+	"tall" "short" "short" "tall" 1	tall low low true false tall
+	"tall" "short" "tall" "none" 0	tall low tall false false none
+	"tall" "short" "tall" "none" 1	tall low tall true false none
+	"tall" "short" "tall" "short" 0	tall low tall false false low
+	"tall" "short" "tall" "short" 1	tall low tall true false low
+	"tall" "short" "tall" "tall" 0	tall low tall false false tall
+	"tall" "short" "tall" "tall" 1	tall low tall true false tall
+	"tall" "tall" "none" "none" 0	tall tall none false false none
+	"tall" "tall" "none" "none" 1	tall tall none true false none
+	"tall" "tall" "none" "short" 0	tall tall none false false low
+	"tall" "tall" "none" "short" 1	tall tall none true false low
+	"tall" "tall" "none" "tall" 0	tall tall none false false tall
+	"tall" "tall" "none" "tall" 1	tall tall none true false tall
+	"tall" "tall" "short" "none" 0	tall tall low false false none
+	"tall" "tall" "short" "none" 1	tall tall low true false none
+	"tall" "tall" "short" "short" 0	tall tall low false false low
+	"tall" "tall" "short" "short" 1	tall tall low true false low
+	"tall" "tall" "short" "tall" 0	tall tall low false false tall
+	"tall" "tall" "short" "tall" 1	tall tall low true false tall
+	"tall" "tall" "tall" "none" 0	tall tall tall false false none
+	"tall" "tall" "tall" "none" 1	tall tall tall true false none
+	"tall" "tall" "tall" "short" 0	tall tall tall false false low
+	"tall" "tall" "tall" "short" 1	tall tall tall true false low
+	"tall" "tall" "tall" "tall" 0	tall tall tall false false tall
+	"tall" "tall" "tall" "tall" 1	tall tall tall true false tall
+B	polished_calcite -	polished_calcite -	auto:analog
+	-	-
+B	polished_calcite_brick_double_slab minecraft:vertical_half	polished_calcite_brick_slab type waterlogged	auto:analog
+	"bottom"	double false
+	"top"	double false
+B	polished_calcite_brick_slab minecraft:vertical_half	polished_calcite_brick_slab type waterlogged	auto:analog
+	"bottom"	bottom false
+	"top"	top false
+B	polished_calcite_brick_stairs minecraft:corner upside_down_bit weirdo_direction	polished_calcite_brick_stairs facing half shape waterlogged	auto:analog
+	"inner_left" 0 0	east bottom inner_left false
+	"inner_left" 0 1	west bottom inner_left false
+	"inner_left" 0 2	south bottom inner_left false
+	"inner_left" 0 3	north bottom inner_left false
+	"inner_left" 1 0	east top inner_left false
+	"inner_left" 1 1	west top inner_left false
+	"inner_left" 1 2	south top inner_left false
+	"inner_left" 1 3	north top inner_left false
+	"inner_right" 0 0	east bottom inner_right false
+	"inner_right" 0 1	west bottom inner_right false
+	"inner_right" 0 2	south bottom inner_right false
+	"inner_right" 0 3	north bottom inner_right false
+	"inner_right" 1 0	east top inner_right false
+	"inner_right" 1 1	west top inner_right false
+	"inner_right" 1 2	south top inner_right false
+	"inner_right" 1 3	north top inner_right false
+	"none" 0 0	east bottom straight false
+	"none" 0 1	west bottom straight false
+	"none" 0 2	south bottom straight false
+	"none" 0 3	north bottom straight false
+	"none" 1 0	east top straight false
+	"none" 1 1	west top straight false
+	"none" 1 2	south top straight false
+	"none" 1 3	north top straight false
+	"outer_left" 0 0	east bottom outer_left false
+	"outer_left" 0 1	west bottom outer_left false
+	"outer_left" 0 2	south bottom outer_left false
+	"outer_left" 0 3	north bottom outer_left false
+	"outer_left" 1 0	east top outer_left false
+	"outer_left" 1 1	west top outer_left false
+	"outer_left" 1 2	south top outer_left false
+	"outer_left" 1 3	north top outer_left false
+	"outer_right" 0 0	east bottom outer_right false
+	"outer_right" 0 1	west bottom outer_right false
+	"outer_right" 0 2	south bottom outer_right false
+	"outer_right" 0 3	north bottom outer_right false
+	"outer_right" 1 0	east top outer_right false
+	"outer_right" 1 1	west top outer_right false
+	"outer_right" 1 2	south top outer_right false
+	"outer_right" 1 3	north top outer_right false
+B	polished_calcite_brick_wall wall_connection_type_east wall_connection_type_north wall_connection_type_south wall_connection_type_west wall_post_bit	polished_calcite_brick_wall east north south up waterlogged west	auto:analog
+	"none" "none" "none" "none" 0	none none none false false none
+	"none" "none" "none" "none" 1	none none none true false none
+	"none" "none" "none" "short" 0	none none none false false low
+	"none" "none" "none" "short" 1	none none none true false low
+	"none" "none" "none" "tall" 0	none none none false false tall
+	"none" "none" "none" "tall" 1	none none none true false tall
+	"none" "none" "short" "none" 0	none none low false false none
+	"none" "none" "short" "none" 1	none none low true false none
+	"none" "none" "short" "short" 0	none none low false false low
+	"none" "none" "short" "short" 1	none none low true false low
+	"none" "none" "short" "tall" 0	none none low false false tall
+	"none" "none" "short" "tall" 1	none none low true false tall
+	"none" "none" "tall" "none" 0	none none tall false false none
+	"none" "none" "tall" "none" 1	none none tall true false none
+	"none" "none" "tall" "short" 0	none none tall false false low
+	"none" "none" "tall" "short" 1	none none tall true false low
+	"none" "none" "tall" "tall" 0	none none tall false false tall
+	"none" "none" "tall" "tall" 1	none none tall true false tall
+	"none" "short" "none" "none" 0	none low none false false none
+	"none" "short" "none" "none" 1	none low none true false none
+	"none" "short" "none" "short" 0	none low none false false low
+	"none" "short" "none" "short" 1	none low none true false low
+	"none" "short" "none" "tall" 0	none low none false false tall
+	"none" "short" "none" "tall" 1	none low none true false tall
+	"none" "short" "short" "none" 0	none low low false false none
+	"none" "short" "short" "none" 1	none low low true false none
+	"none" "short" "short" "short" 0	none low low false false low
+	"none" "short" "short" "short" 1	none low low true false low
+	"none" "short" "short" "tall" 0	none low low false false tall
+	"none" "short" "short" "tall" 1	none low low true false tall
+	"none" "short" "tall" "none" 0	none low tall false false none
+	"none" "short" "tall" "none" 1	none low tall true false none
+	"none" "short" "tall" "short" 0	none low tall false false low
+	"none" "short" "tall" "short" 1	none low tall true false low
+	"none" "short" "tall" "tall" 0	none low tall false false tall
+	"none" "short" "tall" "tall" 1	none low tall true false tall
+	"none" "tall" "none" "none" 0	none tall none false false none
+	"none" "tall" "none" "none" 1	none tall none true false none
+	"none" "tall" "none" "short" 0	none tall none false false low
+	"none" "tall" "none" "short" 1	none tall none true false low
+	"none" "tall" "none" "tall" 0	none tall none false false tall
+	"none" "tall" "none" "tall" 1	none tall none true false tall
+	"none" "tall" "short" "none" 0	none tall low false false none
+	"none" "tall" "short" "none" 1	none tall low true false none
+	"none" "tall" "short" "short" 0	none tall low false false low
+	"none" "tall" "short" "short" 1	none tall low true false low
+	"none" "tall" "short" "tall" 0	none tall low false false tall
+	"none" "tall" "short" "tall" 1	none tall low true false tall
+	"none" "tall" "tall" "none" 0	none tall tall false false none
+	"none" "tall" "tall" "none" 1	none tall tall true false none
+	"none" "tall" "tall" "short" 0	none tall tall false false low
+	"none" "tall" "tall" "short" 1	none tall tall true false low
+	"none" "tall" "tall" "tall" 0	none tall tall false false tall
+	"none" "tall" "tall" "tall" 1	none tall tall true false tall
+	"short" "none" "none" "none" 0	low none none false false none
+	"short" "none" "none" "none" 1	low none none true false none
+	"short" "none" "none" "short" 0	low none none false false low
+	"short" "none" "none" "short" 1	low none none true false low
+	"short" "none" "none" "tall" 0	low none none false false tall
+	"short" "none" "none" "tall" 1	low none none true false tall
+	"short" "none" "short" "none" 0	low none low false false none
+	"short" "none" "short" "none" 1	low none low true false none
+	"short" "none" "short" "short" 0	low none low false false low
+	"short" "none" "short" "short" 1	low none low true false low
+	"short" "none" "short" "tall" 0	low none low false false tall
+	"short" "none" "short" "tall" 1	low none low true false tall
+	"short" "none" "tall" "none" 0	low none tall false false none
+	"short" "none" "tall" "none" 1	low none tall true false none
+	"short" "none" "tall" "short" 0	low none tall false false low
+	"short" "none" "tall" "short" 1	low none tall true false low
+	"short" "none" "tall" "tall" 0	low none tall false false tall
+	"short" "none" "tall" "tall" 1	low none tall true false tall
+	"short" "short" "none" "none" 0	low low none false false none
+	"short" "short" "none" "none" 1	low low none true false none
+	"short" "short" "none" "short" 0	low low none false false low
+	"short" "short" "none" "short" 1	low low none true false low
+	"short" "short" "none" "tall" 0	low low none false false tall
+	"short" "short" "none" "tall" 1	low low none true false tall
+	"short" "short" "short" "none" 0	low low low false false none
+	"short" "short" "short" "none" 1	low low low true false none
+	"short" "short" "short" "short" 0	low low low false false low
+	"short" "short" "short" "short" 1	low low low true false low
+	"short" "short" "short" "tall" 0	low low low false false tall
+	"short" "short" "short" "tall" 1	low low low true false tall
+	"short" "short" "tall" "none" 0	low low tall false false none
+	"short" "short" "tall" "none" 1	low low tall true false none
+	"short" "short" "tall" "short" 0	low low tall false false low
+	"short" "short" "tall" "short" 1	low low tall true false low
+	"short" "short" "tall" "tall" 0	low low tall false false tall
+	"short" "short" "tall" "tall" 1	low low tall true false tall
+	"short" "tall" "none" "none" 0	low tall none false false none
+	"short" "tall" "none" "none" 1	low tall none true false none
+	"short" "tall" "none" "short" 0	low tall none false false low
+	"short" "tall" "none" "short" 1	low tall none true false low
+	"short" "tall" "none" "tall" 0	low tall none false false tall
+	"short" "tall" "none" "tall" 1	low tall none true false tall
+	"short" "tall" "short" "none" 0	low tall low false false none
+	"short" "tall" "short" "none" 1	low tall low true false none
+	"short" "tall" "short" "short" 0	low tall low false false low
+	"short" "tall" "short" "short" 1	low tall low true false low
+	"short" "tall" "short" "tall" 0	low tall low false false tall
+	"short" "tall" "short" "tall" 1	low tall low true false tall
+	"short" "tall" "tall" "none" 0	low tall tall false false none
+	"short" "tall" "tall" "none" 1	low tall tall true false none
+	"short" "tall" "tall" "short" 0	low tall tall false false low
+	"short" "tall" "tall" "short" 1	low tall tall true false low
+	"short" "tall" "tall" "tall" 0	low tall tall false false tall
+	"short" "tall" "tall" "tall" 1	low tall tall true false tall
+	"tall" "none" "none" "none" 0	tall none none false false none
+	"tall" "none" "none" "none" 1	tall none none true false none
+	"tall" "none" "none" "short" 0	tall none none false false low
+	"tall" "none" "none" "short" 1	tall none none true false low
+	"tall" "none" "none" "tall" 0	tall none none false false tall
+	"tall" "none" "none" "tall" 1	tall none none true false tall
+	"tall" "none" "short" "none" 0	tall none low false false none
+	"tall" "none" "short" "none" 1	tall none low true false none
+	"tall" "none" "short" "short" 0	tall none low false false low
+	"tall" "none" "short" "short" 1	tall none low true false low
+	"tall" "none" "short" "tall" 0	tall none low false false tall
+	"tall" "none" "short" "tall" 1	tall none low true false tall
+	"tall" "none" "tall" "none" 0	tall none tall false false none
+	"tall" "none" "tall" "none" 1	tall none tall true false none
+	"tall" "none" "tall" "short" 0	tall none tall false false low
+	"tall" "none" "tall" "short" 1	tall none tall true false low
+	"tall" "none" "tall" "tall" 0	tall none tall false false tall
+	"tall" "none" "tall" "tall" 1	tall none tall true false tall
+	"tall" "short" "none" "none" 0	tall low none false false none
+	"tall" "short" "none" "none" 1	tall low none true false none
+	"tall" "short" "none" "short" 0	tall low none false false low
+	"tall" "short" "none" "short" 1	tall low none true false low
+	"tall" "short" "none" "tall" 0	tall low none false false tall
+	"tall" "short" "none" "tall" 1	tall low none true false tall
+	"tall" "short" "short" "none" 0	tall low low false false none
+	"tall" "short" "short" "none" 1	tall low low true false none
+	"tall" "short" "short" "short" 0	tall low low false false low
+	"tall" "short" "short" "short" 1	tall low low true false low
+	"tall" "short" "short" "tall" 0	tall low low false false tall
+	"tall" "short" "short" "tall" 1	tall low low true false tall
+	"tall" "short" "tall" "none" 0	tall low tall false false none
+	"tall" "short" "tall" "none" 1	tall low tall true false none
+	"tall" "short" "tall" "short" 0	tall low tall false false low
+	"tall" "short" "tall" "short" 1	tall low tall true false low
+	"tall" "short" "tall" "tall" 0	tall low tall false false tall
+	"tall" "short" "tall" "tall" 1	tall low tall true false tall
+	"tall" "tall" "none" "none" 0	tall tall none false false none
+	"tall" "tall" "none" "none" 1	tall tall none true false none
+	"tall" "tall" "none" "short" 0	tall tall none false false low
+	"tall" "tall" "none" "short" 1	tall tall none true false low
+	"tall" "tall" "none" "tall" 0	tall tall none false false tall
+	"tall" "tall" "none" "tall" 1	tall tall none true false tall
+	"tall" "tall" "short" "none" 0	tall tall low false false none
+	"tall" "tall" "short" "none" 1	tall tall low true false none
+	"tall" "tall" "short" "short" 0	tall tall low false false low
+	"tall" "tall" "short" "short" 1	tall tall low true false low
+	"tall" "tall" "short" "tall" 0	tall tall low false false tall
+	"tall" "tall" "short" "tall" 1	tall tall low true false tall
+	"tall" "tall" "tall" "none" 0	tall tall tall false false none
+	"tall" "tall" "tall" "none" 1	tall tall tall true false none
+	"tall" "tall" "tall" "short" 0	tall tall tall false false low
+	"tall" "tall" "tall" "short" 1	tall tall tall true false low
+	"tall" "tall" "tall" "tall" 0	tall tall tall false false tall
+	"tall" "tall" "tall" "tall" 1	tall tall tall true false tall
+B	polished_calcite_bricks -	polished_calcite_bricks -	auto:analog
+	-	-
+B	polished_calcite_double_slab minecraft:vertical_half	polished_calcite_slab type waterlogged	auto:analog
+	"bottom"	double false
+	"top"	double false
+B	polished_calcite_slab minecraft:vertical_half	polished_calcite_slab type waterlogged	auto:analog
+	"bottom"	bottom false
+	"top"	top false
+B	polished_calcite_stairs minecraft:corner upside_down_bit weirdo_direction	polished_calcite_stairs facing half shape waterlogged	auto:analog
+	"inner_left" 0 0	east bottom inner_left false
+	"inner_left" 0 1	west bottom inner_left false
+	"inner_left" 0 2	south bottom inner_left false
+	"inner_left" 0 3	north bottom inner_left false
+	"inner_left" 1 0	east top inner_left false
+	"inner_left" 1 1	west top inner_left false
+	"inner_left" 1 2	south top inner_left false
+	"inner_left" 1 3	north top inner_left false
+	"inner_right" 0 0	east bottom inner_right false
+	"inner_right" 0 1	west bottom inner_right false
+	"inner_right" 0 2	south bottom inner_right false
+	"inner_right" 0 3	north bottom inner_right false
+	"inner_right" 1 0	east top inner_right false
+	"inner_right" 1 1	west top inner_right false
+	"inner_right" 1 2	south top inner_right false
+	"inner_right" 1 3	north top inner_right false
+	"none" 0 0	east bottom straight false
+	"none" 0 1	west bottom straight false
+	"none" 0 2	south bottom straight false
+	"none" 0 3	north bottom straight false
+	"none" 1 0	east top straight false
+	"none" 1 1	west top straight false
+	"none" 1 2	south top straight false
+	"none" 1 3	north top straight false
+	"outer_left" 0 0	east bottom outer_left false
+	"outer_left" 0 1	west bottom outer_left false
+	"outer_left" 0 2	south bottom outer_left false
+	"outer_left" 0 3	north bottom outer_left false
+	"outer_left" 1 0	east top outer_left false
+	"outer_left" 1 1	west top outer_left false
+	"outer_left" 1 2	south top outer_left false
+	"outer_left" 1 3	north top outer_left false
+	"outer_right" 0 0	east bottom outer_right false
+	"outer_right" 0 1	west bottom outer_right false
+	"outer_right" 0 2	south bottom outer_right false
+	"outer_right" 0 3	north bottom outer_right false
+	"outer_right" 1 0	east top outer_right false
+	"outer_right" 1 1	west top outer_right false
+	"outer_right" 1 2	south top outer_right false
+	"outer_right" 1 3	north top outer_right false
+B	polished_calcite_wall wall_connection_type_east wall_connection_type_north wall_connection_type_south wall_connection_type_west wall_post_bit	polished_calcite_wall east north south up waterlogged west	auto:analog
 	"none" "none" "none" "none" 0	none none none false false none
 	"none" "none" "none" "none" 1	none none none true false none
 	"none" "none" "none" "short" 0	none none none false false low
@@ -17646,23 +18500,39 @@ B	powered_comparator minecraft:cardinal_direction output_lit_bit output_subtract
 	"west" 0 1	west subtract true
 	"west" 1 0	west compare true
 	"west" 1 1	west subtract true
-B	powered_repeater minecraft:cardinal_direction repeater_delay	repeater delay facing locked powered	geyser
-	"east" 0	1 east false true
-	"east" 1	2 east false true
-	"east" 2	3 east false true
-	"east" 3	4 east false true
-	"north" 0	1 north false true
-	"north" 1	2 north false true
-	"north" 2	3 north false true
-	"north" 3	4 north false true
-	"south" 0	1 south false true
-	"south" 1	2 south false true
-	"south" 2	3 south false true
-	"south" 3	4 south false true
-	"west" 0	1 west false true
-	"west" 1	2 west false true
-	"west" 2	3 west false true
-	"west" 3	4 west false true
+B	powered_repeater locked minecraft:cardinal_direction repeater_delay	repeater delay facing locked powered	auto:siblings
+	0 "east" 0	1 east false true
+	0 "east" 1	2 east false true
+	0 "east" 2	3 east false true
+	0 "east" 3	4 east false true
+	0 "north" 0	1 north false true
+	0 "north" 1	2 north false true
+	0 "north" 2	3 north false true
+	0 "north" 3	4 north false true
+	0 "south" 0	1 south false true
+	0 "south" 1	2 south false true
+	0 "south" 2	3 south false true
+	0 "south" 3	4 south false true
+	0 "west" 0	1 west false true
+	0 "west" 1	2 west false true
+	0 "west" 2	3 west false true
+	0 "west" 3	4 west false true
+	1 "east" 0	1 east false true
+	1 "east" 1	2 east false true
+	1 "east" 2	3 east false true
+	1 "east" 3	4 east false true
+	1 "north" 0	1 north false true
+	1 "north" 1	2 north false true
+	1 "north" 2	3 north false true
+	1 "north" 3	4 north false true
+	1 "south" 0	1 south false true
+	1 "south" 1	2 south false true
+	1 "south" 2	3 south false true
+	1 "south" 3	4 south false true
+	1 "west" 0	1 west false true
+	1 "west" 1	2 west false true
+	1 "west" 2	3 west false true
+	1 "west" 3	4 west false true
 B	prismarine -	prismarine -	geyser
 	-	-
 B	prismarine_brick_double_slab minecraft:vertical_half	prismarine_brick_slab type waterlogged	geyser
@@ -20697,23 +21567,39 @@ B	sandstone_wall wall_connection_type_east wall_connection_type_north wall_conne
 	"tall" "tall" "tall" "short" 1	tall tall tall true false low
 	"tall" "tall" "tall" "tall" 0	tall tall tall false false tall
 	"tall" "tall" "tall" "tall" 1	tall tall tall true false tall
-B	scaffolding stability stability_check	scaffolding bottom distance waterlogged	geyser
-	0 0	false 0 false
-	0 1	false 0 false
-	1 0	false 1 false
-	1 1	false 1 false
-	2 0	false 2 false
-	2 1	false 2 false
-	3 0	false 3 false
-	3 1	false 3 false
-	4 0	false 4 false
-	4 1	false 4 false
-	5 0	false 5 false
-	5 1	false 5 false
-	6 0	false 6 false
-	6 1	false 6 false
-	7 0	false 7 false
-	7 1	false 7 false
+B	scaffolding bottom stability stability_check	scaffolding bottom distance waterlogged	auto:siblings
+	0 0 0	false 0 false
+	0 0 1	false 0 false
+	0 1 0	false 1 false
+	0 1 1	false 1 false
+	0 2 0	false 2 false
+	0 2 1	false 2 false
+	0 3 0	false 3 false
+	0 3 1	false 3 false
+	0 4 0	false 4 false
+	0 4 1	false 4 false
+	0 5 0	false 5 false
+	0 5 1	false 5 false
+	0 6 0	false 6 false
+	0 6 1	false 6 false
+	0 7 0	false 7 false
+	0 7 1	false 7 false
+	1 0 0	false 0 false
+	1 0 1	false 0 false
+	1 1 0	false 1 false
+	1 1 1	false 1 false
+	1 2 0	false 2 false
+	1 2 1	false 2 false
+	1 3 0	false 3 false
+	1 3 1	false 3 false
+	1 4 0	false 4 false
+	1 4 1	false 4 false
+	1 5 0	false 5 false
+	1 5 1	false 5 false
+	1 6 0	false 6 false
+	1 6 1	false 6 false
+	1 7 0	false 7 false
+	1 7 1	false 7 false
 B	sculk -	sculk -	geyser
 	-	-
 B	sculk_catalyst bloom	sculk_catalyst bloom	geyser
@@ -21026,6 +21912,218 @@ B	sniffer_egg cracked_state	sniffer_egg hatch	geyser
 	"max_cracked"	2
 	"no_cracks"	0
 B	snow -	snow_block -	geyser
+	-	-
+B	snow_brick_double_slab minecraft:vertical_half	snow_brick_slab type waterlogged	auto:analog
+	"bottom"	double false
+	"top"	double false
+B	snow_brick_slab minecraft:vertical_half	snow_brick_slab type waterlogged	auto:analog
+	"bottom"	bottom false
+	"top"	top false
+B	snow_brick_stairs minecraft:corner upside_down_bit weirdo_direction	snow_brick_stairs facing half shape waterlogged	auto:analog
+	"inner_left" 0 0	east bottom inner_left false
+	"inner_left" 0 1	west bottom inner_left false
+	"inner_left" 0 2	south bottom inner_left false
+	"inner_left" 0 3	north bottom inner_left false
+	"inner_left" 1 0	east top inner_left false
+	"inner_left" 1 1	west top inner_left false
+	"inner_left" 1 2	south top inner_left false
+	"inner_left" 1 3	north top inner_left false
+	"inner_right" 0 0	east bottom inner_right false
+	"inner_right" 0 1	west bottom inner_right false
+	"inner_right" 0 2	south bottom inner_right false
+	"inner_right" 0 3	north bottom inner_right false
+	"inner_right" 1 0	east top inner_right false
+	"inner_right" 1 1	west top inner_right false
+	"inner_right" 1 2	south top inner_right false
+	"inner_right" 1 3	north top inner_right false
+	"none" 0 0	east bottom straight false
+	"none" 0 1	west bottom straight false
+	"none" 0 2	south bottom straight false
+	"none" 0 3	north bottom straight false
+	"none" 1 0	east top straight false
+	"none" 1 1	west top straight false
+	"none" 1 2	south top straight false
+	"none" 1 3	north top straight false
+	"outer_left" 0 0	east bottom outer_left false
+	"outer_left" 0 1	west bottom outer_left false
+	"outer_left" 0 2	south bottom outer_left false
+	"outer_left" 0 3	north bottom outer_left false
+	"outer_left" 1 0	east top outer_left false
+	"outer_left" 1 1	west top outer_left false
+	"outer_left" 1 2	south top outer_left false
+	"outer_left" 1 3	north top outer_left false
+	"outer_right" 0 0	east bottom outer_right false
+	"outer_right" 0 1	west bottom outer_right false
+	"outer_right" 0 2	south bottom outer_right false
+	"outer_right" 0 3	north bottom outer_right false
+	"outer_right" 1 0	east top outer_right false
+	"outer_right" 1 1	west top outer_right false
+	"outer_right" 1 2	south top outer_right false
+	"outer_right" 1 3	north top outer_right false
+B	snow_brick_wall wall_connection_type_east wall_connection_type_north wall_connection_type_south wall_connection_type_west wall_post_bit	snow_brick_wall east north south up waterlogged west	auto:analog
+	"none" "none" "none" "none" 0	none none none false false none
+	"none" "none" "none" "none" 1	none none none true false none
+	"none" "none" "none" "short" 0	none none none false false low
+	"none" "none" "none" "short" 1	none none none true false low
+	"none" "none" "none" "tall" 0	none none none false false tall
+	"none" "none" "none" "tall" 1	none none none true false tall
+	"none" "none" "short" "none" 0	none none low false false none
+	"none" "none" "short" "none" 1	none none low true false none
+	"none" "none" "short" "short" 0	none none low false false low
+	"none" "none" "short" "short" 1	none none low true false low
+	"none" "none" "short" "tall" 0	none none low false false tall
+	"none" "none" "short" "tall" 1	none none low true false tall
+	"none" "none" "tall" "none" 0	none none tall false false none
+	"none" "none" "tall" "none" 1	none none tall true false none
+	"none" "none" "tall" "short" 0	none none tall false false low
+	"none" "none" "tall" "short" 1	none none tall true false low
+	"none" "none" "tall" "tall" 0	none none tall false false tall
+	"none" "none" "tall" "tall" 1	none none tall true false tall
+	"none" "short" "none" "none" 0	none low none false false none
+	"none" "short" "none" "none" 1	none low none true false none
+	"none" "short" "none" "short" 0	none low none false false low
+	"none" "short" "none" "short" 1	none low none true false low
+	"none" "short" "none" "tall" 0	none low none false false tall
+	"none" "short" "none" "tall" 1	none low none true false tall
+	"none" "short" "short" "none" 0	none low low false false none
+	"none" "short" "short" "none" 1	none low low true false none
+	"none" "short" "short" "short" 0	none low low false false low
+	"none" "short" "short" "short" 1	none low low true false low
+	"none" "short" "short" "tall" 0	none low low false false tall
+	"none" "short" "short" "tall" 1	none low low true false tall
+	"none" "short" "tall" "none" 0	none low tall false false none
+	"none" "short" "tall" "none" 1	none low tall true false none
+	"none" "short" "tall" "short" 0	none low tall false false low
+	"none" "short" "tall" "short" 1	none low tall true false low
+	"none" "short" "tall" "tall" 0	none low tall false false tall
+	"none" "short" "tall" "tall" 1	none low tall true false tall
+	"none" "tall" "none" "none" 0	none tall none false false none
+	"none" "tall" "none" "none" 1	none tall none true false none
+	"none" "tall" "none" "short" 0	none tall none false false low
+	"none" "tall" "none" "short" 1	none tall none true false low
+	"none" "tall" "none" "tall" 0	none tall none false false tall
+	"none" "tall" "none" "tall" 1	none tall none true false tall
+	"none" "tall" "short" "none" 0	none tall low false false none
+	"none" "tall" "short" "none" 1	none tall low true false none
+	"none" "tall" "short" "short" 0	none tall low false false low
+	"none" "tall" "short" "short" 1	none tall low true false low
+	"none" "tall" "short" "tall" 0	none tall low false false tall
+	"none" "tall" "short" "tall" 1	none tall low true false tall
+	"none" "tall" "tall" "none" 0	none tall tall false false none
+	"none" "tall" "tall" "none" 1	none tall tall true false none
+	"none" "tall" "tall" "short" 0	none tall tall false false low
+	"none" "tall" "tall" "short" 1	none tall tall true false low
+	"none" "tall" "tall" "tall" 0	none tall tall false false tall
+	"none" "tall" "tall" "tall" 1	none tall tall true false tall
+	"short" "none" "none" "none" 0	low none none false false none
+	"short" "none" "none" "none" 1	low none none true false none
+	"short" "none" "none" "short" 0	low none none false false low
+	"short" "none" "none" "short" 1	low none none true false low
+	"short" "none" "none" "tall" 0	low none none false false tall
+	"short" "none" "none" "tall" 1	low none none true false tall
+	"short" "none" "short" "none" 0	low none low false false none
+	"short" "none" "short" "none" 1	low none low true false none
+	"short" "none" "short" "short" 0	low none low false false low
+	"short" "none" "short" "short" 1	low none low true false low
+	"short" "none" "short" "tall" 0	low none low false false tall
+	"short" "none" "short" "tall" 1	low none low true false tall
+	"short" "none" "tall" "none" 0	low none tall false false none
+	"short" "none" "tall" "none" 1	low none tall true false none
+	"short" "none" "tall" "short" 0	low none tall false false low
+	"short" "none" "tall" "short" 1	low none tall true false low
+	"short" "none" "tall" "tall" 0	low none tall false false tall
+	"short" "none" "tall" "tall" 1	low none tall true false tall
+	"short" "short" "none" "none" 0	low low none false false none
+	"short" "short" "none" "none" 1	low low none true false none
+	"short" "short" "none" "short" 0	low low none false false low
+	"short" "short" "none" "short" 1	low low none true false low
+	"short" "short" "none" "tall" 0	low low none false false tall
+	"short" "short" "none" "tall" 1	low low none true false tall
+	"short" "short" "short" "none" 0	low low low false false none
+	"short" "short" "short" "none" 1	low low low true false none
+	"short" "short" "short" "short" 0	low low low false false low
+	"short" "short" "short" "short" 1	low low low true false low
+	"short" "short" "short" "tall" 0	low low low false false tall
+	"short" "short" "short" "tall" 1	low low low true false tall
+	"short" "short" "tall" "none" 0	low low tall false false none
+	"short" "short" "tall" "none" 1	low low tall true false none
+	"short" "short" "tall" "short" 0	low low tall false false low
+	"short" "short" "tall" "short" 1	low low tall true false low
+	"short" "short" "tall" "tall" 0	low low tall false false tall
+	"short" "short" "tall" "tall" 1	low low tall true false tall
+	"short" "tall" "none" "none" 0	low tall none false false none
+	"short" "tall" "none" "none" 1	low tall none true false none
+	"short" "tall" "none" "short" 0	low tall none false false low
+	"short" "tall" "none" "short" 1	low tall none true false low
+	"short" "tall" "none" "tall" 0	low tall none false false tall
+	"short" "tall" "none" "tall" 1	low tall none true false tall
+	"short" "tall" "short" "none" 0	low tall low false false none
+	"short" "tall" "short" "none" 1	low tall low true false none
+	"short" "tall" "short" "short" 0	low tall low false false low
+	"short" "tall" "short" "short" 1	low tall low true false low
+	"short" "tall" "short" "tall" 0	low tall low false false tall
+	"short" "tall" "short" "tall" 1	low tall low true false tall
+	"short" "tall" "tall" "none" 0	low tall tall false false none
+	"short" "tall" "tall" "none" 1	low tall tall true false none
+	"short" "tall" "tall" "short" 0	low tall tall false false low
+	"short" "tall" "tall" "short" 1	low tall tall true false low
+	"short" "tall" "tall" "tall" 0	low tall tall false false tall
+	"short" "tall" "tall" "tall" 1	low tall tall true false tall
+	"tall" "none" "none" "none" 0	tall none none false false none
+	"tall" "none" "none" "none" 1	tall none none true false none
+	"tall" "none" "none" "short" 0	tall none none false false low
+	"tall" "none" "none" "short" 1	tall none none true false low
+	"tall" "none" "none" "tall" 0	tall none none false false tall
+	"tall" "none" "none" "tall" 1	tall none none true false tall
+	"tall" "none" "short" "none" 0	tall none low false false none
+	"tall" "none" "short" "none" 1	tall none low true false none
+	"tall" "none" "short" "short" 0	tall none low false false low
+	"tall" "none" "short" "short" 1	tall none low true false low
+	"tall" "none" "short" "tall" 0	tall none low false false tall
+	"tall" "none" "short" "tall" 1	tall none low true false tall
+	"tall" "none" "tall" "none" 0	tall none tall false false none
+	"tall" "none" "tall" "none" 1	tall none tall true false none
+	"tall" "none" "tall" "short" 0	tall none tall false false low
+	"tall" "none" "tall" "short" 1	tall none tall true false low
+	"tall" "none" "tall" "tall" 0	tall none tall false false tall
+	"tall" "none" "tall" "tall" 1	tall none tall true false tall
+	"tall" "short" "none" "none" 0	tall low none false false none
+	"tall" "short" "none" "none" 1	tall low none true false none
+	"tall" "short" "none" "short" 0	tall low none false false low
+	"tall" "short" "none" "short" 1	tall low none true false low
+	"tall" "short" "none" "tall" 0	tall low none false false tall
+	"tall" "short" "none" "tall" 1	tall low none true false tall
+	"tall" "short" "short" "none" 0	tall low low false false none
+	"tall" "short" "short" "none" 1	tall low low true false none
+	"tall" "short" "short" "short" 0	tall low low false false low
+	"tall" "short" "short" "short" 1	tall low low true false low
+	"tall" "short" "short" "tall" 0	tall low low false false tall
+	"tall" "short" "short" "tall" 1	tall low low true false tall
+	"tall" "short" "tall" "none" 0	tall low tall false false none
+	"tall" "short" "tall" "none" 1	tall low tall true false none
+	"tall" "short" "tall" "short" 0	tall low tall false false low
+	"tall" "short" "tall" "short" 1	tall low tall true false low
+	"tall" "short" "tall" "tall" 0	tall low tall false false tall
+	"tall" "short" "tall" "tall" 1	tall low tall true false tall
+	"tall" "tall" "none" "none" 0	tall tall none false false none
+	"tall" "tall" "none" "none" 1	tall tall none true false none
+	"tall" "tall" "none" "short" 0	tall tall none false false low
+	"tall" "tall" "none" "short" 1	tall tall none true false low
+	"tall" "tall" "none" "tall" 0	tall tall none false false tall
+	"tall" "tall" "none" "tall" 1	tall tall none true false tall
+	"tall" "tall" "short" "none" 0	tall tall low false false none
+	"tall" "tall" "short" "none" 1	tall tall low true false none
+	"tall" "tall" "short" "short" 0	tall tall low false false low
+	"tall" "tall" "short" "short" 1	tall tall low true false low
+	"tall" "tall" "short" "tall" 0	tall tall low false false tall
+	"tall" "tall" "short" "tall" 1	tall tall low true false tall
+	"tall" "tall" "tall" "none" 0	tall tall tall false false none
+	"tall" "tall" "tall" "none" 1	tall tall tall true false none
+	"tall" "tall" "tall" "short" 0	tall tall tall false false low
+	"tall" "tall" "tall" "short" 1	tall tall tall true false low
+	"tall" "tall" "tall" "tall" 0	tall tall tall false false tall
+	"tall" "tall" "tall" "tall" 1	tall tall tall true false tall
+B	snow_bricks -	snow_bricks -	auto:analog
 	-	-
 B	snow_layer covered_bit height	snow layers	geyser
 	0 0	1
@@ -23493,23 +24591,39 @@ B	unpowered_comparator minecraft:cardinal_direction output_lit_bit output_subtra
 	"west" 0 1	west subtract false
 	"west" 1 0	west compare false
 	"west" 1 1	west subtract false
-B	unpowered_repeater minecraft:cardinal_direction repeater_delay	repeater delay facing locked powered	geyser
-	"east" 0	1 east false false
-	"east" 1	2 east false false
-	"east" 2	3 east false false
-	"east" 3	4 east false false
-	"north" 0	1 north false false
-	"north" 1	2 north false false
-	"north" 2	3 north false false
-	"north" 3	4 north false false
-	"south" 0	1 south false false
-	"south" 1	2 south false false
-	"south" 2	3 south false false
-	"south" 3	4 south false false
-	"west" 0	1 west false false
-	"west" 1	2 west false false
-	"west" 2	3 west false false
-	"west" 3	4 west false false
+B	unpowered_repeater locked minecraft:cardinal_direction repeater_delay	repeater delay facing locked powered	auto:siblings
+	0 "east" 0	1 east false false
+	0 "east" 1	2 east false false
+	0 "east" 2	3 east false false
+	0 "east" 3	4 east false false
+	0 "north" 0	1 north false false
+	0 "north" 1	2 north false false
+	0 "north" 2	3 north false false
+	0 "north" 3	4 north false false
+	0 "south" 0	1 south false false
+	0 "south" 1	2 south false false
+	0 "south" 2	3 south false false
+	0 "south" 3	4 south false false
+	0 "west" 0	1 west false false
+	0 "west" 1	2 west false false
+	0 "west" 2	3 west false false
+	0 "west" 3	4 west false false
+	1 "east" 0	1 east false false
+	1 "east" 1	2 east false false
+	1 "east" 2	3 east false false
+	1 "east" 3	4 east false false
+	1 "north" 0	1 north false false
+	1 "north" 1	2 north false false
+	1 "north" 2	3 north false false
+	1 "north" 3	4 north false false
+	1 "south" 0	1 south false false
+	1 "south" 1	2 south false false
+	1 "south" 2	3 south false false
+	1 "south" 3	4 south false false
+	1 "west" 0	1 west false false
+	1 "west" 1	2 west false false
+	1 "west" 2	3 west false false
+	1 "west" 3	4 west false false
 B	vault minecraft:cardinal_direction ominous vault_state	vault facing ominous vault_state	geyser
 	"east" 0 "active"	east false active
 	"east" 0 "ejecting"	east false ejecting
@@ -25733,6 +26847,7 @@ i	chiseled_cinnabar	chiseled_cinnabar	geyser
 i	chiseled_copper	chiseled_copper	geyser
 i	chiseled_deepslate	chiseled_deepslate	geyser
 i	chiseled_nether_bricks	chiseled_nether_bricks	geyser
+i	chiseled_packed_ice	chiseled_packed_ice	auto:block
 i	chiseled_polished_blackstone	chiseled_polished_blackstone	geyser
 i	chiseled_quartz_block	chiseled_quartz_block	geyser
 i	chiseled_red_sandstone	chiseled_red_sandstone	geyser
@@ -26150,6 +27265,7 @@ i	host_armor_trim_smithing_template	host_armor_trim_smithing_template	geyser
 i	howl_pottery_sherd	howl_pottery_sherd	geyser
 i	husk_spawn_egg	husk_spawn_egg	geyser
 i	ice	ice	geyser
+i	ice_ball	ice_ball	auto:same-name
 i	infested_chiseled_stone_bricks	infested_chiseled_stone_bricks	geyser
 i	infested_cobblestone	infested_cobblestone	geyser
 i	infested_cracked_stone_bricks	infested_cracked_stone_bricks	geyser
@@ -26379,6 +27495,7 @@ i	music_disc_chirp	music_disc_chirp	geyser
 i	music_disc_creator	music_disc_creator	geyser
 i	music_disc_creator_music_box	music_disc_creator_music_box	geyser
 i	music_disc_far	music_disc_far	geyser
+i	music_disc_flurry	music_disc_flurry	auto:same-name
 i	music_disc_lava_chicken	music_disc_lava_chicken	geyser
 i	music_disc_mall	music_disc_mall	geyser
 i	music_disc_mellohi	music_disc_mellohi	geyser
@@ -26484,6 +27601,10 @@ i	oxidized_cut_copper_slab	oxidized_cut_copper_slab	geyser
 i	oxidized_cut_copper_stairs	oxidized_cut_copper_stairs	geyser
 i	oxidized_lightning_rod	oxidized_lightning_rod	geyser
 i	packed_ice	packed_ice	geyser
+i	packed_ice_brick_slab	packed_ice_brick_slab	auto:block
+i	packed_ice_brick_stairs	packed_ice_brick_stairs	auto:block
+i	packed_ice_brick_wall	packed_ice_brick_wall	auto:block
+i	packed_ice_bricks	packed_ice_bricks	auto:block
 i	packed_mud	packed_mud	geyser
 i	painting	painting	geyser
 i	pale_hanging_moss	pale_hanging_moss	geyser
@@ -26786,6 +27907,10 @@ i	sniffer_spawn_egg	sniffer_spawn_egg	geyser
 i	snort_pottery_sherd	snort_pottery_sherd	geyser
 i	snout_armor_trim_smithing_template	snout_armor_trim_smithing_template	geyser
 i	snow	snow_block	geyser
+i	snow_brick_slab	snow_brick_slab	auto:block
+i	snow_brick_stairs	snow_brick_stairs	auto:block
+i	snow_brick_wall	snow_brick_wall	auto:block
+i	snow_bricks	snow_bricks	auto:block
 i	snow_golem_spawn_egg	snow_golem_spawn_egg	geyser
 i	snow_layer	snow	geyser
 i	snowball	snowball	geyser
@@ -27194,6 +28319,7 @@ g	192	cherry_grove	geyser
 g	193	pale_garden	geyser
 g	194	sulfur_caves	geyser
 g	195	dappled_forest	geyser
+g	196	ice_caves	auto:same-name
 d	acacia_button	facing	SourceNone
 d	acacia_door	powered	SourceRedstone
 d	acacia_fence_gate	powered	SourceRedstone

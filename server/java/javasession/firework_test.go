@@ -8,7 +8,7 @@ import (
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
 	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
@@ -25,10 +25,10 @@ func TestJavaFireworkAttached(t *testing.T) {
 		s.viewOtherEntity(r)
 		out := s.take()
 		id, ok := s.entityID(r)
-		if !ok || findPacket(out, v777.ClientboundPlayAddEntity) == nil {
+		if !ok || findPacket(out, v778.ClientboundPlayAddEntity) == nil {
 			t.Fatal("the rocket was not spawned")
 		}
-		b := findPacket(out, v777.ClientboundPlaySetEntityData)
+		b := findPacket(out, v778.ClientboundPlaySetEntityData)
 		var head wire.Writer
 		head.VarInt(id)
 		head.B = append(head.B, dataSilent, dataTypeBoolean, 1, dataFireworkItem, dataTypeItemStack)
@@ -45,14 +45,14 @@ func TestJavaFireworkAttached(t *testing.T) {
 		var ev wire.Writer
 		ev.Int32(id)
 		ev.Byte(entityEventFireworksExplode)
-		if got := findPacket(s.take(), v777.ClientboundPlayEntityEvent); !bytes.Equal(got, ev.B) {
+		if got := findPacket(s.take(), v778.ClientboundPlayEntityEvent); !bytes.Equal(got, ev.B) {
 			t.Fatalf("explosion event % x, want % x", got, ev.B)
 		}
 
 		// Not attached (set off from a block): no target.
 		r2 := tx.AddEntity(entity.NewFirework(world.EntitySpawnOpts{Position: p.Position()}, fw))
 		s.viewOtherEntity(r2)
-		if b := findPacket(s.take(), v777.ClientboundPlaySetEntityData); bytes.Contains(b, []byte{dataFireworkAttachedTo, dataTypeOptUnsignedInt}) {
+		if b := findPacket(s.take(), v778.ClientboundPlaySetEntityData); bytes.Contains(b, []byte{dataFireworkAttachedTo, dataTypeOptUnsignedInt}) {
 			t.Fatalf("a free rocket was sent attached: % x", b)
 		}
 	})

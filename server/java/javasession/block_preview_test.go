@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/block/cube"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 	"testing"
 )
@@ -19,7 +19,7 @@ func TestBlockPreviewPrivateUpdatesAndChunkReplay(t *testing.T) {
 	preview := s.take()
 	other.ViewBlockUpdate(pos, block.Air{}, 0)
 	real := other.take()
-	if len(preview) != 1 || len(real) != 1 || preview[0].id != v777.ClientboundPlayBlockUpdate {
+	if len(preview) != 1 || len(real) != 1 || preview[0].id != v778.ClientboundPlayBlockUpdate {
 		t.Fatal("missing block updates")
 	}
 	if bytes.Equal(preview[0].w.B, real[0].w.B) {

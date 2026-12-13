@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/df-mc/dragonfly/server/cmd"
+	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/world"
 )
@@ -68,7 +69,7 @@ func TestCommandSuggestions(t *testing.T) {
 		t.Errorf("/jgive item node %+v: want a resource location the server suggests for", item)
 	}
 	var w wire.Writer
-	tr.encode(&w, nil)
+	tr.encode(&w, version.V777) // 26.3 names the suggestion type; 26.4 writes its id
 	if !bytes.Contains(w.B, []byte(askServer)) {
 		t.Error("ask_server missing from the encoded tree")
 	}

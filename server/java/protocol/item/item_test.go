@@ -11,33 +11,33 @@ import (
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 )
 
-// container_set_slot bodies a vanilla 26.3 server sent for /give commands (tools/capture/items-vanilla):
+// container_set_slot bodies a vanilla 26.4 server sent for /give commands (capbot -cmds against vanilla 26.4):
 // container id, state id, slot (short), then the stack.
 var vanillaSetSlot = []struct {
 	give string
 	hex  string
 }{
-	{"stone 64", "0003002440010000"},
-	{"diamond_sword[damage=5]", "00040025019a0801000305"},
-	{"diamond_sword[unbreakable={}]", "00050026019a08010004"},
-	{`diamond_sword[custom_name="Hello"]`, "00060027019a0801000608000548656c6c6f"},
-	{`diamond_sword[lore=["Line1","Line2"]]`, "00070028019a0801000b020800054c696e65310800054c696e6532"},
-	{"diamond_sword[enchantments={sharpness:5}]", "00080029019a0801000d012105"},
-	{`diamond_sword[custom_model_data={floats:[1.5f,2.0f],flags:[1b],strings:["abc"],colors:[255]}]`, "0009002a019a08010011023fc00000400000000101010361626301000000ff"},
-	{"diamond_sword[enchantment_glint_override=true]", "000a002b019a0801001501"},
-	{"enchanted_book[stored_enchantments={sharpness:3}]", "000b002c01f30a01002d012103"},
-	{"leather_helmet[dyed_color=16711680]", "000c000901ac0801002f00ff0000"},
-	{`potion[potion_contents={potion:"minecraft:strong_healing"}]`, "000d000a01f7090100350119000000"},
-	{`potion[potion_contents={custom_color:255,custom_effects:[{id:"minecraft:speed",amplifier:1b,duration:200}],custom_name:"foo"}]`, "000e000b01f7090100350001000000ff010001c801000101000103666f6f"},
-	{`tipped_arrow[potion_contents={potion:"minecraft:poison"}] 5`, "000f000c05a40b010035011c000000"},
-	{`diamond_sword[damage=7,unbreakable={},custom_name="X",lore=["a"],enchantments={sharpness:5}]`, "0010000d019a08050003070406080001580b01080001610d012105"},
-	{"diamond_sword[!attribute_modifiers]", "0011000e019a08000110"},
-	{`diamond_sword[custom_data={a:1,b:"x"}]`, "0012000f019a080100000a03000161000000010800016200017800"},
-	{"diamond_sword[max_damage=100,repair_cost=3]", "00130010019a08020002641303"},
-	{`diamond_sword[custom_name={text:"Red",color:"red",italic:false}]`, "00140011019a080100060a080005636f6c6f7200037265640800047465787400035265640100066974616c69630000"},
-	{"stick[max_stack_size=99] 70", "0015001246a40801000163"},
-	{"diamond_sword[enchantments={sharpness:5,unbreaking:3}]", "00160013019a0801000d0228032105"},
-	{`potion[potion_contents={custom_effects:[{id:"minecraft:speed",amplifier:1b,duration:200,ambient:1b,show_particles:0b,show_icon:1b}]}]`, "0017001401f7090100350000010001c8010100010000"},
+	{"stone 64", "0002002440010000"},
+	{"diamond_sword[damage=5]", "0003002501b10801000305"},
+	{"diamond_sword[unbreakable={}]", "0004002601b108010004"},
+	{`diamond_sword[custom_name="Hello"]`, "0005002701b10801000608000548656c6c6f"},
+	{`diamond_sword[lore=["Line1","Line2"]]`, "0006002801b10801000b020800054c696e65310800054c696e6532"},
+	{"diamond_sword[enchantments={sharpness:5}]", "0007002901b10801000d012105"},
+	{`diamond_sword[custom_model_data={floats:[1.5f,2.0f],flags:[1b],strings:["abc"],colors:[255]}]`, "0008002a01b108010011023fc00000400000000101010361626301000000ff"},
+	{"diamond_sword[enchantment_glint_override=true]", "0009002b01b10801001501"},
+	{"enchanted_book[stored_enchantments={sharpness:3}]", "000a002c018c0b01002e012103"},
+	{"leather_helmet[dyed_color=16711680]", "000b000901c30801003000ff0000"},
+	{`potion[potion_contents={potion:"minecraft:strong_healing"}]`, "000c000a018f0a0100360119000000"},
+	{`potion[potion_contents={custom_color:255,custom_effects:[{id:"minecraft:speed",amplifier:1b,duration:200}],custom_name:"foo"}]`, "000d000b018f0a0100360001000000ff010001c801000101000103666f6f"},
+	{`tipped_arrow[potion_contents={potion:"minecraft:poison"}] 5`, "000e000c05bd0b010036011c000000"},
+	{`diamond_sword[damage=7,unbreakable={},custom_name="X",lore=["a"],enchantments={sharpness:5}]`, "000f000d01b108050003070406080001580b01080001610d012105"},
+	{"diamond_sword[!attribute_modifiers]", "0010000e01b108000110"},
+	{`diamond_sword[custom_data={a:1,b:"x"}]`, "0011000f01b1080100000a03000161000000010800016200017800"},
+	{"diamond_sword[max_damage=100,repair_cost=3]", "0012001001b108020002641303"},
+	{`diamond_sword[custom_name={text:"Red",color:"red",italic:false}]`, "0013001101b1080100060a080005636f6c6f7200037265640800047465787400035265640100066974616c69630000"},
+	{"stick[max_stack_size=99] 70", "0014001246bb0801000163"},
+	{"diamond_sword[enchantments={sharpness:5,unbreaking:3}]", "0015001301b10801000d0221052803"},
+	{`potion[potion_contents={custom_effects:[{id:"minecraft:speed",amplifier:1b,duration:200,ambient:1b,show_particles:0b,show_icon:1b}]}]`, "00160014018f0a0100360000010001c8010100010000"},
 }
 
 func slotBytes(t testing.TB, h string) []byte {
@@ -194,7 +194,7 @@ func TestDecodedFields(t *testing.T) {
 				t.Errorf("custom data: %x", s.CustomData)
 			}
 		case "diamond_sword[enchantments={sharpness:5,unbreaking:3}]":
-			if len(s.Enchantments) != 2 || s.Enchantments[1] != (Enchantment{33, 5}) {
+			if len(s.Enchantments) != 2 || s.Enchantments[0] != (Enchantment{33, 5}) { // 26.4 sends sharpness first
 				t.Errorf("enchantments: %v", s.Enchantments)
 			}
 		}
@@ -217,7 +217,7 @@ func TestText(t *testing.T) {
 func TestHostile(t *testing.T) {
 	for _, h := range []string{
 		"01", "019a08", "019a08ffffffff0f00", "019a08017f", "019a0801000b05", "019a080100060aff",
-		"019a080100000a090001610a7fffffff", "01ffffffff0f0000", "019a0801001000",
+		"019a080100000a090001610a7fffffff", "01ffffffff0f0000", "019a0801007f00",
 	} {
 		b, _ := hex.DecodeString(h)
 		var s Stack

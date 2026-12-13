@@ -4,7 +4,7 @@ import (
 	"sync"
 
 	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/google/uuid"
@@ -92,12 +92,12 @@ func (s *Session) viewGhost(p *player.Player) {
 		w.VarInt(2)
 		w.String(s.jp.Profile.Name)
 		w.String(name)
-		s.queue(v777.ClientboundPlaySetPlayerTeam, w)
+		s.queue(v778.ClientboundPlaySetPlayerTeam, w)
 		return
 	}
 	w.VarInt(1)
 	w.String(name)
-	s.queue(v777.ClientboundPlaySetPlayerTeam, w)
+	s.queue(v778.ClientboundPlaySetPlayerTeam, w)
 }
 
 // hideGhost takes a ghost that left view out of the ghost team.
@@ -116,5 +116,5 @@ func (s *Session) hideGhost(e world.Entity) {
 	w.Byte(4) // remove entities
 	w.VarInt(1)
 	w.String(tabName(p.Name()))
-	s.queue(v777.ClientboundPlaySetPlayerTeam, w)
+	s.queue(v778.ClientboundPlaySetPlayerTeam, w)
 }

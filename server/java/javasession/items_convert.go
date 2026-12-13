@@ -9,7 +9,7 @@ import (
 	"github.com/df-mc/dragonfly/server/java/javamap"
 	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
 	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/textcolour"
 	"github.com/df-mc/dragonfly/server/world"
@@ -53,7 +53,7 @@ type enchantTable struct {
 var enchantments = sync.OnceValue(func() *enchantTable {
 	t := &enchantTable{fromJava: map[int32]item.EnchantmentType{}}
 	for id, name := range bedrockEnchantments {
-		t.toJava[id] = v777.RegistryID("minecraft:enchantment", "minecraft:"+name)
+		t.toJava[id] = v778.RegistryID("minecraft:enchantment", "minecraft:"+name)
 		if et, ok := item.EnchantmentByID(id); ok && t.toJava[id] >= 0 {
 			t.fromJava[t.toJava[id]] = et
 		}

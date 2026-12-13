@@ -11,8 +11,9 @@ import (
 	"os"
 	"time"
 
+	"github.com/df-mc/dragonfly/server/java/protocol/play"
 	"github.com/df-mc/dragonfly/server/java/protocol/server"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 )
 
@@ -42,11 +43,11 @@ func main() {
 			log.Fatal(err)
 		}
 		logger.Info("player configured", "name", p.Profile.Name, "locale", p.Info.Locale, "view", p.Info.ViewDistance)
-		go play(p, chunk, *radius, logger)
+		go serve(p, chunk, *radius, logger)
 	}
 }
 
-func play(p *server.Player, chunk []byte, radius int, logger *slog.Logger) {
+func serve(p *server.Player, chunk []byte, radius int, logger *slog.Logger) {
 	c := p.Conn
 	defer c.Close()
 	var w wire.Writer
@@ -67,25 +68,23 @@ func play(p *server.Player, chunk []byte, radius int, logger *slog.Logger) {
 	w.Bool(false)           // reduced debug info
 	w.Bool(true)            // death screen
 	w.Bool(false)           // limited crafting
-	w.VarInt(v777.RegistryID("minecraft:dimension_type", "minecraft:overworld"))
-	w.String("minecraft:overworld")
-	w.Int64(0)    // hashed seed
-	w.VarInt(1)   // creative (GameType.STREAM_CODEC is a VarInt id)
-	w.VarInt(0)   // previous game mode: optional VarInt, 0 = none, else id+1
-	w.Bool(false) // debug world
-	w.Bool(true)  // flat
-	w.Bool(false) // no death location
-	w.VarInt(0)   // portal cooldown
-	w.VarInt(-63) // sea level
+	play.WriteSpawnInfo(&w, p.Version, &play.SpawnInfo{
+		DimensionType:    v778.RegistryID("minecraft:dimension_type", "minecraft:overworld"),
+		Dimension:        "minecraft:overworld",
+		GameMode:         1, // creative
+		PreviousGameMode: -1,
+		Flat:             true,
+		SeaLevel:         -63,
+	})
 	w.Bool(false) // online mode
 	w.Bool(false) // enforces secure chat
-	send(v777.ClientboundPlayLogin)
+	send(v778.ClientboundPlayLogin)
 
 	w.String("minecraft:overworld")
 	w.Position(0, -60, 0)
 	w.Float32(0)
 	w.Float32(0)
-	send(v777.ClientboundPlaySetDefaultSpawnPosition)
+	send(v778.ClientboundPlaySetDefaultSpawnPosition)
 
 	w.VarInt(1) // teleport id
 	w.Float64(0.5)
@@ -97,17 +96,17 @@ func play(p *server.Player, chunk []byte, radius int, logger *slog.Logger) {
 	w.Float32(0)
 	w.Float32(0)
 	w.Int32(0) // absolute
-	send(v777.ClientboundPlayPlayerPosition)
+	send(v778.ClientboundPlayPlayerPosition)
 
 	w.Byte(13) // start waiting for level chunks
 	w.Float32(0)
-	send(v777.ClientboundPlayGameEvent)
+	send(v778.ClientboundPlayGameEvent)
 
 	w.VarInt(0)
 	w.VarInt(0)
-	send(v777.ClientboundPlaySetChunkCacheCenter)
+	send(v778.ClientboundPlaySetChunkCacheCenter)
 
-	send(v777.ClientboundPlayChunkBatchStart)
+	send(v778.ClientboundPlayChunkBatchStart)
 	n := 0
 	body := append([]byte(nil), chunk...)
 	for x := -radius; x <= radius; x++ {
@@ -116,7 +115,7 @@ func play(p *server.Player, chunk []byte, radius int, logger *slog.Logger) {
 			pos.Int32(int32(x))
 			pos.Int32(int32(z))
 			copy(body, pos.B)
-			if err := c.WritePacket(v777.ClientboundPlayLevelChunkWithLight, body); err != nil {
+			if err := c.WritePacket(v778.ClientboundPlayLevelChunkWithLight, body); err != nil {
 				logger.Error("chunk", "err", err)
 				return
 			}
@@ -124,7 +123,7 @@ func play(p *server.Player, chunk []byte, radius int, logger *slog.Logger) {
 		}
 	}
 	w.VarInt(int32(n))
-	send(v777.ClientboundPlayChunkBatchFinished)
+	send(v778.ClientboundPlayChunkBatchFinished)
 	if err := c.Flush(); err != nil {
 		logger.Error("flush", "err", err)
 		return
@@ -138,7 +137,7 @@ func play(p *server.Player, chunk []byte, radius int, logger *slog.Logger) {
 		for range t.C {
 			kw.Reset()
 			kw.Int64(time.Now().UnixMilli())
-			if err := c.Send(v777.ClientboundPlayKeepAlive, kw.B); err != nil {
+			if err := c.Send(v778.ClientboundPlayKeepAlive, kw.B); err != nil {
 				return
 			}
 		}
@@ -154,19 +153,19 @@ func play(p *server.Player, chunk []byte, radius int, logger *slog.Logger) {
 		counts[id]++
 		r := wire.NewReader(body)
 		switch id {
-		case v777.ServerboundPlayMovePlayerPos, v777.ServerboundPlayMovePlayerPosRot:
+		case v778.ServerboundPlayMovePlayerPos, v778.ServerboundPlayMovePlayerPosRot:
 			x, y, z := r.Float64(), r.Float64(), r.Float64()
 			if time.Since(last) > 2*time.Second {
 				logger.Info("position", "x", x, "y", y, "z", z)
 				last = time.Now()
 			}
-		case v777.ServerboundPlayAcceptTeleportation:
+		case v778.ServerboundPlayAcceptTeleportation:
 			logger.Info("teleport accepted", "id", r.VarInt())
-		case v777.ServerboundPlayChunkBatchReceived:
+		case v778.ServerboundPlayChunkBatchReceived:
 			logger.Info("chunk batch received", "chunks per tick", r.Float32())
-		case v777.ServerboundPlayPlayerLoaded:
+		case v778.ServerboundPlayPlayerLoaded:
 			logger.Info("player loaded")
-		case v777.ServerboundPlayChat:
+		case v778.ServerboundPlayChat:
 			logger.Info("chat", "msg", r.String(256))
 		}
 	}

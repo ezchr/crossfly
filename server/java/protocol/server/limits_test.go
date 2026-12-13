@@ -1,9 +1,6 @@
 package server
 
 import (
-	"crypto/rand"
-	"crypto/rsa"
-	"crypto/x509"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -17,6 +14,7 @@ import (
 
 	"github.com/df-mc/dragonfly/server/java/protocol/text"
 	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 )
 
@@ -264,37 +262,24 @@ func TestHandshakeTimeout(t *testing.T) {
 	}
 }
 
-// onlineClient does the client side of an online login up to the session server check and
-// returns the first packet after it.
+// onlineClient does a 26.4 client's side of an online login up to the session server check and
+// returns the first packet after it (apply_options when the check passed, else the disconnect).
 func onlineClient(t *testing.T, l *Listener, name string) int32 {
 	c := dial(t, l)
 	handshake(c, 2)
 	loginHello(c, name)
-	id, body, err := c.ReadPacket()
-	if err != nil || id != v777.ClientboundLoginHello {
-		t.Errorf("encryption request: %#x %v", id, err)
+	k, digest := client778(t, c, name)
+	id, _, err := c.ReadPacket()
+	if err != nil {
 		return -1
 	}
-	r := wire.NewReader(body)
-	r.String(20)
-	pubDER := append([]byte(nil), r.ByteArray(1024)...)
-	token := append([]byte(nil), r.ByteArray(16)...)
-	pubAny, err := x509.ParsePKIXPublicKey(pubDER)
-	if err != nil {
-		t.Error(err)
-		return -1
+	if id != v778.ClientboundLoginApplyOptions {
+		return id
 	}
-	secret := make([]byte, 16)
-	rand.Read(secret)
-	encSecret, _ := rsa.EncryptPKCS1v15(rand.Reader, pubAny.(*rsa.PublicKey), secret)
-	encToken, _ := rsa.EncryptPKCS1v15(rand.Reader, pubAny.(*rsa.PublicKey), token)
-	var w wire.Writer
-	w.ByteArray(encSecret)
-	w.ByteArray(encToken)
-	c.Send(v777.ServerboundLoginKey, w.B)
-	c.EnableEncryption(secret)
-	id, _, err = c.ReadPacket()
-	if err != nil {
+	c.Send(v778.ServerboundLoginOptionsApplied, nil)
+	s2c, c2s := streamIVs(digest)
+	c.EnableEncryptionKeys(k.aToB, s2c, k.bToA, c2s)
+	if id, _, err = c.ReadPacket(); err != nil {
 		return -1
 	}
 	return id
@@ -327,9 +312,9 @@ func TestAuthLimits(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			switch onlineClient(t, l, "Steve") {
-			case v777.ClientboundLoginLoginFinished:
+			case v778.ClientboundLoginLoginFinished:
 				finished.Add(1)
-			case v777.ClientboundLoginLoginDisconnect:
+			case v778.ClientboundLoginLoginDisconnect:
 				refused.Add(1)
 			}
 		}()

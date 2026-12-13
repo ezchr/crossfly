@@ -8,6 +8,32 @@ import (
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 )
 
+// container_set_slot bodies a vanilla 26.3 server sent for the /give commands of vanillaSetSlot, in
+// the same order (tools/capture/items-vanilla).
+var vanilla263SetSlot = []string{
+	"0003002440010000",
+	"00040025019a0801000305",
+	"00050026019a08010004",
+	"00060027019a0801000608000548656c6c6f",
+	"00070028019a0801000b020800054c696e65310800054c696e6532",
+	"00080029019a0801000d012105",
+	"0009002a019a08010011023fc00000400000000101010361626301000000ff",
+	"000a002b019a0801001501",
+	"000b002c01f30a01002d012103",
+	"000c000901ac0801002f00ff0000",
+	"000d000a01f7090100350119000000",
+	"000e000b01f7090100350001000000ff010001c801000101000103666f6f",
+	"000f000c05a40b010035011c000000",
+	"0010000d019a08050003070406080001580b01080001610d012105",
+	"0011000e019a08000110",
+	"0012000f019a080100000a03000161000000010800016200017800",
+	"00130010019a08020002641303",
+	"00140011019a080100060a080005636f6c6f7200037265640800047465787400035265640100066974616c69630000",
+	"0015001246a40801000163",
+	"00160013019a0801000d0228032105",
+	"0017001401f7090100350000010001c8010100010000",
+}
+
 // container_set_slot bodies a vanilla 26.2 server sent for the /give commands of vanillaSetSlot, in
 // the same order (tools/capture/items-vanilla262), then a few more.
 var vanilla262SetSlot = []string{
@@ -51,63 +77,76 @@ var vanilla262More = []struct {
 	{"white_carpet", func(t testing.TB) Stack { return Stack{Count: 1, ID: mustID(t, "minecraft:white_carpet")} }, "002200180195040000"},
 }
 
-// A 26.3 stack encoded for 26.2 is what vanilla 26.2 sends for it, and a 26.2 stack decodes to the
-// 26.3 stack, in both the server and the client-to-server forms.
-func TestVanilla262(t *testing.T) {
-	p := For(version.V776)
-	if p == nil || For(version.Newest) != nil {
+// A newest stack encoded for an older version is what that version's vanilla server sends for it,
+// and the older version's stack decodes to the newest stack, in both the server and the
+// client-to-server forms.
+func TestVanillaOlder(t *testing.T) {
+	if For(version.V776) == nil || For(version.V777) == nil || For(version.Newest) != nil {
 		t.Fatal("For: wrong protos")
 	}
-	if len(vanilla262SetSlot) > len(vanillaSetSlot) {
-		t.Fatal("more 26.2 vectors than 26.3 ones")
-	}
-	check := func(give string, s *Stack, want []byte) {
-		t.Helper()
-		var w wire.Writer
-		s.EncodeFor(&w, p)
-		if !bytes.Equal(w.B, want) {
-			t.Errorf("%s: 26.2 encode:\n got %x\nwant %x", give, w.B, want)
+	for _, c := range []struct {
+		v    *version.Version
+		hexs []string
+		more bool
+	}{{version.V777, vanilla263SetSlot, false}, {version.V776, vanilla262SetSlot, true}} {
+		p := For(c.v)
+		name := c.v.Name
+		check := func(give string, s *Stack, want []byte) {
+			t.Helper()
+			var w wire.Writer
+			s.EncodeFor(&w, p)
+			if !bytes.Equal(w.B, want) {
+				t.Errorf("%s: %s encode:\n got %x\nwant %x", give, name, w.B, want)
+			}
+			var native wire.Writer
+			s.Encode(&native)
+			var back Stack
+			r := wire.NewReader(want)
+			back.DecodeFor(r, p)
+			if r.Err != nil || r.Len() != 0 {
+				t.Fatalf("%s: %s decode: %v, %d bytes left", give, name, r.Err, r.Len())
+			}
+			var got wire.Writer
+			back.Encode(&got)
+			if !bytes.Equal(got.B, native.B) {
+				t.Errorf("%s: %s decode is not the newest stack:\n got %x\nwant %x", give, name, got.B, native.B)
+			}
+			w.Reset()
+			s.EncodeUntrustedFor(&w, p)
+			r = wire.NewReader(w.B)
+			back.DecodeUntrustedFor(r, p)
+			if r.Err != nil || r.Len() != 0 {
+				t.Fatalf("%s: %s untrusted decode: %v", give, name, r.Err)
+			}
+			got.Reset()
+			back.Encode(&got)
+			if !bytes.Equal(got.B, native.B) {
+				t.Errorf("%s: %s untrusted round trip:\n got %x\nwant %x", give, name, got.B, native.B)
+			}
 		}
-		var native wire.Writer
-		s.Encode(&native)
-		var back Stack
-		r := wire.NewReader(want)
-		back.DecodeFor(r, p)
-		if r.Err != nil || r.Len() != 0 {
-			t.Fatalf("%s: 26.2 decode: %v, %d bytes left", give, r.Err, r.Len())
+		if len(c.hexs) > len(vanillaSetSlot) {
+			t.Fatalf("more %s vectors than newest ones", name)
 		}
-		var got wire.Writer
-		back.Encode(&got)
-		if !bytes.Equal(got.B, native.B) {
-			t.Errorf("%s: 26.2 decode is not the 26.3 stack:\n got %x\nwant %x", give, got.B, native.B)
+		var s Stack
+		for i, h := range c.hexs {
+			v := vanillaSetSlot[i]
+			if v.give == "diamond_sword[enchantments={sharpness:5,unbreaking:3}]" {
+				// The enchantments are a map: 26.4 happened to send them in the other order.
+				continue
+			}
+			r := wire.NewReader(slotBytes(t, v.hex))
+			s.Decode(r)
+			if r.Err != nil {
+				t.Fatalf("%s: %v", v.give, r.Err)
+			}
+			check(v.give, &s, slotBytes(t, h))
 		}
-		// Client-to-server form.
-		w.Reset()
-		s.EncodeUntrustedFor(&w, p)
-		r = wire.NewReader(w.B)
-		back.DecodeUntrustedFor(r, p)
-		if r.Err != nil || r.Len() != 0 {
-			t.Fatalf("%s: 26.2 untrusted decode: %v", give, r.Err)
+		if c.more {
+			for _, v := range vanilla262More {
+				s := v.make(t)
+				check(v.give, &s, slotBytes(t, v.hex))
+			}
 		}
-		got.Reset()
-		back.Encode(&got)
-		if !bytes.Equal(got.B, native.B) {
-			t.Errorf("%s: 26.2 untrusted round trip:\n got %x\nwant %x", give, got.B, native.B)
-		}
-	}
-	var s Stack
-	for i, h := range vanilla262SetSlot {
-		v := vanillaSetSlot[i]
-		r := wire.NewReader(slotBytes(t, v.hex))
-		s.Decode(r)
-		if r.Err != nil {
-			t.Fatalf("%s: %v", v.give, r.Err)
-		}
-		check(v.give, &s, slotBytes(t, h))
-	}
-	for _, v := range vanilla262More {
-		s := v.make(t)
-		check(v.give, &s, slotBytes(t, v.hex))
 	}
 }
 

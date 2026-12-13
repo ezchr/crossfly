@@ -4,7 +4,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
 
@@ -30,7 +30,7 @@ func TestEvokerSpellData(t *testing.T) {
 	for i, tc := range tests {
 		s.viewMobData(tc.e, 7)
 		out := s.take()
-		if len(out) != 1 || out[0].id != v777.ClientboundPlaySetEntityData {
+		if len(out) != 1 || out[0].id != v778.ClientboundPlaySetEntityData {
 			t.Errorf("%s (%d): %d packets", tc.name, i, len(out))
 			continue
 		}

@@ -5,7 +5,7 @@ import (
 
 	"github.com/df-mc/dragonfly/server/java/javamap"
 	jchunk "github.com/df-mc/dragonfly/server/java/protocol/chunk"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/world"
 )
@@ -64,7 +64,7 @@ func blocksFor(v *version.Version) *blockInfo {
 			bi.snowy[i] = uint32(v.BlockState(int32(src.snowy[i])))
 		}
 	}
-	bi.biomes = make([]uint32, len(v777.Registries["minecraft:worldgen/biome"]))
+	bi.biomes = make([]uint32, len(v778.Registries["minecraft:worldgen/biome"]))
 	plains := v.RegistryID("minecraft:worldgen/biome", "minecraft:plains")
 	for i := range bi.biomes {
 		if b := v.Synced("minecraft:worldgen/biome", int32(i)); b >= 0 {

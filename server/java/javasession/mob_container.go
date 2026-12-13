@@ -7,7 +7,7 @@ import (
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/item/inventory"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/session"
@@ -70,7 +70,7 @@ func (s *Session) OpenEntityContainer(e world.Entity, tx *world.Tx) bool {
 	pk.VarInt(m.id)
 	pk.VarInt(int32(w.ChestSlots / 3)) // inventory columns
 	pk.Int32(eid)
-	s.queue(v777.ClientboundPlayMountScreenOpen, pk)
+	s.queue(v778.ClientboundPlayMountScreenOpen, pk)
 	s.syncWindow(tx, c, m)
 	m.shown = inv.Slots()
 	return true
@@ -139,7 +139,7 @@ func (s *Session) openVehicleInventory(tx *world.Tx, c session.Controllable) {
 }
 
 // attributeJumpStrength is minecraft:jump_strength in the minecraft:attribute registry.
-var attributeJumpStrength = v777.BuiltinID("minecraft:attribute", "minecraft:jump_strength")
+var attributeJumpStrength = v778.BuiltinID("minecraft:attribute", "minecraft:jump_strength")
 
 // sendVehicleAttributes sends the movement speed and jump strength of the vehicle the player got
 // on, which the client moves itself (a saddled horse), so its prediction runs at the server's
@@ -180,7 +180,7 @@ func (s *Session) sendVehicleAttributes(vehicle world.Entity) {
 		w.Float64(a.value)
 		w.VarInt(0) // modifiers
 	}
-	s.queue(v777.ClientboundPlayUpdateAttributes, w)
+	s.queue(v778.ClientboundPlayUpdateAttributes, w)
 }
 
 // drivenBySelf reports whether e is a vehicle this client drives (move_vehicle): its own

@@ -3,7 +3,7 @@ package javasession
 import (
 	"strings"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/go-gl/mathgl/mgl64"
 )
 
@@ -22,7 +22,7 @@ func (s *Session) mobSound(pos mgl64.Vec3, ls levelSound) {
 	if !ok {
 		return
 	}
-	id := v777.BuiltinID("minecraft:sound_event", name)
+	id := v778.BuiltinID("minecraft:sound_event", name)
 	if id < 0 {
 		return
 	}

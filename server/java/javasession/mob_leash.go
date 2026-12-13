@@ -1,7 +1,7 @@
 package javasession
 
 import (
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
@@ -107,5 +107,5 @@ func (s *Session) sendLeashLink(mob, holder int32) {
 	w := s.packet()
 	w.Int32(mob)
 	w.Int32(holder)
-	s.queue(v777.ClientboundPlaySetEntityLink, w)
+	s.queue(v778.ClientboundPlaySetEntityLink, w)
 }

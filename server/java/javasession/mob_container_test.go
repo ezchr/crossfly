@@ -10,7 +10,7 @@ import (
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/item/inventory"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 )
 
@@ -91,7 +91,7 @@ func TestJavaMountScreen(t *testing.T) {
 			t.Fatal("no window")
 		}
 		ids := itemsPackets(s)
-		if itemsCount(ids, v777.ClientboundPlayMountScreenOpen) != 1 || itemsCount(ids, v777.ClientboundPlayContainerSetContent) != 1 {
+		if itemsCount(ids, v778.ClientboundPlayMountScreenOpen) != 1 || itemsCount(ids, v778.ClientboundPlayContainerSetContent) != 1 {
 			t.Fatalf("packets %v", ids)
 		}
 		m := st.open.Load()

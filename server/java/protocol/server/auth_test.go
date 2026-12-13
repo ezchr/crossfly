@@ -31,8 +31,8 @@ func TestSignedHex(t *testing.T) {
 	}
 }
 
-// TestOnlineLogin runs an encrypted online-mode login against a fake session server, doing the
-// client's side of the handshake by hand.
+// TestOnlineLogin runs a 26.3 (777) encrypted online-mode login against a fake session server,
+// doing the client's side of the RSA handshake by hand. 26.4 has its own (TestOnlineLogin778).
 func TestOnlineLogin(t *testing.T) {
 	var gotHash string
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -61,7 +61,7 @@ func TestOnlineLogin(t *testing.T) {
 	c := wire.NewConn(nc)
 	defer c.Close()
 	var w wire.Writer
-	w.VarInt(ProtocolVersion)
+	w.VarInt(777)
 	w.String("localhost")
 	w.Uint16(25565)
 	w.VarInt(2)

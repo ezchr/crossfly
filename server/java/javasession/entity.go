@@ -1,12 +1,13 @@
 package javasession
 
 import (
+	"github.com/df-mc/dragonfly/server/java/protocol/play"
 	"math"
 	"time"
 
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/entity"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
@@ -14,7 +15,7 @@ import (
 )
 
 // damageGeneric is minecraft:generic in the damage_type registry.
-var damageGeneric = v777.RegistryID("minecraft:damage_type", "minecraft:generic")
+var damageGeneric = v778.RegistryID("minecraft:damage_type", "minecraft:generic")
 
 // LivingEntity.DATA_HEALTH_ID, a FLOAT.
 const dataLivingHealth = 9
@@ -151,7 +152,7 @@ func (s *Session) ViewEntity(e world.Entity) {
 	w.Angle(float32(rot.Yaw()))
 	w.Angle(float32(rot.Yaw())) // head
 	w.VarInt(0)
-	s.queue(v777.ClientboundPlayAddEntity, w)
+	s.queue(v778.ClientboundPlayAddEntity, w)
 	s.setTrack(id, pos, rot)
 	s.viewPlayerNameTag(p)
 	s.viewGhost(p)
@@ -207,7 +208,7 @@ func (s *Session) HideEntity(e world.Entity) {
 	w := s.packet()
 	w.VarInt(1)
 	w.VarInt(id)
-	s.queue(v777.ClientboundPlayRemoveEntities, w)
+	s.queue(v778.ClientboundPlayRemoveEntities, w)
 	s.hideGhost(e)
 	s.forgetEntityText(e)
 	s.forgetRiding(e.H())
@@ -389,7 +390,7 @@ func (s *Session) syncEntitySteps(id int32, pos mgl64.Vec3, rot cube.Rotation, h
 	t.yaw, t.pitch, t.hd = yaw, pitch, head
 	s.entMu.Unlock()
 
-	if !s.ver.Native() {
+	if s.is262() {
 		s.positionSync262(id, fits, moved, turned, headTurned, d, yaw, pitch, head, pos, rot, onGround)
 		return
 	}
@@ -407,55 +408,53 @@ func (s *Session) syncEntitySteps(id int32, pos mgl64.Vec3, rot cube.Rotation, h
 			w.VarInt(id)
 			w.VarInt(props)
 			if ticks > 0 {
-				w.VarInt(int32(ticks)) // VecDelta.Stepped: the step's ticks, then its delta
+				play.SteppedDeltaFlag(w, s.ver, false) // 26.4: queue behind the running steps, as 26.3 does
+				w.VarInt(int32(ticks))                 // VecDelta.Stepped: the step's ticks, then its delta
 			}
 			w.Int16(int16(d[0]))
 			w.Int16(int16(d[1]))
 			w.Int16(int16(d[2]))
 			w.Byte(yaw)
 			w.Byte(pitch)
-			s.queue(v777.ClientboundPlayMoveEntityPosRot, w)
+			s.queue(v778.ClientboundPlayMoveEntityPosRot, w)
 		case moved:
 			w := s.packet()
 			w.VarInt(id)
 			w.VarInt(props)
 			if ticks > 0 {
-				w.VarInt(int32(ticks)) // VecDelta.Stepped: the step's ticks, then its delta
+				play.SteppedDeltaFlag(w, s.ver, false) // 26.4: queue behind the running steps, as 26.3 does
+				w.VarInt(int32(ticks))                 // VecDelta.Stepped: the step's ticks, then its delta
 			}
 			w.Int16(int16(d[0]))
 			w.Int16(int16(d[1]))
 			w.Int16(int16(d[2]))
-			s.queue(v777.ClientboundPlayMoveEntityPos, w)
+			s.queue(v778.ClientboundPlayMoveEntityPos, w)
 		case turned:
 			w := s.packet()
 			w.VarInt(id)
 			w.Bool(onGround)
 			w.Byte(yaw)
 			w.Byte(pitch)
-			s.queue(v777.ClientboundPlayMoveEntityRot, w)
+			s.queue(v778.ClientboundPlayMoveEntityRot, w)
 		}
 		if headTurned {
 			w := s.packet()
 			w.VarInt(id)
 			w.Byte(head)
-			s.queue(v777.ClientboundPlayRotateHead, w)
+			s.queue(v778.ClientboundPlayRotateHead, w)
 		}
 		return
 	}
 	w := s.packet()
-	w.VarInt(id)
-	w.VarInt(0) // PositionPath.LINEAR
-	w.Float64(pos[0])
-	w.Float64(pos[1])
-	w.Float64(pos[2])
-	w.Float32(float32(rot.Yaw()))
-	w.Float32(float32(rot.Pitch()))
-	w.Bool(onGround)
-	s.queue(v777.ClientboundPlayEntityPositionSync, w)
+	play.EntityPositionSync(w, s.ver, id, pos[0], pos[1], pos[2], float32(rot.Yaw()), float32(rot.Pitch()), float32(head)*360/256, onGround)
+	s.queue(v778.ClientboundPlayEntityPositionSync, w)
+	if play.SyncHasHeadYaw(s.ver) {
+		return // 26.4 sends the head yaw in the sync
+	}
 	w = s.packet()
 	w.VarInt(id)
 	w.Byte(head)
-	s.queue(v777.ClientboundPlayRotateHead, w)
+	s.queue(v778.ClientboundPlayRotateHead, w)
 }
 
 // positionSync262 writes positionSync's packets in the 26.2 layouts: delta moves are three shorts
@@ -474,7 +473,7 @@ func (s *Session) positionSync262(id int32, fits, moved, turned, headTurned bool
 			w.Byte(yaw)
 			w.Byte(pitch)
 			w.Bool(onGround)
-			s.queue(v777.ClientboundPlayMoveEntityPosRot, w)
+			s.queue(v778.ClientboundPlayMoveEntityPosRot, w)
 		case moved:
 			w := s.packet()
 			w.VarInt(id)
@@ -482,20 +481,20 @@ func (s *Session) positionSync262(id int32, fits, moved, turned, headTurned bool
 			w.Int16(int16(d[1]))
 			w.Int16(int16(d[2]))
 			w.Bool(onGround)
-			s.queue(v777.ClientboundPlayMoveEntityPos, w)
+			s.queue(v778.ClientboundPlayMoveEntityPos, w)
 		case turned:
 			w := s.packet()
 			w.VarInt(id)
 			w.Byte(yaw)
 			w.Byte(pitch)
 			w.Bool(onGround)
-			s.queue(v777.ClientboundPlayMoveEntityRot, w)
+			s.queue(v778.ClientboundPlayMoveEntityRot, w)
 		}
 		if headTurned {
 			w := s.packet()
 			w.VarInt(id)
 			w.Byte(head)
-			s.queue(v777.ClientboundPlayRotateHead, w)
+			s.queue(v778.ClientboundPlayRotateHead, w)
 		}
 		return
 	}
@@ -510,11 +509,11 @@ func (s *Session) positionSync262(id int32, fits, moved, turned, headTurned bool
 	w.Float32(float32(rot.Yaw()))
 	w.Float32(float32(rot.Pitch()))
 	w.Bool(onGround)
-	s.queue(v777.ClientboundPlayEntityPositionSync, w)
+	s.queue(v778.ClientboundPlayEntityPositionSync, w)
 	w = s.packet()
 	w.VarInt(id)
 	w.Byte(head)
-	s.queue(v777.ClientboundPlayRotateHead, w)
+	s.queue(v778.ClientboundPlayRotateHead, w)
 }
 
 // setTrack records what an add_entity told the client: the delta base starts at the spawn position.
@@ -541,7 +540,7 @@ func (s *Session) ViewEntityVelocity(e world.Entity, vel mgl64.Vec3) {
 	w := s.packet()
 	w.VarInt(id)
 	w.LpVec3(vel[0], vel[1], vel[2])
-	s.queue(v777.ClientboundPlaySetEntityMotion, w)
+	s.queue(v778.ClientboundPlaySetEntityMotion, w)
 }
 
 // ViewEntityAction plays an entity animation.
@@ -564,23 +563,23 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 		w.VarInt(dataTypeFloat)
 		w.Float32(0)
 		w.Byte(0xff)
-		s.queue(v777.ClientboundPlaySetEntityData, w)
+		s.queue(v778.ClientboundPlaySetEntityData, w)
 		w = s.packet()
 		w.Int32(id)
 		w.Byte(3) // EntityEvent.DEATH
-		s.queue(v777.ClientboundPlayEntityEvent, w)
+		s.queue(v778.ClientboundPlayEntityEvent, w)
 	case entity.SwingArmAction:
 		if id == selfEntityID {
 			s.selfSwingCount().Add(1)
 			return // the client already swung
 		}
-		if !s.ver.Native() {
+		if s.is262() {
 			// 26.2 has no swing_animation: animate action 0 swings the main hand (the client casts
 			// the entity to LivingEntity; SwingArmAction is only sent for living entities).
 			w := s.packet()
 			w.VarInt(id)
 			w.Byte(animate262SwingMainHand)
-			s.queue(v777.ClientboundPlayAnimate, w)
+			s.queue(v778.ClientboundPlayAnimate, w)
 			return
 		}
 		// 26.3 swings with swing_animation (animate no longer has a swing action).
@@ -589,7 +588,7 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 		w.VarInt(0) // main hand
 		w.VarInt(1) // SwingAnimationType.WHACK
 		w.VarInt(6) // duration in ticks (SwingAnimation.DEFAULT)
-		s.queue(v777.ClientboundPlaySwingAnimation, w)
+		s.queue(v778.ClientboundPlaySwingAnimation, w)
 	case entity.HurtAction:
 		// damage_event makes the client play the hurt animation, and the hurt sound of its own player
 		// only: other players' hurt sounds are sent as sounds (playerHurtSound).
@@ -603,7 +602,7 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 		w.VarInt(0) // no cause entity
 		w.VarInt(0) // no direct entity
 		w.Bool(false)
-		s.queue(v777.ClientboundPlayDamageEvent, w)
+		s.queue(v778.ClientboundPlayDamageEvent, w)
 		if soundLog {
 			s.log.Info("java damage_event", "entity", id, "self", id == selfEntityID)
 		}
@@ -615,7 +614,7 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 		w := s.packet()
 		w.Int32(id)
 		w.Byte(70) // EntityEvent: a TNT minecart is primed
-		s.queue(v777.ClientboundPlayEntityEvent, w)
+		s.queue(v778.ClientboundPlayEntityEvent, w)
 	case entity.FireworkExplosionAction:
 		s.viewFireworkExplosion(e, id) // firework.go
 	case entity.StackSizeAction:
@@ -638,7 +637,7 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 // 26.2 numbers them by id instead: 0 swing main hand, 2 wake up, 3 swing off hand, 4 critical
 // hit, 5 magic critical hit.
 func (s *Session) animate(id int32, action byte) {
-	if !s.ver.Native() {
+	if s.is262() {
 		if int(action) >= len(animate262) {
 			return
 		}
@@ -647,7 +646,7 @@ func (s *Session) animate(id int32, action byte) {
 	w := s.packet()
 	w.VarInt(id)
 	w.Byte(action)
-	s.queue(v777.ClientboundPlayAnimate, w)
+	s.queue(v778.ClientboundPlayAnimate, w)
 }
 
 // animate262 maps the 26.3 animate actions (ordinals) to the 26.2 action ids.
@@ -687,7 +686,7 @@ func (s *Session) ViewBlockUpdate(pos cube.Pos, b world.Block, layer int) {
 		}
 	}
 	w.VarInt(state)
-	s.queue(v777.ClientboundPlayBlockUpdate, w)
+	s.queue(v778.ClientboundPlayBlockUpdate, w)
 	if jb, ok := b.(JavaBlock); ok {
 		s.sendBlockEntity(pos, jb)
 	} else if typ, data := blockEntityExtra(b); data != nil {
@@ -716,5 +715,5 @@ func (s *Session) updateSnowyBelow(pos cube.Pos, snow bool) {
 	w := s.packet()
 	w.Position(below[0], below[1], below[2])
 	w.VarInt(int32(state))
-	s.queue(v777.ClientboundPlayBlockUpdate, w)
+	s.queue(v778.ClientboundPlayBlockUpdate, w)
 }

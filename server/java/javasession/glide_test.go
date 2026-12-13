@@ -7,7 +7,7 @@ import (
 
 	"github.com/df-mc/dragonfly/server/entity/effect"
 	"github.com/df-mc/dragonfly/server/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/go-gl/mathgl/mgl64"
@@ -74,7 +74,7 @@ func TestJavaGlideRefusedOnGround(t *testing.T) {
 		if s.startGliding(p); p.Gliding() {
 			t.Fatal("gliding started on the ground")
 		}
-		b := findPacket(s.take(), v777.ClientboundPlaySetEntityData)
+		b := findPacket(s.take(), v778.ClientboundPlaySetEntityData)
 		if b == nil || b[0] != selfEntityID || b[1] != 0 || b[2] != dataTypeByte || b[3]&0x80 != 0 {
 			t.Fatalf("refused start: own flags % x, want them sent without 0x80", b)
 		}

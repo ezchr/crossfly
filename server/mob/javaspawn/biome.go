@@ -9,7 +9,7 @@ import (
 
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/java/javamap"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 )
 
@@ -35,7 +35,7 @@ func biomeOf(b world.Biome) *biomeInfo {
 	if v, ok := biomeInfos.Load(id); ok {
 		return v.(*biomeInfo)
 	}
-	names := v777.Registries["minecraft:worldgen/biome"]
+	names := v778.Registries["minecraft:worldgen/biome"]
 	name := "plains"
 	if j := javamap.BiomeID(id); j >= 0 && int(j) < len(names) {
 		name = strings.TrimPrefix(names[j], "minecraft:")

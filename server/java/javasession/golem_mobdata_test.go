@@ -4,7 +4,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 )
 
 func TestCopperGolemDataFromProperties(t *testing.T) {
@@ -24,7 +24,7 @@ func TestCopperGolemDataFromProperties(t *testing.T) {
 		s.viewMobData(newFakeMob("minecraft:copper_golem").props2("minecraft:oxidation_level", tc.oxidation, "minecraft:chest_interaction", tc.chest), 7)
 		out := s.take()
 		want := mob(10, 0).raw(16, weatheringCopperState, tc.weather).raw(17, copperGolemState, tc.golemData).end()
-		if len(out) != 1 || out[0].id != v777.ClientboundPlaySetEntityData {
+		if len(out) != 1 || out[0].id != v778.ClientboundPlaySetEntityData {
 			t.Fatalf("%s: want one set_entity_data, got %d packets", tc.name, len(out))
 		}
 		if got := hex.EncodeToString(out[0].w.B); got != want {

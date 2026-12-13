@@ -4,7 +4,7 @@ import (
 	"github.com/df-mc/dragonfly/server/item"
 	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
 	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
@@ -87,7 +87,7 @@ func (s *Session) OpenTradeWindow(tx *world.Tx, _ world.Entity, w session.TradeW
 	cp := w
 	offers, idx := merchantOffers(cp)
 	m := &menu{kind: menuMerchant, size: 3, sel: -1, w: tx.World(), virtual: true,
-		typ: v777.BuiltinID("minecraft:menu", "minecraft:merchant")}
+		typ: v778.BuiltinID("minecraft:menu", "minecraft:merchant")}
 	m.merchant = &merchantState{offers: offers, index: idx, level: int32(cp.Tier + 1), exp: int32(cp.Experience),
 		regular: cp.Economic, window: &cp, onTrade: onTrade}
 	m.onClose = func() {
@@ -106,7 +106,7 @@ func (s *Session) OpenTradeWindow(tx *world.Tx, _ world.Entity, w session.TradeW
 	wr.VarInt(version.Map(st.menus, m.typ))
 	t := merchantTitle(cp.Name)
 	t.Write(wr)
-	s.queue(v777.ClientboundPlayOpenScreen, wr)
+	s.queue(v778.ClientboundPlayOpenScreen, wr)
 	s.sendMerchantOffers(m)
 	s.syncWindow(tx, p, m)
 }
@@ -175,7 +175,7 @@ func (s *Session) sendMerchantOffers(m *menu) {
 	w.VarInt(ms.exp)
 	w.Bool(ms.regular)
 	w.Bool(ms.regular)
-	s.queue(v777.ClientboundPlayMerchantOffers, w)
+	s.queue(v778.ClientboundPlayMerchantOffers, w)
 }
 
 // MerchantSelect handles the player picking a trade (select_trade): the

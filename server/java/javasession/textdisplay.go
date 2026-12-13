@@ -7,7 +7,7 @@ import (
 
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 )
 
@@ -64,7 +64,7 @@ func (s *Session) viewTextDisplay(e world.Entity, id int32, full bool) {
 	w.VarInt(dataTypeComponent)
 	c.Write(w)
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
 
 // textDisplayBase is the shift of a text display with no lines, in thousandths of a block: see

@@ -1,7 +1,7 @@
 package javasession
 
 import (
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/go-gl/mathgl/mgl64"
 )
@@ -29,5 +29,5 @@ func (s *Session) ViewBorder(b world.Border, _ mgl64.Vec3) {
 	w.VarInt(javaBorderTeleportBoundary)
 	w.VarInt(int32(b.WarningDistance))
 	w.VarInt(int32(b.WarningTime.Seconds()))
-	s.queue(v777.ClientboundPlayInitializeBorder, w)
+	s.queue(v778.ClientboundPlayInitializeBorder, w)
 }

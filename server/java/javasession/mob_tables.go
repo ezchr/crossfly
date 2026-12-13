@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 )
 
 // Bedrock variant numbers to Java names, for the variants Java keeps in registries (the entity data
@@ -91,7 +91,7 @@ func registryEntry(registry, entry string) int32 {
 	if entry == "" {
 		return -1
 	}
-	return v777.RegistryID(registry, "minecraft:"+entry)
+	return v778.RegistryID(registry, "minecraft:"+entry)
 }
 
 // paintingVariantName is the minecraft:painting_variant entry of a Bedrock painting motive: the

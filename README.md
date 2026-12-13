@@ -9,8 +9,8 @@ light: one small binary, low memory, starts in seconds.
 
 ## Versions
 
-- Java Edition 26.3 and 26.2
-- Bedrock Edition 1.26.60
+- Java Edition 26.4, 26.3 and 26.2
+- Bedrock Edition 1.26.70
 
 Put [Velocity](https://papermc.io/software/velocity) with [ViaVersion](https://viaversion.com) in front of
 Crossfly and Java players on many more versions can join too.

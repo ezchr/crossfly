@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/df-mc/dragonfly/server/block/cube"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/go-gl/mathgl/mgl64"
 )
 
@@ -34,7 +34,7 @@ func TestMoveTicks(t *testing.T) {
 func TestPlayerMovesEveryTickSpanOneTick(t *testing.T) {
 	s := mobTestSession()
 	if !s.ver.Native() {
-		t.Skip("the test session is not 26.3")
+		t.Skip("the test session is not 26.4")
 	}
 	now := time.Unix(100, 0)
 	old := moveClock
@@ -49,11 +49,11 @@ func TestPlayerMovesEveryTickSpanOneTick(t *testing.T) {
 		t.Helper()
 		pos = pos.Add(mgl64.Vec3{0.25, 0, 0})
 		s.syncEntitySteps(id, pos, cube.Rotation{}, 0, true, -2)
-		p := findPacket(s.take(), v777.ClientboundPlayMoveEntityPos)
-		if p == nil || len(p) < 3 || p[1] != 1|1<<1 {
+		p := findPacket(s.take(), v778.ClientboundPlayMoveEntityPos)
+		if p == nil || len(p) < 4 || p[1] != 1|1<<1 || p[2] != 0 {
 			t.Fatalf("not a stepped move: % x", p)
 		}
-		return p[2]
+		return p[3] // after 26.4's startImmediately flag
 	}
 	if n := step(); n != 2 {
 		t.Fatalf("first move spans %d ticks, want 2", n)

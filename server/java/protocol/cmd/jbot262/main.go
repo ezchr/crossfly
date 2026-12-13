@@ -117,7 +117,7 @@ func run(addr, name string, stay time.Duration, attack, still bool) error {
 			// Answer the server pack offer (a Paper server waits for it): declined.
 			w.Reset()
 			w.B = append(w.B, body[:16]...) // the pack uuid
-			w.VarInt(1)                    // DECLINED
+			w.VarInt(1)                     // DECLINED
 			c.Send(v777.ServerboundConfigurationResourcePack, w.B)
 		case v777.ClientboundConfigurationKeepAlive:
 			c.Send(v777.ServerboundConfigurationKeepAlive, body)

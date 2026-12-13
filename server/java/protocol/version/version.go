@@ -1,5 +1,5 @@
-// Package version lets a server written against the newest protocol (v777, Java 26.3) talk to
-// clients of older versions. The server keeps using v777 ids everywhere; a Version turns them into
+// Package version lets a server written against the newest protocol (v778, Java 26.4) talk to
+// clients of older versions. The server keeps using v778 ids everywhere; a Version turns them into
 // the client's ids where they are written (packet ids, block states, registry entries) and turns the
 // client's packet ids back. Ids an old client doesn't have map to -1: such packets or entries are
 // not sent. Packets whose layout changed between versions are written by the caller per version
@@ -9,6 +9,7 @@ package version
 import (
 	v776 "github.com/df-mc/dragonfly/server/java/protocol/v776"
 	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 )
 
 // Packet is a packet id and body.
@@ -19,7 +20,7 @@ type Packet struct {
 
 // Version is a protocol version clients may join with.
 type Version struct {
-	// Protocol is the protocol number (777 for 26.3).
+	// Protocol is the protocol number (778 for 26.4).
 	Protocol int32
 	// Name is the game version, as in the vanilla core pack ("26.3").
 	Name string
@@ -40,8 +41,27 @@ type Version struct {
 
 // Newest is the protocol the server is written against.
 var Newest = &Version{
-	Protocol: 777, Name: "26.3", BlockStates: 35723, Biomes: len(v777.Registries["minecraft:worldgen/biome"]),
+	Protocol: 778, Name: "26.4", BlockStates: 37840, Biomes: len(v778.Registries["minecraft:worldgen/biome"]),
 	native:         true,
+	registries:     v778.Registries,
+	builtinIDs:     v778.Builtin,
+	fullRegistries: v778.FullRegistryData,
+	configuration: func() []Packet {
+		var out []Packet
+		for _, p := range v778.VanillaConfiguration() {
+			out = append(out, Packet{p.ID, p.Body})
+		}
+		return out
+	},
+}
+
+// V777 is Java 26.3.
+var V777 = &Version{
+	Protocol: 777, Name: "26.3", BlockStates: 35723, Biomes: len(v777.Registries["minecraft:worldgen/biome"]),
+	cbConfig: v777.ClientboundConfiguration(), cbPlay: v777.ClientboundPlay(),
+	sbConfig: v777.ServerboundConfiguration(), sbPlay: v777.ServerboundPlay(),
+	blocks: v777.BlockStates(), builtin: v777.BuiltinRemap(),
+	synced:         syncedRemap(v778.Registries, v777.Registries),
 	registries:     v777.Registries,
 	builtinIDs:     v777.Builtin,
 	fullRegistries: v777.FullRegistryData,
@@ -60,7 +80,7 @@ var V776 = &Version{
 	cbConfig: v776.ClientboundConfiguration(), cbPlay: v776.ClientboundPlay(),
 	sbConfig: v776.ServerboundConfiguration(), sbPlay: v776.ServerboundPlay(),
 	blocks: v776.BlockStates(), builtin: v776.BuiltinRemap(),
-	synced:         syncedRemap(v777.Registries, v776.Registries),
+	synced:         syncedRemap(v778.Registries, v776.Registries),
 	registries:     v776.Registries,
 	builtinIDs:     v776.Builtin,
 	fullRegistries: v776.FullRegistryData,
@@ -74,7 +94,7 @@ var V776 = &Version{
 }
 
 // All is every supported version, newest first.
-var All = []*Version{Newest, V776}
+var All = []*Version{Newest, V777, V776}
 
 // ByProtocol returns the version with this protocol number, or nil.
 func ByProtocol(p int32) *Version {
@@ -89,7 +109,7 @@ func ByProtocol(p int32) *Version {
 // Native reports whether v is the protocol the server is written against (nothing to remap).
 func (v *Version) Native() bool { return v.native }
 
-// Configuration is the vanilla configuration packets for this version (see v777.VanillaConfiguration),
+// Configuration is the vanilla configuration packets for this version (see v778.VanillaConfiguration),
 // with this version's ids.
 func (v *Version) Configuration() []Packet { return v.configuration() }
 

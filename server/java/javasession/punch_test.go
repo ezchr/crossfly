@@ -9,7 +9,7 @@ import (
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/java/protocol/v776"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/player"
@@ -95,21 +95,21 @@ func useItemBody() *wire.Writer {
 // the punch-air event, heard and seen as a hit. Only a punch on its own is one.
 func TestJavaRightClickPunchIsNoHit(t *testing.T) {
 	s, n := punchSession(t, version.Newest)
-	feed(t, s, v777.ServerboundPlayPunch, nil)
+	feed(t, s, v778.ServerboundPlayPunch, nil)
 	if n.Load() != 1 {
 		t.Fatalf("a swing at the air: %d punch-air events, want 1", n.Load())
 	}
-	feed(t, s, v777.ServerboundPlayClientTickEnd, nil)
+	feed(t, s, v778.ServerboundPlayClientTickEnd, nil)
 
 	for name, body := range map[string]func() *wire.Writer{"use_item_on": useItemOnBody, "use_item": useItemBody} {
 		n.Store(0)
-		id := v777.ServerboundPlayUseItemOn
+		id := v778.ServerboundPlayUseItemOn
 		if name == "use_item" {
-			id = v777.ServerboundPlayUseItem
+			id = v778.ServerboundPlayUseItem
 		}
 		feed(t, s, id, body())
-		feed(t, s, v777.ServerboundPlayPunch, nil)
-		feed(t, s, v777.ServerboundPlayClientTickEnd, nil)
+		feed(t, s, v778.ServerboundPlayPunch, nil)
+		feed(t, s, v778.ServerboundPlayClientTickEnd, nil)
 		if n.Load() != 0 {
 			t.Errorf("%s then punch: %d punch-air events, want 0", name, n.Load())
 		}
@@ -121,15 +121,15 @@ func TestJavaRightClickPunchIsNoHit(t *testing.T) {
 	i.LpVec3(0, 0, 0)
 	i.Bool(false)
 	n.Store(0)
-	feed(t, s, v777.ServerboundPlayInteract, i)
-	feed(t, s, v777.ServerboundPlayPunch, nil)
+	feed(t, s, v778.ServerboundPlayInteract, i)
+	feed(t, s, v778.ServerboundPlayPunch, nil)
 	if n.Load() != 0 {
 		t.Errorf("interact then punch: %d punch-air events, want 0", n.Load())
 	}
 
 	// The next client tick, a left click in the air is one again.
-	feed(t, s, v777.ServerboundPlayClientTickEnd, nil)
-	feed(t, s, v777.ServerboundPlayPunch, nil)
+	feed(t, s, v778.ServerboundPlayClientTickEnd, nil)
+	feed(t, s, v778.ServerboundPlayPunch, nil)
 	if n.Load() != 1 {
 		t.Fatalf("a swing at the air after a right click: %d punch-air events, want 1", n.Load())
 	}

@@ -3,7 +3,7 @@ package javasession
 import (
 	"testing"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 )
 
 // TestDanceSoundNames: every parrot imitation server/mob/goal/misc/social plays (its imitateList,
@@ -30,11 +30,11 @@ func TestDanceSoundNames(t *testing.T) {
 			}
 			continue
 		}
-		if v777.BuiltinID("minecraft:sound_event", name) < 0 {
+		if v778.BuiltinID("minecraft:sound_event", name) < 0 {
 			t.Errorf("imitate.%v -> %q, not a Java sound", m, name)
 		}
 	}
-	if name, ok := javaDanceSoundName("chime.amethyst_block", "minecraft:allay"); !ok || v777.BuiltinID("minecraft:sound_event", name) < 0 {
+	if name, ok := javaDanceSoundName("chime.amethyst_block", "minecraft:allay"); !ok || v778.BuiltinID("minecraft:sound_event", name) < 0 {
 		t.Errorf("chime.amethyst_block -> %q (%v), want a Java sound", name, ok)
 	}
 	if _, ok := javaDanceSoundName("ambient", "minecraft:parrot"); ok {

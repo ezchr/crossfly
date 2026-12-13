@@ -6,7 +6,7 @@ import (
 
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/entity"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/google/uuid"
 )
@@ -54,8 +54,8 @@ func javaVersionBefore(v string, major, minor int) bool {
 // viewCushionStandIn spawns the stand-in of a cushion: an interaction entity of its size with the cushion's id,
 // and a carpet of its colour as a block display.
 func (s *Session) viewCushionStandIn(c *entity.Cushion) {
-	interaction := s.ver.Builtin("minecraft:entity_type", v777.BuiltinID("minecraft:entity_type", "minecraft:interaction"))
-	display := s.ver.Builtin("minecraft:entity_type", v777.BuiltinID("minecraft:entity_type", "minecraft:block_display"))
+	interaction := s.ver.Builtin("minecraft:entity_type", v778.BuiltinID("minecraft:entity_type", "minecraft:interaction"))
+	display := s.ver.Builtin("minecraft:entity_type", v778.BuiltinID("minecraft:entity_type", "minecraft:block_display"))
 	if interaction < 0 || display < 0 {
 		return
 	}
@@ -73,7 +73,7 @@ func (s *Session) viewCushionStandIn(c *entity.Cushion) {
 	w.Angle(float32(yaw))
 	w.Angle(float32(yaw))
 	w.VarInt(0)
-	s.queue(v777.ClientboundPlayAddEntity, w)
+	s.queue(v778.ClientboundPlayAddEntity, w)
 	w = s.packet()
 	w.VarInt(id)
 	w.Byte(dataInteractionWidth)
@@ -86,7 +86,7 @@ func (s *Session) viewCushionStandIn(c *entity.Cushion) {
 	w.VarInt(dataTypeBoolean)
 	w.Bool(true)
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 
 	did := s.clientEntityID()
 	w = s.packet()
@@ -101,7 +101,7 @@ func (s *Session) viewCushionStandIn(c *entity.Cushion) {
 	w.Angle(0)
 	w.Angle(0)
 	w.VarInt(0)
-	s.queue(v777.ClientboundPlayAddEntity, w)
+	s.queue(v778.ClientboundPlayAddEntity, w)
 	state := int32(0)
 	if rid := world.BlockRuntimeID(block.Carpet{Colour: c.Colour()}); int(rid) < len(blocks().java) {
 		state = s.ver.BlockState(int32(blocks().java[rid]))
@@ -117,7 +117,7 @@ func (s *Session) viewCushionStandIn(c *entity.Cushion) {
 	w.VarInt(dataTypeBlockState)
 	w.VarInt(state)
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 	s.entMu.Lock()
 	s.modelParts[id] = []int32{did} // removed with the cushion (hideModel)
 	s.entMu.Unlock()

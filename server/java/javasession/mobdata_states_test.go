@@ -4,7 +4,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
@@ -27,9 +27,9 @@ func viewData(t *testing.T, s *Session, e world.Entity) (string, []string) {
 	var events []string
 	for _, p := range s.take() {
 		switch p.id {
-		case v777.ClientboundPlaySetEntityData:
+		case v778.ClientboundPlaySetEntityData:
 			data = hex.EncodeToString(p.w.B)
-		case v777.ClientboundPlayEntityEvent:
+		case v778.ClientboundPlayEntityEvent:
 			events = append(events, hex.EncodeToString(p.w.B))
 		default:
 			t.Errorf("unexpected packet %v", p.id)

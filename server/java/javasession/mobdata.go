@@ -7,7 +7,7 @@ import (
 
 	"github.com/df-mc/dragonfly/server/item"
 	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
@@ -106,7 +106,7 @@ func init() {
 	for _, n := range ageable {
 		mobKinds["minecraft:"+n] = &mobKind{ageable: true}
 	}
-	for _, n := range []string{"zombie", "husk", "drowned", "zombified_piglin"} {
+	for _, n := range []string{"zombie", "husk", "drowned", "zombified_piglin", "frostbite"} {
 		mobKinds["minecraft:"+n] = &mobKind{zombie: true}
 	}
 	for _, n := range []string{"camel", "camel_husk", "horse", "skeleton_horse", "zombie_horse"} {
@@ -227,9 +227,14 @@ func init() {
 		}
 	}})
 	set("zombie_villager", mobKind{zombie: true, extra: func(s *Session, d *mobData, e world.Entity, bedrock string) {
-		d.boolean(19, mobBool(e, mobConverting.Converting))
+		// 26.4 added the zombie's frostbite conversion flag at 19, after the drowned one.
+		i := byte(19)
+		if s.ver.Protocol >= 778 {
+			i = 20
+		}
+		d.boolean(i, mobBool(e, mobConverting.Converting))
 		if bedrock == "minecraft:zombie_villager_v2" {
-			villagerData(d, e, 20)
+			villagerData(d, e, i+1)
 		}
 	}})
 	set("tropical_fish", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
@@ -473,7 +478,7 @@ func (s *Session) viewMobData(e world.Entity, id int32) {
 	s.mobData[id] = bytes.Clone(body)
 	s.entMu.Unlock()
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
 
 // saddleItem is the Java id of minecraft:saddle.
@@ -519,7 +524,7 @@ func (s *Session) viewMobEquipment(e world.Entity, id int32) {
 	} else {
 		jitem.WriteEmpty(w)
 	}
-	s.queue(v777.ClientboundPlaySetEquipment, w)
+	s.queue(v778.ClientboundPlaySetEquipment, w)
 }
 
 // javaEntityEvents maps Bedrock actor events (packet.ActorEvent*) to Java entity events
@@ -555,5 +560,5 @@ func (s *Session) viewActorEvent(e world.Entity, id int32, ev uint8) {
 	w := s.packet()
 	w.Int32(id)
 	w.Byte(j)
-	s.queue(v777.ClientboundPlayEntityEvent, w)
+	s.queue(v778.ClientboundPlayEntityEvent, w)
 }

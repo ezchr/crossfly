@@ -6,7 +6,7 @@ import (
 
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 )
 
@@ -47,11 +47,11 @@ func bedrockOnlyUse(b world.Block, held item.Stack) bool {
 
 // swingSelf swings the player's own arm on their screen.
 func (s *Session) swingSelf() {
-	if !s.ver.Native() {
+	if s.is262() {
 		w := s.packet()
 		w.VarInt(selfEntityID)
 		w.Byte(animate262SwingMainHand)
-		s.queue(v777.ClientboundPlayAnimate, w)
+		s.queue(v778.ClientboundPlayAnimate, w)
 		return
 	}
 	w := s.packet()
@@ -59,5 +59,5 @@ func (s *Session) swingSelf() {
 	w.VarInt(0) // main hand
 	w.VarInt(1) // SwingAnimationType.WHACK
 	w.VarInt(6) // duration in ticks (SwingAnimation.DEFAULT)
-	s.queue(v777.ClientboundPlaySwingAnimation, w)
+	s.queue(v778.ClientboundPlaySwingAnimation, w)
 }

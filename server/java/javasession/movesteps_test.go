@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/go-gl/mathgl/mgl64"
 )
 
@@ -14,7 +14,7 @@ import (
 func TestMoveOverTicks(t *testing.T) {
 	s := mobTestSession()
 	if !s.ver.Native() {
-		t.Skip("the test session is not 26.3")
+		t.Skip("the test session is not 26.4")
 	}
 	m := newFakeMob("minecraft:cow")
 	s.viewOtherEntity(m)
@@ -22,13 +22,13 @@ func TestMoveOverTicks(t *testing.T) {
 	id, _ := s.entityID(m)
 
 	s.ViewEntityMovementOver(m, m.pos.Add(mgl64.Vec3{0.5, 0, 0}), m.rot, true, 2)
-	want := []byte{byte(id), 1 | 1<<1, 2, 0x08, 0x00, 0, 0, 0, 0}
-	if p := findPacket(s.take(), v777.ClientboundPlayMoveEntityPos); p == nil || !bytes.Equal(p, want) {
+	want := []byte{byte(id), 1 | 1<<1, 0, 2, 0x08, 0x00, 0, 0, 0, 0}
+	if p := findPacket(s.take(), v778.ClientboundPlayMoveEntityPos); p == nil || !bytes.Equal(p, want) {
 		t.Fatalf("stepped move: % x, want % x", p, want)
 	}
 	s.ViewEntityMovement(m, m.pos.Add(mgl64.Vec3{1, 0, 0}), m.rot, true)
 	want = []byte{byte(id), 1, 0x08, 0x00, 0, 0, 0, 0}
-	if p := findPacket(s.take(), v777.ClientboundPlayMoveEntityPos); p == nil || !bytes.Equal(p, want) {
+	if p := findPacket(s.take(), v778.ClientboundPlayMoveEntityPos); p == nil || !bytes.Equal(p, want) {
 		t.Fatalf("linear move: % x, want % x", p, want)
 	}
 }

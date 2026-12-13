@@ -1,7 +1,8 @@
 package javasession
 
 import (
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	"github.com/df-mc/dragonfly/server/java/protocol/play"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/google/uuid"
 )
 
@@ -21,7 +22,7 @@ func StoreCookie(id uuid.UUID, key string, value []byte) bool {
 	w.String(key)
 	w.VarInt(int32(len(value)))
 	w.Raw(value)
-	s.queue(v777.ClientboundPlayStoreCookie, w)
+	s.queue(v778.ClientboundPlayStoreCookie, w)
 	return true
 }
 
@@ -35,9 +36,8 @@ func Transfer(id uuid.UUID, host string, port int) bool {
 	}
 	s := v.(*Session)
 	w := s.packet()
-	w.String(host)
-	w.VarInt(int32(port))
-	s.queue(v777.ClientboundPlayTransfer, w)
+	play.Transfer(w, s.ver, host, int32(port), nil) // 26.4 adds a property map
+	s.queue(v778.ClientboundPlayTransfer, w)
 	return true
 }
 
@@ -54,7 +54,7 @@ func ProxyConnect(id uuid.UUID, server string) bool {
 	w.String("bungeecord:main")
 	w.Raw(javaUTF("Connect"))
 	w.Raw(javaUTF(server))
-	s.queue(v777.ClientboundPlayCustomPayload, w)
+	s.queue(v778.ClientboundPlayCustomPayload, w)
 	return true
 }
 

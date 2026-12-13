@@ -55,6 +55,41 @@ func load(dir, file string, v any) {
 
 var colour = regexp.MustCompile(`^minecraft:(white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)_`)
 
+// fallback264 holds stand-ins for 26.4 content, by look and shape: calcite as diorite and quartz,
+// packed ice bricks as packed ice and prismarine bricks, snow bricks as snow and smooth quartz.
+var fallback264 = map[string][]string{
+	"minecraft:calcite_pillar":                {"minecraft:quartz_pillar"},
+	"minecraft:calcite_slab":                  {"minecraft:diorite_slab"},
+	"minecraft:calcite_stairs":                {"minecraft:diorite_stairs"},
+	"minecraft:calcite_wall":                  {"minecraft:diorite_wall"},
+	"minecraft:polished_calcite":              {"minecraft:polished_diorite"},
+	"minecraft:polished_calcite_slab":         {"minecraft:polished_diorite_slab"},
+	"minecraft:polished_calcite_stairs":       {"minecraft:polished_diorite_stairs"},
+	"minecraft:polished_calcite_wall":         {"minecraft:diorite_wall"},
+	"minecraft:polished_calcite_bricks":       {"minecraft:quartz_bricks"},
+	"minecraft:polished_calcite_brick_slab":   {"minecraft:quartz_slab"},
+	"minecraft:polished_calcite_brick_stairs": {"minecraft:quartz_stairs"},
+	"minecraft:polished_calcite_brick_wall":   {"minecraft:diorite_wall"},
+	"minecraft:packed_ice_bricks":             {"minecraft:packed_ice"},
+	"minecraft:chiseled_packed_ice":           {"minecraft:packed_ice"},
+	"minecraft:packed_ice_brick_slab":         {"minecraft:prismarine_brick_slab"},
+	"minecraft:packed_ice_brick_stairs":       {"minecraft:prismarine_brick_stairs"},
+	"minecraft:packed_ice_brick_wall":         {"minecraft:prismarine_wall"},
+	"minecraft:snow_bricks":                   {"minecraft:snow_block"},
+	"minecraft:snow_brick_slab":               {"minecraft:smooth_quartz_slab"},
+	"minecraft:snow_brick_stairs":             {"minecraft:smooth_quartz_stairs"},
+	"minecraft:snow_brick_wall":               {"minecraft:diorite_wall"},
+	"minecraft:brittle_ice":                   {"minecraft:frosted_ice", "minecraft:ice"},
+	"minecraft:icicle":                        {"minecraft:pointed_dripstone"},
+	"minecraft:ice_crystal":                   {"minecraft:amethyst_cluster"},
+	"minecraft:chiseled_soulshale":            {"minecraft:soul_soil"},
+	"minecraft:frostbite":                     {"minecraft:stray"},
+	"minecraft:frostbite_spawn_egg":           {"minecraft:stray_spawn_egg"},
+	"minecraft:ice_ball":                      {"minecraft:snowball"},
+	"minecraft:music_disc_flurry":             {"minecraft:music_disc_cat"},
+	"minecraft:freezing":                      {"minecraft:snowflake"},
+}
+
 // fallback lists stand-ins for an entry the old version lacks, best first. Blocks keep their shape
 // (a client predicts collisions from the block it was sent); items keep their colour.
 func fallback(registry, name string) []string {
@@ -88,6 +123,10 @@ func fallback(registry, name string) []string {
 		if registry == "minecraft:item" {
 			add("minecraft:" + col + "_carpet")
 		}
+	}
+	// 26.4: calcite, packed ice and snow brick sets, icicles, ice crystals, the frostbite.
+	if alt, ok := fallback264[name]; ok {
+		add(alt...)
 	}
 	switch {
 	case name == "minecraft:shelf_mushroom":
@@ -125,7 +164,9 @@ func main() {
 		fmt.Fprintf(&b, "// clientbound%s maps a newest-version clientbound %s packet id to this version's (-1: none).\nvar clientbound%s = %s\n\n", name, ph, name, ints(cb))
 		fmt.Fprintf(&b, "// serverbound%s maps this version's serverbound %s packet id to the newest version's (-1: none).\nvar serverbound%s = %s\n\n", name, ph, name, ints(sb))
 	}
-	for _, ph := range []string{"handshake", "status", "login"} {
+	// login is not remapped: it differs between versions (26.4 changed its packets and their
+	// order), so the server writes it per version.
+	for _, ph := range []string{"handshake", "status"} {
 		for _, dir := range []string{"clientbound", "serverbound"} {
 			for k, v := range pn[ph][dir] {
 				if o, ok := po[ph][dir][k]; !ok || o.ID != v.ID {

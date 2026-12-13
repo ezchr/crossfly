@@ -7,7 +7,7 @@ import (
 
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
@@ -20,7 +20,7 @@ func attrBody(attr string, v float64) []byte {
 	w := &wire.Writer{}
 	w.VarInt(selfEntityID)
 	w.VarInt(1)
-	w.VarInt(v777.BuiltinID("minecraft:attribute", "minecraft:"+attr))
+	w.VarInt(v778.BuiltinID("minecraft:attribute", "minecraft:"+attr))
 	w.Float64(v)
 	w.VarInt(0)
 	return w.B
@@ -44,7 +44,7 @@ func TestArmourAttributes(t *testing.T) {
 		t.Fatalf("no armour: %v", v)
 	}
 	for _, n := range []string{"armor", "armor_toughness"} {
-		if v777.BuiltinID("minecraft:attribute", "minecraft:"+n) < 0 {
+		if v778.BuiltinID("minecraft:attribute", "minecraft:"+n) < 0 {
 			t.Fatalf("%s not in the attribute registry", n)
 		}
 	}
@@ -55,7 +55,7 @@ func TestMaxHealthAttribute(t *testing.T) {
 	ids := func() (ids []int32, attrs [][]byte) {
 		for _, o := range s.take() {
 			ids = append(ids, o.id)
-			if o.id == v777.ClientboundPlayUpdateAttributes {
+			if o.id == v778.ClientboundPlayUpdateAttributes {
 				attrs = append(attrs, o.w.B)
 			}
 		}
@@ -64,7 +64,7 @@ func TestMaxHealthAttribute(t *testing.T) {
 	// The first health carries the maximum, before the health (the client clamps to it).
 	s.SendHealth(32, 32, 0)
 	got, attrs := ids()
-	if len(got) < 2 || got[0] != v777.ClientboundPlayUpdateAttributes || got[1] != v777.ClientboundPlaySetHealth {
+	if len(got) < 2 || got[0] != v778.ClientboundPlayUpdateAttributes || got[1] != v778.ClientboundPlaySetHealth {
 		t.Fatalf("first health: packets %x, want update_attributes then set_health", got)
 	}
 	if !bytes.Equal(attrs[0], attrBody("max_health", 32)) {
@@ -87,7 +87,7 @@ func TestMaxHealthAttribute(t *testing.T) {
 	if len(attrs) != 1 || !bytes.Equal(attrs[0], attrBody("max_health", 40)) {
 		t.Fatalf("after a new player entity: %x", attrs)
 	}
-	if got[len(got)-1] != v777.ClientboundPlaySetEntityData {
+	if got[len(got)-1] != v778.ClientboundPlaySetEntityData {
 		t.Fatalf("after a new player entity: no absorption: %x", got)
 	}
 	if javaMaxHealth(5000) != 1024 || javaMaxHealth(0) != 1 {
@@ -119,7 +119,7 @@ func TestArrowHitPlayerDing(t *testing.T) {
 		for i := int64(0); i < 10; i++ {
 			arrow.Tick(tx, i+1)
 			for _, o := range s.take() {
-				if o.id == v777.ClientboundPlayGameEvent && len(o.w.B) == 5 && o.w.B[0] == gameEventArrowHitPlayer {
+				if o.id == v778.ClientboundPlayGameEvent && len(o.w.B) == 5 && o.w.B[0] == gameEventArrowHitPlayer {
 					dings++
 				}
 			}

@@ -6,7 +6,7 @@ import (
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
 	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/world"
 )
@@ -45,7 +45,7 @@ func (s *Session) viewFirework(fb *entity.FireworkBehaviour, id int32) {
 		w.VarInt(attached + 1)
 	}
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
 
 // fireworkTarget is the client's id of the entity a rocket is attached to, if it is attached and
@@ -75,7 +75,7 @@ func (s *Session) viewFireworkExplosion(e world.Entity, id int32) {
 	w := s.packet()
 	w.Int32(id)
 	w.Byte(entityEventFireworksExplode)
-	s.queue(v777.ClientboundPlayEntityEvent, w)
+	s.queue(v778.ClientboundPlayEntityEvent, w)
 }
 
 // javaFireworkColours are the Java firework colours of the dye colours (DyeColor.fireworkColor), by

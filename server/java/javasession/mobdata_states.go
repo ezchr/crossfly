@@ -4,7 +4,7 @@ import (
 	"sync"
 	"weak"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
@@ -205,5 +205,5 @@ func (s *Session) armadilloPeek(e world.Entity, peeking bool) {
 	w := s.packet()
 	w.Int32(id)
 	w.Byte(armadilloPeekEvent)
-	s.queue(v777.ClientboundPlayEntityEvent, w)
+	s.queue(v778.ClientboundPlayEntityEvent, w)
 }

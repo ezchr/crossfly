@@ -4,7 +4,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
 )
@@ -109,7 +109,7 @@ func (s *Session) viewNameDisplay(p *player.Player) {
 		w := s.packet()
 		w.VarInt(id)
 		w.UUID(uuid.New())
-		w.VarInt(s.ver.Builtin("minecraft:entity_type", v777.BuiltinID("minecraft:entity_type", "minecraft:text_display")))
+		w.VarInt(s.ver.Builtin("minecraft:entity_type", v778.BuiltinID("minecraft:entity_type", "minecraft:text_display")))
 		w.Float64(pos[0])
 		w.Float64(pos[1] + 1.8)
 		w.Float64(pos[2])
@@ -118,7 +118,7 @@ func (s *Session) viewNameDisplay(p *player.Player) {
 		w.Angle(0)
 		w.Angle(0)
 		w.VarInt(0)
-		s.queue(v777.ClientboundPlayAddEntity, w)
+		s.queue(v778.ClientboundPlayAddEntity, w)
 	}
 	w := s.packet()
 	w.VarInt(id)
@@ -155,7 +155,7 @@ func (s *Session) viewNameDisplay(p *player.Player) {
 	w.VarInt(dataTypeComponent)
 	c.Write(w)
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 	if created {
 		s.sendPassengers(p.H())
 	}
@@ -189,7 +189,7 @@ func (s *Session) removeIDs(ids ...int32) {
 	for _, id := range ids {
 		w.VarInt(id)
 	}
-	s.queue(v777.ClientboundPlayRemoveEntities, w)
+	s.queue(v778.ClientboundPlayRemoveEntities, w)
 }
 
 // viewNameDisplayOf updates the name display of e, if e is a player.

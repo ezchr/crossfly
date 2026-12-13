@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 )
 
@@ -74,7 +74,7 @@ func (s *Session) viewTextModel(e world.Entity, id int32, m *TextModel) {
 	if m.Back == nil || m.Billboard != 0 {
 		return
 	}
-	typ := s.ver.Builtin("minecraft:entity_type", v777.BuiltinID("minecraft:entity_type", "minecraft:text_display"))
+	typ := s.ver.Builtin("minecraft:entity_type", v778.BuiltinID("minecraft:entity_type", "minecraft:text_display"))
 	if typ < 0 {
 		return
 	}
@@ -92,7 +92,7 @@ func (s *Session) viewTextModel(e world.Entity, id int32, m *TextModel) {
 	w.Angle(float32(yaw))
 	w.Angle(float32(yaw))
 	w.VarInt(0)
-	s.queue(v777.ClientboundPlayAddEntity, w)
+	s.queue(v778.ClientboundPlayAddEntity, w)
 	bm := *m
 	bm.Text, bm.Back = *m.Back, nil
 	s.writeTextModel(e, back, &bm)
@@ -139,7 +139,7 @@ func (s *Session) writeTextModel(e world.Entity, id int32, m *TextModel) {
 	w.VarInt(dataTypeComponent)
 	m.Text.Write(w)
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 
 	s.entMu.Lock()
 	if s.textModelIDs == nil {
@@ -173,6 +173,6 @@ func (s *Session) remeasureTextModels() {
 		w.VarInt(dataTypeInt)
 		w.VarInt(width)
 		w.Byte(0xff)
-		s.queue(v777.ClientboundPlaySetEntityData, w)
+		s.queue(v778.ClientboundPlaySetEntityData, w)
 	}
 }

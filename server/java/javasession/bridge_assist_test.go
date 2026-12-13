@@ -9,7 +9,7 @@ import (
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/go-gl/mathgl/mgl64"
@@ -195,7 +195,7 @@ func TestBridgeAssistPlaces(t *testing.T) {
 		}
 		swung := false
 		for _, o := range s.take() {
-			if o.id == v777.ClientboundPlaySwingAnimation {
+			if o.id == v778.ClientboundPlaySwingAnimation {
 				swung = true
 			}
 		}

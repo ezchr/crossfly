@@ -2,13 +2,19 @@
 // type: a count, an item id and a data component patch (components added to or removed from the
 // item's defaults).
 //
-// Stack models the components servers commonly set (names, lore, enchantments, damage, potions, dyes,
-// custom model data, ...) as typed fields; others are kept as raw bytes when their length can be told
-// (see RawComponent). Encoding appends to a wire.Writer and does not allocate. Decoding reuses the
-// Stack's slices, so a Stack decoded into again and again allocates only for strings.
+// Stack models the components servers set most (names, lore, enchantments, damage, potions, dyes,
+// custom model data, ...) as typed fields. Every other component is kept as its encoded value (see
+// RawComponent): the package knows the wire form of all of them (schema.go), so any stack is read
+// and written again byte for byte. The values of the raw components servers set or read have types
+// of their own with a setter and a getter on Stack (typed.go: Profile, BannerPatterns, Trim,
+// Fireworks, WrittenBook, Container, AttributeModifiers, Food, Consumable, Tool...).
+//
+// Encoding appends to a wire.Writer and does not allocate (for an older version it does when the
+// stack has raw components). Decoding reuses the Stack's slices, so a Stack decoded into again and
+// again allocates only for strings and raw components.
 //
 // Stacks always hold 26.3 ids. The *For methods write and read them for an older protocol (Java 26.2,
-// protocol 776) with that version's ids; see Proto.
+// protocol 776) with that version's ids and wire forms; see Proto.
 package item
 
 import (
@@ -22,7 +28,8 @@ import (
 
 var (
 	// ErrUnknownComponent is returned when decoding a (non length-prefixed) component whose wire form
-	// this package does not know, so the rest of the packet can't be read.
+	// this package does not know, so the rest of the packet can't be read. Every component of the
+	// newest version has one; it is left for a component only an older version has.
 	ErrUnknownComponent = errors.New("item: component with unknown wire form")
 	// ErrInvalid is returned for out-of-range ids, counts and lengths.
 	ErrInvalid = errors.New("item: invalid value")
@@ -110,11 +117,13 @@ type CustomModelData struct {
 
 // TooltipDisplay is the tooltip_display component.
 type TooltipDisplay struct {
-	HideTooltip bool
-	Hidden      []int32 // component types whose tooltip lines are hidden
+	NoSplitLines bool // 26.4: the tooltip's long lines are not wrapped (split_lines false)
+	HideTooltip  bool
+	Hidden       []int32 // component types whose tooltip lines are hidden
 }
 
-// RawComponent is an added component Stack has no field for, as its encoded value.
+// RawComponent is an added component Stack has no field for, as its encoded value in the newest
+// wire form (ValidComponent tells whether Data is one).
 type RawComponent struct {
 	Type int32
 	Data []byte
@@ -213,6 +222,11 @@ func (s *Stack) encode(w *wire.Writer, delimited bool, p *Proto) {
 	}
 	w.VarInt(s.Count)
 	w.VarInt(s.ID)
+	s.encodePatch(w, delimited)
+}
+
+// encodePatch writes the component patch in the newest form.
+func (s *Stack) encodePatch(w *wire.Writer, delimited bool) {
 	added := s.Added.and(Modeled)
 	if len(s.Order) == 0 {
 		w.VarInt(int32(added.Len() + len(s.Raw)))
@@ -347,6 +361,7 @@ func (s *Stack) value(w *wire.Writer, t int32) {
 			w.Int32(c)
 		}
 	case CompTooltipDisplay:
+		w.Bool(!s.TooltipDisplay.NoSplitLines)
 		w.Bool(s.TooltipDisplay.HideTooltip)
 		w.VarInt(int32(len(s.TooltipDisplay.Hidden)))
 		for _, h := range s.TooltipDisplay.Hidden {
@@ -441,6 +456,11 @@ func (s *Stack) decode(r *wire.Reader, delimited bool, p *Proto) {
 		fail(r, fmt.Errorf("%w: item id %d", ErrInvalid, s.ID))
 		return
 	}
+	s.decodePatch(r, delimited, p)
+}
+
+// decodePatch reads the component patch.
+func (s *Stack) decodePatch(r *wire.Reader, delimited bool, p *Proto) {
 	// A patch holds each component type at most once (vanilla keeps it in a map), so it never has
 	// more components than the version has types.
 	types := int32(ComponentTypes)
@@ -493,7 +513,7 @@ func (s *Stack) decode(r *wire.Reader, delimited bool, p *Proto) {
 			}
 			if Modeled.Has(t) {
 				sub := wire.Reader{B: b}
-				s.readValue(&sub, t)
+				s.readValue(&sub, t, p)
 				if sub.Err != nil {
 					fail(r, sub.Err)
 					return
@@ -502,8 +522,17 @@ func (s *Stack) decode(r *wire.Reader, delimited bool, p *Proto) {
 					s.fromOld(t, p)
 				}
 				s.Added.Add(t)
-			} else if p != nil && rawKind(t) == kindNone {
-				continue // its wire form may differ in the newest version
+			} else if p != nil {
+				// The version's form and ids: turned into the newest, left out without one.
+				data, ok := p.rawFromOld(t, b)
+				if !ok {
+					continue
+				}
+				s.Raw = append(s.Raw, RawComponent{t, data})
+			} else if !ValidComponent(t, b) {
+				// Not a value of this component: kept, it would be written to other clients
+				// without its length and break the packet it is in.
+				continue
 			} else {
 				s.Raw = append(s.Raw, RawComponent{t, append([]byte(nil), b...)})
 			}
@@ -511,7 +540,7 @@ func (s *Stack) decode(r *wire.Reader, delimited bool, p *Proto) {
 			continue
 		}
 		if Modeled.Has(t) {
-			s.readValue(r, t)
+			s.readValue(r, t, p)
 			if p != nil {
 				s.fromOld(t, p)
 			}
@@ -520,12 +549,19 @@ func (s *Stack) decode(r *wire.Reader, delimited bool, p *Proto) {
 			continue
 		}
 		start := r.Off
-		if !skipRaw(r, t) {
+		if !skipComponent(r, t, p) {
 			fail(r, fmt.Errorf("%w: %s", ErrUnknownComponent, componentNames[t]))
 			return
 		}
 		if r.Err != nil {
 			return
+		}
+		if p != nil {
+			if data, ok := p.rawFromOld(t, r.B[start:r.Off]); ok {
+				s.Raw = append(s.Raw, RawComponent{t, data})
+				s.Order = append(s.Order, t)
+			}
+			continue
 		}
 		s.Raw = append(s.Raw, RawComponent{t, append([]byte(nil), r.B[start:r.Off]...)})
 		s.Order = append(s.Order, t)
@@ -582,21 +618,10 @@ const (
 	kindUnit
 	kindNBT
 	kindInt32
-	kindProfile // minecraft:profile (ResolvableProfile), the same in 26.2 and 26.3
 )
 
-// rawKind is how the component t, which Stack does not model, is written (kindNone: not known).
-func rawKind(t int32) uint8 {
-	if t == CompProfile {
-		return kindProfile
-	}
-	return rawKinds[t]
-}
-
-// skipRaw skips the value of a component Stack does not model, if its wire form is known.
-func skipRaw(r *wire.Reader, t int32) bool { return skipKind(r, rawKind(t)) }
-
-// skipKind skips a value of wire form kind (false: kindNone, not known).
+// skipKind skips a value of wire form kind (false: kindNone, not known): the plain forms, for the
+// components only an older version has (Proto.skipOld). The newest version's are in schema.go.
 func skipKind(r *wire.Reader, kind uint8) bool {
 	switch kind {
 	case kindVarInt:
@@ -612,42 +637,10 @@ func skipKind(r *wire.Reader, kind uint8) bool {
 	case kindUnit:
 	case kindNBT:
 		skipNBT(r)
-	case kindProfile:
-		skipProfile(r)
 	default:
 		return false
 	}
 	return true
-}
-
-// skipProfile skips a ResolvableProfile: a full game profile or a partial one, then the skin patch.
-func skipProfile(r *wire.Reader) {
-	if r.Bool() {
-		r.UUID()
-		r.String(16)
-	} else {
-		if r.Bool() {
-			r.String(16)
-		}
-		if r.Bool() {
-			r.UUID()
-		}
-	}
-	for n := length(r, 16, 2); n > 0 && r.Err == nil; n-- {
-		r.String(64)
-		r.String(32767)
-		if r.Bool() {
-			r.String(1024)
-		}
-	}
-	for range 3 { // body, cape and elytra textures
-		if r.Bool() {
-			r.String(32767)
-		}
-	}
-	if r.Bool() { // the model
-		r.Bool()
-	}
 }
 
 const maxList = 1 << 16
@@ -665,7 +658,7 @@ func length(r *wire.Reader, max, minElem int) int {
 	return int(n)
 }
 
-func (s *Stack) readValue(r *wire.Reader, t int32) {
+func (s *Stack) readValue(r *wire.Reader, t int32, p *Proto) {
 	switch t {
 	case CompCustomData:
 		start := r.Off
@@ -719,6 +712,9 @@ func (s *Stack) readValue(r *wire.Reader, t int32) {
 			d.Colors = append(d.Colors, r.Int32())
 		}
 	case CompTooltipDisplay:
+		if p.protocol() >= 778 {
+			s.TooltipDisplay.NoSplitLines = !r.Bool()
+		}
 		s.TooltipDisplay.HideTooltip = r.Bool()
 		n := length(r, ComponentTypes, 1)
 		for range n {

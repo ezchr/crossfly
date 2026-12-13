@@ -5,7 +5,7 @@ import (
 	"github.com/df-mc/dragonfly/server/item/recipe"
 	"github.com/df-mc/dragonfly/server/java/javamap"
 	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/world"
 )
@@ -25,7 +25,7 @@ func (s *Session) sendRecipes() {
 	} else {
 		w.B = append(w.B, recipesPacket()...)
 	}
-	s.queue(v777.ClientboundPlayUpdateRecipes, w)
+	s.queue(v778.ClientboundPlayUpdateRecipes, w)
 }
 
 // propertySet is a recipe property set: the items a station slot accepts (newest Java ids).

@@ -13,7 +13,7 @@ import (
 	"github.com/df-mc/dragonfly/server/java/javamap"
 	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
 	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/df-mc/dragonfly/server/world/sound"
@@ -609,7 +609,7 @@ func beaconEffectData(t effect.LastingType, p *jitem.Proto) int32 {
 	}
 	for _, e := range beaconEffects {
 		if e.bedrock == id {
-			return p.Effect(v777.BuiltinID("minecraft:mob_effect", e.java)) + 1
+			return p.Effect(v778.BuiltinID("minecraft:mob_effect", e.java)) + 1
 		}
 	}
 	return 0
@@ -640,7 +640,7 @@ func (s *Session) setBeacon(tx *world.Tx, c session.Controllable, primary, secon
 			return nil, true
 		}
 		for _, e := range beaconEffects {
-			if v777.BuiltinID("minecraft:mob_effect", e.java) != java {
+			if v778.BuiltinID("minecraft:mob_effect", e.java) != java {
 				continue
 			}
 			level := e.level

@@ -6,9 +6,15 @@ import (
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/entity"
 	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/go-gl/mathgl/mgl64"
+)
+
+// Entity types the version stand-ins need (26.4 ids).
+var (
+	entityTypeFrostbite = v778.BuiltinID("minecraft:entity_type", "minecraft:frostbite")
+	entityTypeZombie    = v778.BuiltinID("minecraft:entity_type", "minecraft:zombie")
 )
 
 // javaEntityName maps Bedrock entity ids whose Java name differs. Ids not listed use the same name.
@@ -32,9 +38,7 @@ var javaEntityName = map[string]string{
 	"minecraft:npc":                    "",
 	"minecraft:agent":                  "",
 	"minecraft:test_moving_ent":        "",
-	"minecraft:cushion":                "minecraft:cushion",  // 26.3; older versions have none
-	"minecraft:frostbite":              "minecraft:zombie",   // Bedrock 1.26.70; Java 26.3 has no frostbite
-	"minecraft:ice_ball":               "minecraft:snowball", // Bedrock 1.26.70
+	"minecraft:cushion":                "minecraft:cushion", // 26.3; older versions have none
 	"dragonfly:text":                   "minecraft:text_display",
 
 	// Bedrock ids Java spells differently. minecraft:boat and minecraft:chest_boat are one id for
@@ -115,7 +119,7 @@ func javaEntity(e world.Entity) (typ, data int32, ok bool) {
 	if !ok {
 		return 0, 0, false
 	}
-	typ = v777.BuiltinID("minecraft:entity_type", name)
+	typ = v778.BuiltinID("minecraft:entity_type", name)
 	if typ < 0 {
 		return 0, 0, false
 	}
@@ -171,6 +175,11 @@ func (s *Session) viewOtherEntity(e world.Entity) {
 	typ, data, ok := javaEntity(e)
 	if ok {
 		// The client's own ids: entity types and the falling block's state.
+		if typ == entityTypeFrostbite && s.ver.Protocol < 778 {
+			// Java 26.3 and older have no frostbite: show a zombie, whose entity data the frostbite's is
+			// (the version tables' stand-in, a stray, has none of the zombie's fields).
+			typ = entityTypeZombie
+		}
 		if typ = s.ver.Builtin("minecraft:entity_type", typ); typ < 0 {
 			ok = false
 		} else if typ == s.ver.BuiltinID("minecraft:entity_type", "minecraft:falling_block") {
@@ -216,7 +225,7 @@ func (s *Session) viewOtherEntity(e world.Entity) {
 	w.Angle(float32(body))
 	w.Angle(float32(head))
 	w.VarInt(data)
-	s.queue(v777.ClientboundPlayAddEntity, w)
+	s.queue(v778.ClientboundPlayAddEntity, w)
 	s.setTrackHead(id, pos, cube.Rotation{body, rot.Pitch()}, head)
 	if typ == s.ver.BuiltinID("minecraft:entity_type", "minecraft:item_display") {
 		// A display stand-in moves as smoothly as a mob: interpolated over 3 ticks, as the
@@ -227,7 +236,7 @@ func (s *Session) viewOtherEntity(e world.Entity) {
 		w.VarInt(dataTypeInt)
 		w.VarInt(3)
 		w.Byte(0xff)
-		s.queue(v777.ClientboundPlaySetEntityData, w)
+		s.queue(v778.ClientboundPlaySetEntityData, w)
 	}
 	s.viewEntityMeta(e, id)
 	if textModelFor(e) != nil || isTextEntity(e) {
@@ -282,5 +291,5 @@ func (s *Session) viewEntityMeta(e world.Entity, id int32) {
 	w.VarInt(7)                      // ITEM_STACK serializer
 	js.EncodeFor(w, s.items().proto) // item and component ids of the client version
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 }

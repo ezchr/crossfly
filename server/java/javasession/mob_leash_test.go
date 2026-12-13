@@ -4,7 +4,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
 
@@ -32,7 +32,7 @@ func TestLeashLink(t *testing.T) {
 			t.Fatalf("%v: %d packets, want %d: %s", what, len(out), len(want), dump(out))
 		}
 		for i, p := range out {
-			if p.id != v777.ClientboundPlaySetEntityLink || hex.EncodeToString(p.w.B) != want[i] {
+			if p.id != v778.ClientboundPlaySetEntityLink || hex.EncodeToString(p.w.B) != want[i] {
 				t.Fatalf("%v: %s", what, dump(out))
 			}
 		}

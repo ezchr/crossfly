@@ -8,7 +8,7 @@ import (
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/world"
@@ -260,8 +260,8 @@ func (s *Session) playSound(pos mgl64.Vec3, t world.Sound, broadcast bool) {
 		s.sound(pos, sndLeverClick, srcBlocks, 0.3, 0.5)
 	case sound.LecternBookPlace:
 		s.sound(pos, sndBookPut, srcBlocks, 1, 1)
-	case sound.SignWaxed: // the wax_on level event only spawns particles in 26.3 (26.2: both)
-		if s.ver.Native() {
+	case sound.SignWaxed: // the wax_on level event only spawns particles since 26.3 (26.2: both)
+		if !s.is262() {
 			s.sound(centre(pos), sndWaxOn, srcBlocks, 1, 1)
 		}
 		s.levelEvent(levelEventWaxOn, cube.PosFromVec3(pos), 0, false)
@@ -524,7 +524,7 @@ func (s *Session) finishSound(w *wire.Writer, pos mgl64.Vec3, src soundSource, v
 	w.Float32(vol)
 	w.Float32(pitch)
 	w.Int64(int64(rand.Uint64())) // seed of the sound's variant pick
-	s.queue(v777.ClientboundPlaySound, w)
+	s.queue(v778.ClientboundPlaySound, w)
 }
 
 // levelEvent writes a level_event; global events play wherever the player is (end portal spawn).
@@ -540,7 +540,7 @@ func (s *Session) levelEvent(typ int32, pos cube.Pos, data int32, global bool) {
 	w.Position(pos[0], pos[1], pos[2])
 	w.Int32(data)
 	w.Bool(global)
-	s.queue(v777.ClientboundPlayLevelEvent, w)
+	s.queue(v778.ClientboundPlayLevelEvent, w)
 }
 
 // levelEvent262 turns a 26.3 level event into a 26.2 one: data that is a block state or a jukebox
@@ -548,6 +548,17 @@ func (s *Session) levelEvent(typ int32, pos cube.Pos, data int32, global bool) {
 // level_particles instead, or dropped where 26.2 vanilla shows nothing (crack particles of
 // another player's mining). ok is false when no level event is to be sent.
 func (s *Session) levelEvent262(l *legacyIDs, typ int32, pos cube.Pos, data int32) (int32, int32, bool) {
+	if !s.is262() {
+		// 26.3 has every event: only the ids in the data are its own.
+		switch typ {
+		case levelEventDestroyBlock, levelEventDestroyNoSound:
+			return typ, s.ver.BlockState(data), true
+		case levelEventPlayJukeboxSong:
+			data = version.Map(l.jukeboxSong, data)
+			return typ, data, data >= 0
+		}
+		return typ, data, true
+	}
 	switch typ {
 	case levelEventDestroyBlock:
 		return typ, s.ver.BlockState(data), true

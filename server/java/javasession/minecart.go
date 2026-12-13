@@ -4,7 +4,7 @@ package javasession
 
 import (
 	"github.com/df-mc/dragonfly/server/entity"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 )
 
@@ -52,7 +52,7 @@ func (s *Session) viewMinecart(e world.Entity, id int32) {
 	w.VarInt(dataTypeFloat)
 	w.Float32(damage)
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
 
 // Entity data of a boat (AbstractBoat): whether the left and right paddles turn (BOOLEAN).
@@ -77,5 +77,5 @@ func (s *Session) viewBoat(e world.Entity, id int32) {
 	w.VarInt(dataTypeBoolean)
 	w.Bool(right)
 	w.Byte(0xff)
-	s.queue(v777.ClientboundPlaySetEntityData, w)
+	s.queue(v778.ClientboundPlaySetEntityData, w)
 }

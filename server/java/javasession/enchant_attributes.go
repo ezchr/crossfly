@@ -7,7 +7,7 @@ import (
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/item/enchantment"
 	"github.com/df-mc/dragonfly/server/item/inventory"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
@@ -57,7 +57,7 @@ var (
 	enchantAttrMax = [enchantAttrCount]float64{1024, 20, 1, 1, 1024, 1, 30, 20, 1024}
 	enchantAttrIDs = func() (ids [enchantAttrCount]int32) {
 		for i, n := range enchantAttrNames {
-			ids[i] = v777.BuiltinID("minecraft:attribute", "minecraft:"+n)
+			ids[i] = v778.BuiltinID("minecraft:attribute", "minecraft:"+n)
 		}
 		return ids
 	}()
@@ -200,7 +200,7 @@ func (s *Session) syncEnchantAttributes(tx *world.Tx, c session.Controllable) {
 				w.VarInt(0) // modifiers
 			}
 		}
-		s.queue(v777.ClientboundPlayUpdateAttributes, w)
+		s.queue(v778.ClientboundPlayUpdateAttributes, w)
 	}
 	if soul != st.soulSpeed {
 		st.soulSpeed = soul

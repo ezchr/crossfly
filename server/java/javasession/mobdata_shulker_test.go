@@ -4,7 +4,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
@@ -31,7 +31,7 @@ func TestShulkerAndChargeMobData(t *testing.T) {
 		s := mobTestSession()
 		s.viewMobData(tc.e, 7)
 		out := s.take()
-		if len(out) != 1 || out[0].id != v777.ClientboundPlaySetEntityData {
+		if len(out) != 1 || out[0].id != v778.ClientboundPlaySetEntityData {
 			t.Errorf("%s: want one set_entity_data, got %d packets", tc.name, len(out))
 			continue
 		}

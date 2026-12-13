@@ -3,7 +3,7 @@ package javasession
 import (
 	"testing"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 )
 
 // TestMobSoundNamePassive: the sounds of the passive mob features whose Java names differ from
@@ -33,7 +33,7 @@ func TestMobSoundNamePassive(t *testing.T) {
 			t.Errorf("%v %v -> %q %v, want %q", c.typ, c.event, got, ok, c.want)
 			continue
 		}
-		if v777.BuiltinID("minecraft:sound_event", got) < 0 {
+		if v778.BuiltinID("minecraft:sound_event", got) < 0 {
 			t.Errorf("%v is not a Java sound", got)
 		}
 	}

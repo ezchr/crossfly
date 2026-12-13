@@ -1,6 +1,8 @@
 package javasession
 
 import (
+	"github.com/df-mc/dragonfly/server/java/protocol/play"
+	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
 	"hash/maphash"
 	"reflect"
 	"slices"
@@ -8,7 +10,7 @@ import (
 	"time"
 
 	"github.com/df-mc/dragonfly/server/cmd"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/player/chat"
@@ -44,7 +46,8 @@ const (
 	commandRefresh  = 5 * time.Second
 )
 
-// Brigadier argument parser ids (minecraft:command_argument_type, 26.3).
+// Argument parsers of the tree's nodes (26.3's minecraft:command_argument_type ids, as names
+// only: play.WriteArgument writes each version's).
 const (
 	parserBool    = 0
 	parserDouble  = 2
@@ -347,9 +350,9 @@ func argumentOf(p cmd.ParamInfo, last bool, src cmd.Source) cmdNode {
 	return n
 }
 
-// encode writes the commands packet body. args maps the parser ids (minecraft:command_argument_type,
-// 26.3) to the client version's (nil: unchanged).
-func (t *cmdTree) encode(w *wire.Writer, args []int32) {
+// encode writes the commands packet body for a client of version v: the argument types are a
+// registry of their own in 26.4 (see play.WriteArgument).
+func (t *cmdTree) encode(w *wire.Writer, v *version.Version) {
 	w.VarInt(int32(len(t.nodes)))
 	for _, n := range t.nodes {
 		flags := n.kind
@@ -377,21 +380,31 @@ func (t *cmdTree) encode(w *wire.Writer, args []int32) {
 		if n.kind != nodeArgument {
 			continue
 		}
-		w.VarInt(version.Map(args, n.parser))
+		var props []byte
 		switch n.parser {
 		case parserInteger, parserDouble:
-			w.Byte(0) // no min, no max
+			props = []byte{0} // no min, no max
 		case parserString:
-			w.VarInt(n.prop)
+			props = []byte{byte(n.prop)} // StringType: word, quotable phrase, greedy phrase
 		case parserEntity:
-			w.Byte(byte(n.prop))
+			props = []byte{byte(n.prop)}
 		}
+		play.WriteParser(w, v, parserNames[n.parser], props)
 		if n.suggest != nil {
-			w.String(askServer)
+			play.WriteAskServer(w, v)
 		}
 	}
 	w.VarInt(0) // root
 }
+
+// parserNames are the 26.3 command_argument_type keys of the parser ids, for play.WriteParser.
+var parserNames = func() map[int32]string {
+	m := map[int32]string{}
+	for name, id := range v777.Builtin["minecraft:command_argument_type"] {
+		m[id] = name
+	}
+	return m
+}()
 
 var cmdSeed = maphash.MakeSeed()
 
@@ -400,11 +413,7 @@ var cmdSeed = maphash.MakeSeed()
 func (s *Session) sendCommands(c session.Controllable) {
 	t := buildCommandTree(c)
 	w := s.packet()
-	var args []int32
-	if l := s.legacy(); l != nil {
-		args = l.argumentType
-	}
-	t.encode(w, args)
+	t.encode(w, s.ver)
 	h := maphash.Bytes(cmdSeed, w.B)
 	ts := s.txt()
 	ts.mu.Lock()
@@ -416,7 +425,7 @@ func (s *Session) sendCommands(c session.Controllable) {
 		s.writers.Put(w)
 		return
 	}
-	s.queue(v777.ClientboundPlayCommands, w)
+	s.queue(v778.ClientboundPlayCommands, w)
 }
 
 // SpawnText starts the text side once the player is in the world: it subscribes the player to
@@ -580,5 +589,5 @@ func (s *Session) answerSuggestions(c session.Controllable, id int32, text strin
 		w.String(m)
 		w.Bool(false) // no tooltip
 	}
-	s.queue(v777.ClientboundPlayCommandSuggestions, w)
+	s.queue(v778.ClientboundPlayCommandSuggestions, w)
 }

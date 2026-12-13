@@ -4,7 +4,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
@@ -44,7 +44,7 @@ func TestBossMobData(t *testing.T) {
 	for _, tc := range tests {
 		s.viewMobData(tc.e, 7)
 		out := s.take()
-		if len(out) != 1 || out[0].id != v777.ClientboundPlaySetEntityData {
+		if len(out) != 1 || out[0].id != v778.ClientboundPlaySetEntityData {
 			t.Errorf("%s: %d packets", tc.name, len(out))
 			continue
 		}
@@ -90,7 +90,7 @@ func TestMobBossBar(t *testing.T) {
 		t.Fatalf("%d packets, want 3", len(out))
 	}
 	for _, p := range out {
-		if p.id != v777.ClientboundPlayBossEvent {
+		if p.id != v778.ClientboundPlayBossEvent {
 			t.Fatalf("packet %v, want boss_event", p.id)
 		}
 	}

@@ -10,7 +10,7 @@ import (
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/item"
 	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/world"
@@ -217,7 +217,7 @@ func TestMobDataLayout(t *testing.T) {
 		{"snow librarian, journeyman", newFakeMob("minecraft:villager_v2").setVariant(5, 4).with(func(m *fakeMob) { m.tier = 2 }),
 			mob(10, 0).z(16, false).raw(19, villagerData, 4, 9, 3).end()}, // snow 4, librarian 9, level 3
 		{"zombie villager, desert butcher, being cured", newFakeMob("minecraft:zombie_villager_v2").setVariant(11, 1).with(func(m *fakeMob) { m.convert = true }),
-			mob(10, 0).z(16, false).z(18, false).z(19, true).raw(20, villagerData, 0, 2, 1).end()},
+			mob(10, 0).z(16, false).z(18, false).z(20, true).raw(21, villagerData, 0, 2, 1).end()},
 		{"tropical fish", newFakeMob("minecraft:tropicalfish").setVariant(1, 2).colours(4, 11),
 			mob(10, 0).i(17, 1|2<<8|4<<16|11<<24).end()},
 		{"black shulker", newFakeMob("minecraft:shulker").setVariant(0, 0), mob(10, 0).b(18, 15).end()},
@@ -232,13 +232,13 @@ func TestMobDataLayout(t *testing.T) {
 		{"witch drinking", newFakeMob("minecraft:witch").with(func(m *fakeMob) { m.using = true }), mob(10, 0).z(16, false).z(17, true).end()},
 		{"blue wither skull", newFakeMob("minecraft:wither_skull_dangerous"), entityData(7).z(8, true).end()},
 		{"burning skull painting", newFakeMob("minecraft:painting").motiveOf("BurningSkull"),
-			entityData(7).h(9, 34, v777.RegistryID("minecraft:painting_variant", "minecraft:burning_skull")+1).end()},
+			entityData(7).h(9, 34, v778.RegistryID("minecraft:painting_variant", "minecraft:burning_skull")+1).end()},
 	}
 	for _, tc := range tests {
 		s := mobTestSession()
 		s.viewMobData(tc.e, 7)
 		out := s.take()
-		if len(out) != 1 || out[0].id != v777.ClientboundPlaySetEntityData {
+		if len(out) != 1 || out[0].id != v778.ClientboundPlaySetEntityData {
 			t.Errorf("%s: want one set_entity_data, got %d packets", tc.name, len(out))
 			continue
 		}
@@ -309,7 +309,7 @@ func TestBedrockMobIDsResolve(t *testing.T) {
 		}
 	}
 	for n := range mobKinds {
-		if v777.BuiltinID("minecraft:entity_type", n) < 0 {
+		if v778.BuiltinID("minecraft:entity_type", n) < 0 {
 			t.Errorf("mob kind %s is no 26.3 entity type", n)
 		}
 	}
@@ -357,18 +357,18 @@ func TestMobSpawn(t *testing.T) {
 	m.fire, m.invis = time.Second, true
 	s.viewOtherEntity(m)
 	out := s.take()
-	if len(out) < 3 || out[0].id != v777.ClientboundPlayAddEntity {
+	if len(out) < 3 || out[0].id != v778.ClientboundPlayAddEntity {
 		t.Fatalf("%d packets", len(out))
 	}
 	typ, yaw, head, _, _ := addEntity(t, out[0].w.B)
-	if typ != v777.BuiltinID("minecraft:entity_type", "minecraft:sheep") || yaw != 64 || head != 128 {
+	if typ != v778.BuiltinID("minecraft:entity_type", "minecraft:sheep") || yaw != 64 || head != 128 {
 		t.Fatalf("add_entity type %d yaw %d head %d", typ, yaw, head)
 	}
 	// Then its state: the mob data, and the shared flags (on fire 0x01, invisible 0x20) with pose
 	// and hand state.
 	var data, flags bool
 	for _, p := range out[1:] {
-		if p.id != v777.ClientboundPlaySetEntityData {
+		if p.id != v778.ClientboundPlaySetEntityData {
 			continue
 		}
 		data = data || bytes.Contains(p.w.B, []byte{18, 0, 0}) // white wool
@@ -382,10 +382,10 @@ func TestMobSpawn(t *testing.T) {
 	m.body, m.head = 90, 45
 	s.positionSync(m, mgl64.Vec3{0.5, 0, 0}, m.rot, true)
 	out = s.take()
-	if len(out) != 2 || out[1].id != v777.ClientboundPlayRotateHead || out[1].w.B[1] != 32 {
+	if len(out) != 2 || out[1].id != v778.ClientboundPlayRotateHead || out[1].w.B[1] != 32 {
 		t.Fatalf("move: %d packets", len(out))
 	}
-	if out[0].id != v777.ClientboundPlayMoveEntityPos {
+	if out[0].id != v778.ClientboundPlayMoveEntityPos {
 		t.Fatalf("move: packet %#x, want a move without turning the body", out[0].id)
 	}
 }
@@ -396,13 +396,13 @@ func TestBoatSpawn(t *testing.T) {
 	s.viewOtherEntity(b)
 	out := s.take()
 	typ, yaw, _, _, _ := addEntity(t, out[0].w.B)
-	if typ != v777.BuiltinID("minecraft:entity_type", "minecraft:cherry_boat") || yaw != 0 {
+	if typ != v778.BuiltinID("minecraft:entity_type", "minecraft:cherry_boat") || yaw != 0 {
 		t.Fatalf("boat type %d yaw %d", typ, yaw)
 	}
 	b = newFakeMob("minecraft:chest_boat").setVariant(42, 0)
 	s.viewOtherEntity(b)
 	typ, _, _, _, _ = addEntity(t, s.take()[0].w.B)
-	if typ != v777.BuiltinID("minecraft:entity_type", "minecraft:oak_chest_boat") {
+	if typ != v778.BuiltinID("minecraft:entity_type", "minecraft:oak_chest_boat") {
 		t.Fatalf("unknown chest boat type %d", typ)
 	}
 }
@@ -461,7 +461,7 @@ func TestMobSaddle(t *testing.T) {
 	want.Byte(equipSaddle)
 	js := jitem.Stack{Count: 1, ID: id}
 	js.Encode(&want)
-	if len(out) != 1 || out[0].id != v777.ClientboundPlaySetEquipment || !bytes.Equal(out[0].w.B, want.B) {
+	if len(out) != 1 || out[0].id != v778.ClientboundPlaySetEquipment || !bytes.Equal(out[0].w.B, want.B) {
 		t.Fatalf("saddle: %s", dump(out))
 	}
 	s.viewMobEquipment(m, 7)
@@ -481,7 +481,7 @@ func TestMobActorEvent(t *testing.T) {
 	s.entityIDs[m.H()] = 9
 	s.ViewEntityAction(m, eatGrassAction{})
 	out := s.take()
-	if len(out) != 1 || out[0].id != v777.ClientboundPlayEntityEvent || hex.EncodeToString(out[0].w.B) != "000000090a" {
+	if len(out) != 1 || out[0].id != v778.ClientboundPlayEntityEvent || hex.EncodeToString(out[0].w.B) != "000000090a" {
 		t.Fatalf("eat grass: %s", dump(out))
 	}
 }

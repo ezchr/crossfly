@@ -4,7 +4,7 @@ import (
 	"sync"
 
 	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/player/dialogue"
 	"github.com/df-mc/dragonfly/server/player/form"
@@ -87,5 +87,5 @@ func (s *Session) sendSystem(c *text.Component, overlay bool) {
 	w := s.packet()
 	c.Write(w)
 	w.Bool(overlay)
-	s.queue(v777.ClientboundPlaySystemChat, w)
+	s.queue(v778.ClientboundPlaySystemChat, w)
 }

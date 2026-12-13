@@ -17,7 +17,7 @@ import (
 
 	jchunk "github.com/df-mc/dragonfly/server/java/protocol/chunk"
 	"github.com/df-mc/dragonfly/server/java/protocol/server"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/player/chat"
@@ -47,8 +47,9 @@ type Session struct {
 	skin   skin.Skin
 	peer   *session.Peer // how Bedrock clients list this player
 	conn   *wire.Conn
-	// ver is the client's protocol version. The session writes v777 (26.3) ids everywhere and
-	// remaps them with ver where they are written; blk is the block table for ver.
+	// ver is the client's protocol version. The session writes v778 (26.4) ids everywhere and
+	// remaps them with ver where they are written (layouts that differ: protocol/play); blk is the
+	// block table for ver.
 	ver *version.Version
 	blk *blockInfo
 
@@ -237,7 +238,7 @@ func (s *Session) writeLoop() {
 			var err error
 			if id := s.ver.ClientboundPlay(p.id); id >= 0 { // -1: the client's version has no such packet
 				err = s.conn.WritePacket(id, p.w.B)
-				if p.id == v777.ClientboundPlayKeepAlive {
+				if p.id == v778.ClientboundPlayKeepAlive {
 					// Written now; flushed with the batch right after.
 					s.keepAliveSent.Store(time.Now().UnixNano())
 				}
@@ -287,7 +288,7 @@ func (s *Session) Disconnect(message string) {
 	} else {
 		server.TextComponent(w, message)
 	}
-	s.queue(v777.ClientboundPlayDisconnect, w)
+	s.queue(v778.ClientboundPlayDisconnect, w)
 	s.CloseConnection() // the writer sends the reason first
 }
 
@@ -487,7 +488,7 @@ func (s *Session) sendKeepAlive() {
 	s.keepAlive.Store(id)
 	w := s.packet()
 	w.Int64(id)
-	s.queue(v777.ClientboundPlayKeepAlive, w)
+	s.queue(v778.ClientboundPlayKeepAlive, w)
 }
 
 // sendCentre tells the client which chunk it is in when that changes (it unloads chunks around it).
@@ -501,7 +502,7 @@ func (s *Session) sendCentre(pos mgl64.Vec3) {
 	w := s.packet()
 	w.VarInt(cp[0])
 	w.VarInt(cp[1])
-	s.queue(v777.ClientboundPlaySetChunkCacheCenter, w)
+	s.queue(v778.ClientboundPlaySetChunkCacheCenter, w)
 }
 
 // readLoop handles the client's packets until the connection closes, then removes the player.
@@ -555,7 +556,7 @@ func (s *Session) readLoop() {
 		for {
 			id, body, err := s.conn.ReadPacket()
 			if err == nil {
-				if nid := s.ver.ServerboundPlay(id); nid == v777.ServerboundPlayKeepAlive {
+				if nid := s.ver.ServerboundPlay(id); nid == v778.ServerboundPlayKeepAlive {
 					s.keepAliveAnswered(body, time.Now())
 					continue
 				}

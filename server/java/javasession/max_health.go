@@ -3,7 +3,7 @@ package javasession
 import (
 	"math"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 )
 
@@ -14,7 +14,7 @@ import (
 // newPlayerEntity makes it go again for each new player entity of the client.
 
 // attributeMaxHealth is minecraft:max_health in the minecraft:attribute registry.
-var attributeMaxHealth = v777.BuiltinID("minecraft:attribute", "minecraft:max_health")
+var attributeMaxHealth = v778.BuiltinID("minecraft:attribute", "minecraft:max_health")
 
 // javaMaxHealth is maxHealth within the range of the Java attribute (1-1024).
 func javaMaxHealth(maxHealth float64) float64 {
@@ -38,7 +38,7 @@ func (s *Session) writeMaxHealth(maxHealth float64) {
 	w.VarInt(attr)
 	w.Float64(javaMaxHealth(maxHealth))
 	w.VarInt(0) // modifiers
-	s.queue(v777.ClientboundPlayUpdateAttributes, w)
+	s.queue(v778.ClientboundPlayUpdateAttributes, w)
 }
 
 // newPlayerEntity is called when the client makes a new player entity (a respawn, a world change):
@@ -57,7 +57,7 @@ func (s *Session) SendArrowHitPlayer() {
 	w := s.packet()
 	w.Byte(gameEventArrowHitPlayer)
 	w.Float32(0)
-	s.queue(v777.ClientboundPlayGameEvent, w)
+	s.queue(v778.ClientboundPlayGameEvent, w)
 }
 
 // gameEventArrowHitPlayer is ClientboundGameEventPacket.ARROW_HIT_PLAYER.

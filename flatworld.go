@@ -9,7 +9,7 @@ import (
 	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/java/javamap"
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/df-mc/dragonfly/server/world/biome"
 	"github.com/df-mc/dragonfly/server/world/generator"
@@ -72,7 +72,7 @@ func biomeByName(name string) (world.Biome, bool) {
 	if b, ok := world.BiomeByName(name); ok {
 		return b, true
 	}
-	javaNames := v777.Registries["minecraft:worldgen/biome"]
+	javaNames := v778.Registries["minecraft:worldgen/biome"]
 	var found world.Biome
 	for _, b := range world.Biomes() {
 		id := javamap.Biome(b)

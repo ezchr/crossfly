@@ -18,7 +18,7 @@ Crossfly is all it takes. The session and the protocol are also mirrored to thei
 
 ## Versions
 
-Java **26.3** and **26.2** clients. Bedrock clients: 1.26.60.
+Java **26.4**, **26.3** and **26.2** clients. Bedrock clients: 1.26.70.
 
 [UPDATING.md](UPDATING.md) is the runbook for a new Java version, a new Bedrock version or a newer
 Dragonfly.

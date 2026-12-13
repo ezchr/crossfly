@@ -3,7 +3,7 @@ package javasession
 import (
 	"strings"
 
-	v777 "github.com/df-mc/dragonfly/server/java/protocol/v777"
+	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/java/protocol/version"
 )
 
@@ -21,7 +21,6 @@ const (
 	ptLava
 	ptDustPlume
 	ptExplosionEmitter
-	ptItemSnowball
 	ptItem
 	ptEntityEffect
 	ptHeart
@@ -39,7 +38,6 @@ var particleNames = [ptCount]string{
 	ptLava:             "lava",
 	ptDustPlume:        "dust_plume",
 	ptExplosionEmitter: "explosion_emitter",
-	ptItemSnowball:     "item_snowball",
 	ptItem:             "item",
 	ptEntityEffect:     "entity_effect",
 	ptHeart:            "heart",
@@ -53,7 +51,7 @@ var particleOverrideLimiter = [ptCount]bool{
 // particleByName maps Java particle type names without the namespace ("end_rod") to their 26.3
 // registry ids, for particle.Named.
 var particleByName = func() map[string]int32 {
-	reg := v777.Builtin["minecraft:particle_type"]
+	reg := v778.Builtin["minecraft:particle_type"]
 	m := make(map[string]int32, len(reg))
 	for name, id := range reg {
 		m[strings.TrimPrefix(name, "minecraft:")] = id
