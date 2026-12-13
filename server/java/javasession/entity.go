@@ -499,16 +499,7 @@ func (s *Session) positionSync262(id int32, fits, moved, turned, headTurned bool
 		return
 	}
 	w := s.packet()
-	w.VarInt(id)
-	w.Float64(pos[0])
-	w.Float64(pos[1])
-	w.Float64(pos[2])
-	w.Float64(0) // delta movement
-	w.Float64(0)
-	w.Float64(0)
-	w.Float32(float32(rot.Yaw()))
-	w.Float32(float32(rot.Pitch()))
-	w.Bool(onGround)
+	play.EntityPositionSync(w, s.ver, id, pos[0], pos[1], pos[2], float32(rot.Yaw()), float32(rot.Pitch()), 0, onGround) // the 26.2 layout
 	s.queue(v778.ClientboundPlayEntityPositionSync, w)
 	w = s.packet()
 	w.VarInt(id)
