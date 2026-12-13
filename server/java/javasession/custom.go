@@ -67,7 +67,7 @@ func RegisterCustomItem(name string, it CustomItem) error {
 	return nil
 }
 
-// RegisterCustomBlock says which Java block state (a 26.3 state id, see NoteBlockState) Java
+// RegisterCustomBlock says which Java block state (a 26.4 state id, see NoteBlockState) Java
 // clients see for every state of the custom block with the Bedrock name name.
 func RegisterCustomBlock(name string, javaState int32) {
 	customMu.Lock()
@@ -75,7 +75,8 @@ func RegisterCustomBlock(name string, javaState int32) {
 	customBlocks[name] = javaState
 }
 
-// noteBlockBase is the 26.3 state id of minecraft:note_block[instrument=harp,note=0,powered=true].
+// noteBlockBase is the 26.4 state id (680 in 26.3 too) of
+// minecraft:note_block[instrument=harp,note=0,powered=true].
 // The states run instrument, then note, then powered (true first): checked against Mojang's
 // generated blocks report.
 const noteBlockBase = 680
@@ -85,7 +86,7 @@ var NoteBlockInstruments = []string{"harp", "basedrum", "snare", "hat", "bass", 
 	"chime", "xylophone", "iron_xylophone", "cow_bell", "didgeridoo", "bit", "banjo", "pling", "zombie",
 	"skeleton", "creeper", "dragon", "wither_skeleton", "piglin", "custom_head"}
 
-// NoteBlockState is the 26.3 state id of a powered note block with an instrument (an index into
+// NoteBlockState is the 26.4 state id of a powered note block with an instrument (an index into
 // NoteBlockInstruments) and note (0-24).
 func NoteBlockState(instrument, note int) int32 {
 	return noteBlockBase + int32(instrument)*50 + int32(note)*2

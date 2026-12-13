@@ -114,10 +114,10 @@ func mobFlag(e world.Entity, flag int) bool {
 // Java poses (Pose ordinals) of the Bedrock actor flags of the warden and the breeze.
 const (
 	poseLongJumping = 6
-	poseRoaring     = 11
-	poseSniffing    = 12
-	poseEmerging    = 13
-	poseDigging     = 14
+	poseRoaring     = v778.PoseRoaring
+	poseSniffing    = v778.PoseSniffing
+	poseEmerging    = v778.PoseEmerging
+	poseDigging     = v778.PoseDigging
 	poseShooting    = 16
 )
 

@@ -24,20 +24,20 @@ const (
 	dataMobFlags      = 15
 	mobFlagAggressive = 0x04
 
-	dataTypeLong            = 2
-	dataTypeVillagerData    = 18
-	dataTypeCatVariant      = 21
+	dataTypeLong            = v778.SerializerLong
+	dataTypeVillagerData    = v778.SerializerVillagerData
+	dataTypeCatVariant      = v778.SerializerCatVariant
 	dataTypeCatSound        = 22
 	dataTypeCowVariant      = 23
 	dataTypeCowSound        = 24
-	dataTypeWolfVariant     = 25
+	dataTypeWolfVariant     = v778.SerializerWolfVariant
 	dataTypeWolfSound       = 26
-	dataTypeFrogVariant     = 27
+	dataTypeFrogVariant     = v778.SerializerFrogVariant
 	dataTypePigVariant      = 28
 	dataTypePigSound        = 29
 	dataTypeChickenVariant  = 30
 	dataTypeChickenSound    = 31
-	dataTypePaintingVariant = 34
+	dataTypePaintingVariant = v778.SerializerPaintingVariant
 )
 
 // Java equipment slots only animals have (EquipmentSlot ordinals, after equipHead).

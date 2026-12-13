@@ -75,7 +75,7 @@ func TestJavaGlideRefusedOnGround(t *testing.T) {
 			t.Fatal("gliding started on the ground")
 		}
 		b := findPacket(s.take(), v778.ClientboundPlaySetEntityData)
-		if b == nil || b[0] != selfEntityID || b[1] != 0 || b[2] != dataTypeByte || b[3]&0x80 != 0 {
+		if b == nil || b[0] != selfEntityID || b[1] != 0 || b[2] != byte(dataTypeByte) || b[3]&0x80 != 0 {
 			t.Fatalf("refused start: own flags % x, want them sent without 0x80", b)
 		}
 	})

@@ -31,8 +31,8 @@ func TestJavaFireworkAttached(t *testing.T) {
 		b := findPacket(out, v778.ClientboundPlaySetEntityData)
 		var head wire.Writer
 		head.VarInt(id)
-		head.B = append(head.B, dataSilent, dataTypeBoolean, 1, dataFireworkItem, dataTypeItemStack)
-		tail := []byte{dataFireworkAttachedTo, dataTypeOptUnsignedInt, selfEntityID + 1, 0xff}
+		head.B = append(head.B, dataSilent, byte(dataTypeBoolean), 1, dataFireworkItem, byte(dataTypeItemStack))
+		tail := []byte{dataFireworkAttachedTo, byte(dataTypeOptUnsignedInt), selfEntityID + 1, 0xff}
 		if !bytes.HasPrefix(b, head.B) || !bytes.HasSuffix(b, tail) {
 			t.Fatalf("rocket data % x: want silent, its item, then attached to %d", b, selfEntityID)
 		}
@@ -52,7 +52,7 @@ func TestJavaFireworkAttached(t *testing.T) {
 		// Not attached (set off from a block): no target.
 		r2 := tx.AddEntity(entity.NewFirework(world.EntitySpawnOpts{Position: p.Position()}, fw))
 		s.viewOtherEntity(r2)
-		if b := findPacket(s.take(), v778.ClientboundPlaySetEntityData); bytes.Contains(b, []byte{dataFireworkAttachedTo, dataTypeOptUnsignedInt}) {
+		if b := findPacket(s.take(), v778.ClientboundPlaySetEntityData); bytes.Contains(b, []byte{dataFireworkAttachedTo, byte(dataTypeOptUnsignedInt)}) {
 			t.Fatalf("a free rocket was sent attached: % x", b)
 		}
 	})

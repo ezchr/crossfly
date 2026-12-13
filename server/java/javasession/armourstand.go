@@ -12,7 +12,7 @@ import (
 const (
 	dataArmourStandFlags = 15 // ArmorStand.DATA_CLIENT_FLAGS
 	dataArmourStandHead  = 16 // then body, left arm, right arm, left leg, right leg
-	dataTypeRotations    = 9
+	dataTypeRotations    = v778.SerializerRotations
 
 	armourStandShowArms       = 0x04 // Bedrock armour stands always have arms
 	entityEventArmourStandHit = 32

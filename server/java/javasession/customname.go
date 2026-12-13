@@ -11,10 +11,10 @@ import (
 // get theirs through teams (applyNameTag) and floating text is a text display, so neither comes
 // here.
 const (
-	dataCustomName        = 2
-	dataCustomNameVisible = 3
+	dataCustomName        = v778.DataCustomName
+	dataCustomNameVisible = v778.DataCustomNameVisible
 
-	dataTypeOptComponent = 6
+	dataTypeOptComponent = v778.SerializerOptionalComponent
 )
 
 type nameTagged interface {

@@ -2,11 +2,12 @@ package javasession
 
 import (
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/ezchr/go-mcjava/v778"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
 
 // dataTypeDirection is EntityDataSerializers.DIRECTION.
-const dataTypeDirection = 12
+const dataTypeDirection = v778.SerializerDirection
 
 // shulkerData is Shulker's DATA_ATTACH_FACE_ID (16), DATA_PEEK_ID (17) and
 // DATA_COLOR_ID (18), from the Bedrock attach face and peek actor data

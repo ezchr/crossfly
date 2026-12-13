@@ -6,6 +6,7 @@ import (
 	"github.com/df-mc/dragonfly/server/java/javamap"
 	"github.com/df-mc/dragonfly/server/world"
 	jitem "github.com/ezchr/go-mcjava/item"
+	jrecipe "github.com/ezchr/go-mcjava/recipe"
 	v778 "github.com/ezchr/go-mcjava/v778"
 	"github.com/ezchr/go-mcjava/wire"
 )
@@ -14,8 +15,9 @@ import (
 // and brewing slot accepts (recipe property sets) and the stonecutter recipes (the client lists
 // them; the button it sends is an index in that list). The recipe book is not sent.
 
-// slotDisplayItem is the minecraft:item slot display (registry minecraft:slot_display).
-const slotDisplayItem = 4
+// slotDisplayItem is the minecraft:item slot display (registry minecraft:slot_display; the same id
+// in every supported version).
+const slotDisplayItem = int32(jrecipe.SlotItem)
 
 // sendRecipes sends update_recipes, with the item ids of the client's protocol.
 func (s *Session) sendRecipes() {

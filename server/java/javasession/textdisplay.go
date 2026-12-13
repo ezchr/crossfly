@@ -22,7 +22,7 @@ const (
 
 	billboardCenter = 3 // always faces the viewer, like a Bedrock name tag
 
-	dataTypeInt       = 1
+	dataTypeInt       = v778.SerializerInt
 	dataTypeComponent = 5
 )
 

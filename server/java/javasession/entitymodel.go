@@ -82,7 +82,7 @@ const (
 	dataDisplayLeftRotation = 13
 	dataItemDisplayItem     = 23
 	dataItemDisplayContext  = 24
-	dataTypeItemStack       = 7
+	dataTypeItemStack       = v778.SerializerItemStack
 	dataTypeVector3         = 39
 	dataTypeQuaternion      = 40
 )

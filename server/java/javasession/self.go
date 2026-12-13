@@ -25,7 +25,7 @@ type vitals struct {
 // Player entity data: absorption (Player.DATA_PLAYER_ABSORPTION_ID, a FLOAT), the golden hearts.
 const (
 	dataPlayerAbsorption = 17
-	dataTypeFloat        = 3
+	dataTypeFloat        = v778.SerializerFloat
 )
 
 // SendHealth ...
@@ -153,13 +153,13 @@ func (s *Session) ViewWorldSpawn(pos cube.Pos) {
 
 // Entity data (metadata) for the shared entity flags and pose.
 const (
-	dataTypeByte = 0
-	dataTypePose = 20
+	dataTypeByte = v778.SerializerByte
+	dataTypePose = v778.SerializerPose
 
 	poseStanding  = 0
-	poseSwimming  = 3
-	poseCrouching = 5
-	poseSleeping  = 2
+	poseSwimming  = v778.PoseSwimming
+	poseCrouching = v778.PoseCrouching
+	poseSleeping  = v778.PoseSleeping
 	poseFallFly   = 1
 )
 

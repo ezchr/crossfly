@@ -19,10 +19,10 @@ import (
 
 // Entity data of a firework_rocket (Entity's, then FireworkRocketEntity's).
 const (
-	dataSilent             = 4  // Entity.DATA_SILENT
-	dataFireworkItem       = 8  // FireworkRocketEntity.DATA_ID_FIREWORKS_ITEM
-	dataFireworkAttachedTo = 9  // FireworkRocketEntity.DATA_ATTACHED_TO_TARGET
-	dataTypeOptUnsignedInt = 19 // OPTIONAL_UNSIGNED_INT: the value plus one, 0 for none
+	dataSilent             = v778.DataSilent                    // Entity.DATA_SILENT
+	dataFireworkItem       = v778.DataFireworkItem              // FireworkRocketEntity.DATA_ID_FIREWORKS_ITEM
+	dataFireworkAttachedTo = v778.DataFireworkAttached          // FireworkRocketEntity.DATA_ATTACHED_TO_TARGET
+	dataTypeOptUnsignedInt = v778.SerializerOptionalUnsignedInt // OPTIONAL_UNSIGNED_INT: the value plus one, 0 for none
 
 	entityEventFireworksExplode = 17
 )

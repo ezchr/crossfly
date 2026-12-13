@@ -3,11 +3,12 @@ package javasession
 import (
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/ezchr/go-mcjava/v778"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
 
 // dataTypeOptionalBlockState is EntityDataSerializers.OPTIONAL_BLOCK_STATE: a block state id, 0 for none.
-const dataTypeOptionalBlockState = 15
+const dataTypeOptionalBlockState = v778.SerializerOptionalBlockState
 
 // endermanData is EnderMan.DATA_CARRY_STATE (16), the carried block from the Bedrock carried block
 // actor data (23, a runtime id; server/mob goal/village.SetCarried), and DATA_CREEPY (17): angry,

@@ -116,8 +116,8 @@ const (
 	metaEffectAmbience  = 11
 	metaSleepingPos     = 14
 
-	dataTypeBoolean     = 8
-	dataTypeOptBlockPos = 11
+	dataTypeBoolean     = v778.SerializerBool
+	dataTypeOptBlockPos = v778.SerializerOptionalBlockPos
 	dataTypeParticles   = 17
 
 	poseStandingID = 0

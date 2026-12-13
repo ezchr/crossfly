@@ -23,11 +23,11 @@ func TestCustomName(t *testing.T) {
 		}
 		b := out[0].w.B
 		// entity id 7, index 2, optional component, present
-		if !bytes.HasPrefix(b, []byte{7, dataCustomName, dataTypeOptComponent, 1}) {
+		if !bytes.HasPrefix(b, []byte{7, dataCustomName, byte(dataTypeOptComponent), 1}) {
 			t.Fatalf("bad start % x", b[:min(len(b), 8)])
 		}
 		// visible (name tags with no always-show state are always shown), then the end marker
-		if !bytes.HasSuffix(b, []byte{dataCustomNameVisible, dataTypeBoolean, 1, 0xff}) {
+		if !bytes.HasSuffix(b, []byte{dataCustomNameVisible, byte(dataTypeBoolean), 1, 0xff}) {
 			t.Fatalf("bad end % x", b[max(len(b)-6, 0):])
 		}
 		s.viewCustomName(e, 7)
@@ -37,7 +37,7 @@ func TestCustomName(t *testing.T) {
 		e.(*entity.Ent).SetNameTag("")
 		s.viewCustomName(e, 7)
 		out = s.take()
-		if len(out) != 1 || !bytes.HasPrefix(out[0].w.B, []byte{7, dataCustomName, dataTypeOptComponent, 0}) {
+		if len(out) != 1 || !bytes.HasPrefix(out[0].w.B, []byte{7, dataCustomName, byte(dataTypeOptComponent), 0}) {
 			t.Fatalf("removed name not cleared")
 		}
 	})
