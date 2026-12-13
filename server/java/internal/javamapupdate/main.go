@@ -115,6 +115,7 @@ func main() {
 	if !*dryRun {
 		writeBlocks(*outDir, *javaVer, jd, br)
 		writeJavaDefaults(*outDir, *javaVer, jd)
+		writeJavaStateData(*outDir, jd)
 		writeItems(*outDir, *javaVer, reg, ir)
 		writeBiomes(*outDir, *javaVer, bi)
 		writeDecisions(filepath.Join(*outDir, decisionsFile), decisionsOf(*javaVer, jd, br, ir, bi))
