@@ -86,6 +86,7 @@ type Session struct {
 	deferred     map[*world.EntityHandle]struct{}              // Bedrock players waiting for their skin (deferForSkin)
 	tracks       map[int32]*track
 	modelParts   map[int32][]int32      // entity id -> its model's part ids (entitymodel.go)
+	modelDrawn   map[int32]drawnModel   // entity id -> the model it is drawn as (entitymodel.go)
 	nameDisplays map[int32]*nameDisplay // player entity id -> the text display of its name (namedisplay.go)
 	textModelIDs map[int32]struct{}     // entities shown as a text model (textmodel.go)
 	remeasure    bool                   // the line width remeasureTextModels sent last time

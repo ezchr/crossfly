@@ -99,14 +99,7 @@ func (s *Session) viewModel(e world.Entity, id int32, pos mgl64.Vec3, rot cube.R
 	// the viewer, as in item frames): undone here, so the model faces the way Yaw says.
 	q := yawQuat(m.Yaw + 180)
 	partRot := cube.Rotation{rot.Yaw(), 0}
-	f := 1.0
-	if sc, ok := e.(interface{ Scale() float64 }); ok {
-		base := m.Scale
-		if base == 0 {
-			base = 1
-		}
-		f = sc.Scale() / base
-	}
+	f := modelFactor(e, m)
 	ids := make([]int32, 0, len(m.Parts))
 	for _, p := range m.Parts {
 		pid := s.clientEntityID()
@@ -167,7 +160,51 @@ func (s *Session) viewModel(e world.Entity, id int32, pos mgl64.Vec3, rot cube.R
 	}
 	s.entMu.Lock()
 	s.modelParts[id] = ids
+	if s.modelDrawn == nil {
+		s.modelDrawn = map[int32]drawnModel{}
+	}
+	s.modelDrawn[id] = drawnModel{m, f}
 	s.entMu.Unlock()
+}
+
+// drawnModel is the model an entity is drawn as for a Java player, and the factor its parts
+// were scaled by.
+type drawnModel struct {
+	m *EntityModel
+	f float64
+}
+
+// modelFactor is what the parts of m are scaled by to draw e: the entity's scale over the
+// scale the parts are made at.
+func modelFactor(e world.Entity, m *EntityModel) float64 {
+	sc, ok := e.(interface{ Scale() float64 })
+	if !ok {
+		return 1
+	}
+	base := m.Scale
+	if base == 0 {
+		base = 1
+	}
+	return sc.Scale() / base
+}
+
+// refreshModel draws e (Java id id) again if its model or scale changed since it was drawn. A
+// mob loaded from disk (a saved Gubby) gets its component groups, and with them its scale and
+// whether it is a baby, only on its first tick: drawn as it was when first seen, a Gubby kept
+// scale 1 over the 0.6 its parts are made for (1.67 times too big), and babies the adult model.
+func (s *Session) refreshModel(e world.Entity, id int32) {
+	s.entMu.Lock()
+	d, ok := s.modelDrawn[id]
+	s.entMu.Unlock()
+	if !ok {
+		return
+	}
+	m := entityModelFor(e)
+	if m == d.m && (m == nil || modelFactor(e, m) == d.f) {
+		return
+	}
+	s.hideModel(id)
+	s.viewModel(e, id, e.Position(), e.Rotation())
 }
 
 // yawQuat is the rotation by deg degrees about +Y as a quaternion (x, y, z, w).
@@ -202,6 +239,7 @@ func (s *Session) hideModel(id int32) {
 	s.entMu.Lock()
 	ids := s.modelParts[id]
 	delete(s.modelParts, id)
+	delete(s.modelDrawn, id)
 	for _, pid := range ids {
 		delete(s.tracks, pid)
 		delete(s.textModelIDs, pid)
