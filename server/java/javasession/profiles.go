@@ -60,6 +60,10 @@ func (s *Session) sendSkinParts(entityID int32, parts byte) {
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
 
+// IsJavaPlayer reports whether the player with Dragonfly UUID id is an online Java player. An
+// XUID does not tell: Java players get one (ViaBedrockIdentity, Floodgate).
+func IsJavaPlayer(id uuid.UUID) bool { return isJavaPlayer(id) }
+
 func isJavaPlayer(id uuid.UUID) bool {
 	_, ok := javaPlayers.Load(id)
 	return ok

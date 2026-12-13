@@ -5,6 +5,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
 	v778 "github.com/ezchr/go-mcjava/v778"
@@ -104,7 +105,14 @@ func (s *Session) move(pos *mgl64.Vec3, rot *[2]float32, flags byte) error {
 	if rot != nil {
 		rot[1] = max(-90, min(90, rot[1]))
 	}
+	rideMove := s.input.rideMove
 	err := s.withPlayer(func(tx *world.Tx, c session.Controllable) {
+		if rot != nil {
+			// A rider steers with its look, which comes every tick in move packets; its keys
+			// (player_input) come only when they change. As for a Bedrock rider, whose look comes
+			// with its keys every tick, the vehicle gets the keys again with each new look.
+			s.rideLook(tx, c, rideMove, rot[0], rot[1])
+		}
 		// Checked in the world transaction: a teleport made there after this packet was read
 		// must not be undone by it.
 		if s.pendingTeleport.Load() != 0 {
@@ -160,4 +168,17 @@ func (s *Session) keepAliveAnswered(body []byte, at time.Time) {
 		rtt = (old*3 + rtt) / 4
 	}
 	s.latency.Store(max(rtt, 1))
+}
+
+// rideLook gives the vehicle c steers the rider's keys move and look yaw, pitch.
+func (s *Session) rideLook(tx *world.Tx, c session.Controllable, move mgl64.Vec2, yaw, pitch float32) {
+	h := c.RidingEntityHandle()
+	if h == nil {
+		return
+	}
+	if e, ok := h.Entity(tx); ok {
+		if rideable, ok := entity.RideableOf(e); ok {
+			rideable.MoveInput(move, yaw, pitch)
+		}
+	}
 }

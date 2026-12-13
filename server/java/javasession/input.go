@@ -16,8 +16,11 @@ import (
 
 // inputState is the client input the session keeps between packets.
 type inputState struct {
-	sneaking  bool
-	jumping   bool
+	sneaking bool
+	jumping  bool
+	// rideMove is the movement keys of the last player_input (x = left, y = forwards), given
+	// again with every look while riding: the client sends its keys only when they change.
+	rideMove  mgl64.Vec2
 	breaking  bool
 	breakFace cube.Face
 	breakPos  cube.Pos
@@ -321,6 +324,7 @@ func (s *Session) handleInput(id int32, body []byte) (bool, error) {
 		if flags&inputBackward != 0 {
 			move[1]--
 		}
+		s.input.rideMove = move
 		s.do(func(tx *world.Tx, c session.Controllable) {
 			if h := c.RidingEntityHandle(); h != nil {
 				if e, ok := h.Entity(tx); ok {
