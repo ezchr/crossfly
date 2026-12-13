@@ -3,7 +3,7 @@ package javasession
 import (
 	"testing"
 
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
+	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // TestMobSoundNamePassive: the sounds of the passive mob features whose Java names differ from

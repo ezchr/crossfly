@@ -6,8 +6,8 @@ import (
 
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/item"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
+	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // selfSwings counts, per session, the arm swings the server made the player do itself. A Java

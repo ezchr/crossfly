@@ -1,7 +1,7 @@
 package main
 
 import (
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
+	v778 "github.com/ezchr/go-mcjava/v778"
 
 	"encoding/json"
 	"go/ast"

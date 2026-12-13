@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/df-mc/dragonfly/server/cmd"
-	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/player/chat"
+	"github.com/ezchr/go-mcjava/text"
+	v778 "github.com/ezchr/go-mcjava/v778"
 	"golang.org/x/text/language"
 )
 

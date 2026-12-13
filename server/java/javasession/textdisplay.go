@@ -6,9 +6,9 @@ import (
 	"sync/atomic"
 
 	"github.com/df-mc/dragonfly/server/entity"
-	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/ezchr/go-mcjava/text"
+	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // Dragonfly's floating text entity (entity.NewText: "dragonfly:text", a name tag with no body) is

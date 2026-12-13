@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"testing"
 
-	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
+	jitem "github.com/ezchr/go-mcjava/item"
 )
 
 // fakeMobBucket stands in for item.MobBucket (Crossfly Full only).

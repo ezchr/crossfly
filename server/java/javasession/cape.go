@@ -11,8 +11,8 @@ import (
 	"path"
 	"sync"
 
-	jserver "github.com/df-mc/dragonfly/server/java/protocol/server"
 	"github.com/df-mc/dragonfly/server/player/skin"
+	jserver "github.com/ezchr/go-mcjava/server"
 )
 
 // Bedrock players see a Java player's cape too: the CAPE texture of the signed profile (premium

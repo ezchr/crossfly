@@ -5,9 +5,9 @@ package javasession
 import (
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/block/cube"
-	jchunk "github.com/df-mc/dragonfly/server/java/protocol/chunk"
-	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/world"
+	jchunk "github.com/ezchr/go-mcjava/chunk"
+	"github.com/ezchr/go-mcjava/version"
 	"github.com/sandertv/gophertunnel/minecraft/nbt"
 	"testing"
 )

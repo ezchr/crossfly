@@ -3,8 +3,8 @@ package javasession
 import (
 	"sync"
 
-	jserver "github.com/df-mc/dragonfly/server/java/protocol/server"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
+	jserver "github.com/ezchr/go-mcjava/server"
+	v778 "github.com/ezchr/go-mcjava/v778"
 	"github.com/google/uuid"
 )
 

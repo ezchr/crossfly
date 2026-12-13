@@ -5,13 +5,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
-	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/scoreboard"
 	"github.com/df-mc/dragonfly/server/textcolour"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/ezchr/go-mcjava/text"
+	v778 "github.com/ezchr/go-mcjava/v778"
+	"github.com/ezchr/go-mcjava/wire"
 	"github.com/google/uuid"
 )
 

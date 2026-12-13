@@ -6,10 +6,10 @@ import (
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/java/javamap"
-	jchunk "github.com/df-mc/dragonfly/server/java/protocol/chunk"
-	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/df-mc/dragonfly/server/world/chunk"
+	jchunk "github.com/ezchr/go-mcjava/chunk"
+	"github.com/ezchr/go-mcjava/version"
 )
 
 // TestSnowyGrassInChunks checks that Java clients get grass_block[snowy=true] under snow, also when the snow is in

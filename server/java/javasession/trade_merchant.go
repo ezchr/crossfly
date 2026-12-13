@@ -2,12 +2,12 @@ package javasession
 
 import (
 	"github.com/df-mc/dragonfly/server/item"
-	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
-	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
-	"github.com/df-mc/dragonfly/server/java/protocol/version"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
+	jitem "github.com/ezchr/go-mcjava/item"
+	"github.com/ezchr/go-mcjava/text"
+	v778 "github.com/ezchr/go-mcjava/v778"
+	"github.com/ezchr/go-mcjava/version"
 )
 
 // Villager trading on Java: the merchant window (inputs in UI slots 4 and 5,

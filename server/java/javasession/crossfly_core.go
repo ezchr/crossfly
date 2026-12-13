@@ -3,9 +3,9 @@
 package javasession
 
 import (
-	jserver "github.com/df-mc/dragonfly/server/java/protocol/server"
 	"github.com/df-mc/dragonfly/server/player/skin"
 	"github.com/df-mc/dragonfly/server/world"
+	jserver "github.com/ezchr/go-mcjava/server"
 )
 
 // Crossfly Core has no Java redstone: no block is a JavaBlock and there are no minecarts, so these are never called

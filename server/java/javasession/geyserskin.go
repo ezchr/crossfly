@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	jserver "github.com/df-mc/dragonfly/server/java/protocol/server"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
+	jserver "github.com/ezchr/go-mcjava/server"
+	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // Bedrock players' skins for Java clients, from GeyserMC's global skin database

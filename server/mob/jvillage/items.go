@@ -9,8 +9,8 @@ import (
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/item/potion"
 	"github.com/df-mc/dragonfly/server/java/javamap"
-	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
 	"github.com/df-mc/dragonfly/server/world"
+	jitem "github.com/ezchr/go-mcjava/item"
 )
 
 // javaItems maps Java item ids to the Dragonfly item the Java client shows

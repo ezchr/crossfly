@@ -3,8 +3,8 @@ package javasession
 import (
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
-	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
-	"github.com/df-mc/dragonfly/server/java/protocol/v778"
+	jitem "github.com/ezchr/go-mcjava/item"
+	"github.com/ezchr/go-mcjava/v778"
 )
 
 // viewThrownEgg sends the item of a thrown brown or blue egg (ThrowableItemProjectile.DATA_ITEM_STACK), so

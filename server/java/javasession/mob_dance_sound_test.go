@@ -3,7 +3,7 @@ package javasession
 import (
 	"testing"
 
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
+	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // TestDanceSoundNames: every parrot imitation server/mob/goal/misc/social plays (its imitateList,

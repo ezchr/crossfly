@@ -3,10 +3,10 @@ package javasession
 import (
 	"github.com/google/uuid"
 
-	"github.com/df-mc/dragonfly/server/java/protocol/text"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/ezchr/go-mcjava/text"
+	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // A Java client draws a player's own name in one of 16 team colours, so a player's name tag (and

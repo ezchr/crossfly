@@ -3,8 +3,8 @@ package javamap
 import (
 	"sync"
 
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
+	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // BiomeID returns the Java biome network id (index in the minecraft:worldgen/biome registry sent during

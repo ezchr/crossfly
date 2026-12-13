@@ -6,9 +6,9 @@ import (
 
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/java/javamap"
-	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
+	jitem "github.com/ezchr/go-mcjava/item"
+	v778 "github.com/ezchr/go-mcjava/v778"
 	"github.com/go-gl/mathgl/mgl64"
 	"github.com/google/uuid"
 )

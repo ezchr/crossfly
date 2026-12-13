@@ -1,11 +1,11 @@
 package javasession
 
 import (
-	"github.com/df-mc/dragonfly/server/java/protocol/play"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
-	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/ezchr/go-mcjava/play"
+	v778 "github.com/ezchr/go-mcjava/v778"
+	"github.com/ezchr/go-mcjava/wire"
 )
 
 // dimSections is how many chunk sections a Java client expects in a dimension (its dimension

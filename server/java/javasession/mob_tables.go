@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
+	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // Bedrock variant numbers to Java names, for the variants Java keeps in registries (the entity data

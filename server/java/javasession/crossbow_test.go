@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/df-mc/dragonfly/server/item"
-	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
-	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
+	jitem "github.com/ezchr/go-mcjava/item"
+	"github.com/ezchr/go-mcjava/wire"
 )
 
 // TestJavaCrossbowChargeAndShoot: a Java client charges a crossbow with use_item, lets go of the

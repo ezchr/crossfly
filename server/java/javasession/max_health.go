@@ -3,8 +3,8 @@ package javasession
 import (
 	"math"
 
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
-	"github.com/df-mc/dragonfly/server/java/protocol/version"
+	v778 "github.com/ezchr/go-mcjava/v778"
+	"github.com/ezchr/go-mcjava/version"
 )
 
 // A Java client draws as many rows of hearts as the player's minecraft:max_health attribute holds

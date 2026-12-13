@@ -2,8 +2,8 @@ package javasession
 
 import (
 	"github.com/df-mc/dragonfly/server/block/cube"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
+	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // JavaBlock is a custom block that names the Java block state it is shown as (a 26.3 state id) and,

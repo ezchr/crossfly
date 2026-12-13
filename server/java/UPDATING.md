@@ -21,6 +21,10 @@ export GOWORK=off
 
 ## New Java version
 
+The protocol steps (javagen, remapgen, the `vNNN` packages) run in a go-mcjava checkout, where
+`server/java/protocol/...` below is the repository root. Tag a go-mcjava release, then bump
+`github.com/ezchr/go-mcjava` in Crossfly's go.mod.
+
 Example: 26.3 -> 26.4. Below, `v778` is the new protocol package and `v777` the old newest.
 
 1. **Mojang data.** Get the server jar and run the data generator:

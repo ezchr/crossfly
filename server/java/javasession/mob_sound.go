@@ -3,7 +3,7 @@ package javasession
 import (
 	"strings"
 
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
+	v778 "github.com/ezchr/go-mcjava/v778"
 	"github.com/go-gl/mathgl/mgl64"
 )
 

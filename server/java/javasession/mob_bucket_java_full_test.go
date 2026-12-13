@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/df-mc/dragonfly/server/item"
-	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
+	jitem "github.com/ezchr/go-mcjava/item"
 )
 
 // item.MobBucket is what mobBucketComponents reads.

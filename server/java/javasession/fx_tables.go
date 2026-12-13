@@ -1,8 +1,8 @@
 package javasession
 
 import (
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
 	"github.com/df-mc/dragonfly/server/world"
+	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // soundSource is Java's SoundSource (the sound packet's category), by ordinal.

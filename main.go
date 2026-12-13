@@ -8,8 +8,8 @@ import (
 
 	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/java/javasession"
-	jserver "github.com/df-mc/dragonfly/server/java/protocol/server"
 	"github.com/df-mc/dragonfly/server/player/chat"
+	jserver "github.com/ezchr/go-mcjava/server"
 	"github.com/pelletier/go-toml"
 )
 

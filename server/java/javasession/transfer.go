@@ -1,8 +1,8 @@
 package javasession
 
 import (
-	"github.com/df-mc/dragonfly/server/java/protocol/play"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
+	"github.com/ezchr/go-mcjava/play"
+	v778 "github.com/ezchr/go-mcjava/v778"
 	"github.com/google/uuid"
 )
 

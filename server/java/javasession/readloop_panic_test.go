@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/df-mc/dragonfly/server/java/protocol/wire"
+	"github.com/ezchr/go-mcjava/wire"
 )
 
 // lockedBuffer is a bytes.Buffer a logger and a test can share.

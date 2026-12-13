@@ -10,8 +10,8 @@ import (
 	"os"
 	"testing"
 
-	jserver "github.com/df-mc/dragonfly/server/java/protocol/server"
 	"github.com/df-mc/dragonfly/server/player/skin"
+	jserver "github.com/ezchr/go-mcjava/server"
 )
 
 // testdata/cape_mojang.png is a real cape texture from Mojang's texture server (64x32).

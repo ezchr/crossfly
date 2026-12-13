@@ -1,7 +1,7 @@
 package javasession
 
 import (
-	"github.com/df-mc/dragonfly/server/java/protocol/version"
+	"github.com/ezchr/go-mcjava/version"
 )
 
 // The entity, fx, effect and text code computes 26.4 (v778) ids. For a client of an older version

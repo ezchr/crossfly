@@ -1,15 +1,15 @@
 package javasession
 
 import (
-	"github.com/df-mc/dragonfly/server/java/protocol/text"
+	"github.com/ezchr/go-mcjava/text"
 	"sync"
 	"time"
 
 	"github.com/df-mc/dragonfly/server"
-	jserver "github.com/df-mc/dragonfly/server/java/protocol/server"
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
-	"github.com/df-mc/dragonfly/server/java/protocol/wire"
 	"github.com/df-mc/dragonfly/server/player"
+	jserver "github.com/ezchr/go-mcjava/server"
+	v778 "github.com/ezchr/go-mcjava/v778"
+	"github.com/ezchr/go-mcjava/wire"
 	"github.com/google/uuid"
 )
 

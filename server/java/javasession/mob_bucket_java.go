@@ -3,8 +3,8 @@ package javasession
 import (
 	"encoding/binary"
 
-	jitem "github.com/df-mc/dragonfly/server/java/protocol/item"
 	"github.com/df-mc/dragonfly/server/world"
+	jitem "github.com/ezchr/go-mcjava/item"
 )
 
 // mobBucket is a bucket holding a mob (item.MobBucket, Crossfly Full only).

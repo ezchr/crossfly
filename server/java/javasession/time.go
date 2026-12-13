@@ -1,7 +1,7 @@
 package javasession
 
 import (
-	v778 "github.com/df-mc/dragonfly/server/java/protocol/v778"
+	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // ViewTime sets the time of day. 26.3 keeps time in world clocks: set_time carries the game time

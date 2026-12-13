@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"github.com/df-mc/dragonfly/server/block/cube"
-	jchunk "github.com/df-mc/dragonfly/server/java/protocol/chunk"
 	"github.com/df-mc/dragonfly/server/world"
+	jchunk "github.com/ezchr/go-mcjava/chunk"
 )
 
 // A Java client draws some blocks only through their block entity: shulker boxes, chests, heads,
