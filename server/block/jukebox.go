@@ -77,9 +77,14 @@ func (j Jukebox) startDisc(pos cube.Pos, tx *world.Tx, s item.Stack, d sound.Dis
 // music again until the song is over, when the music stops as if the disc had been taken out.
 func (j Jukebox) ScheduledTick(pos cube.Pos, tx *world.Tx, _ *rand.Rand) {
 	d, ok := j.Disc()
+	if !ok || j.handle == 0 {
+		// Nothing playing: a playlist chest above starts the music by itself once it holds a disc
+		// (1.26.70), so keep looking while there is one.
+		j.playlistIdle(pos, tx)
+		return
+	}
 	elapsed := tx.CurrentTick() - j.started
-	if !ok || j.handle == 0 || elapsed%20 != 0 {
-		// No disc, or a tick still scheduled for a disc taken out since.
+	if elapsed%20 != 0 {
 		return
 	}
 	// JukeboxBlockActor::_spawnMusicParticles: over once TicksPlaying*0.05 passes the duration.
@@ -172,6 +177,13 @@ func (j Jukebox) Activate(pos cube.Pos, _ cube.Face, tx *world.Tx, u item.User, 
 		}
 	}
 	return true
+}
+
+// NeighbourUpdateTick starts watching a playlist chest placed above the jukebox.
+func (j Jukebox) NeighbourUpdateTick(pos, changed cube.Pos, tx *world.Tx) {
+	if changed == pos.Side(cube.FaceUp) {
+		watchPlaylist(pos, tx)
+	}
 }
 
 // Disc returns the currently playing music disc

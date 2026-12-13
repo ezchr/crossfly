@@ -1,6 +1,8 @@
 package block
 
 import (
+	"time"
+
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/world"
@@ -81,4 +83,27 @@ func (j Jukebox) playlistNext(pos cube.Pos, tx *world.Tx) bool {
 	j.PlaylistPosition, j.fromPlaylist = slot, true
 	j.startDisc(pos, tx, one, one.Item().(item.MusicDisc).DiscType)
 	return true
+}
+
+// watchPlaylist makes an idle jukebox at pos check its playlist chest once a second, so that discs put
+// into the chest start playing by themselves.
+func watchPlaylist(pos cube.Pos, tx *world.Tx) {
+	if j, ok := tx.Block(pos).(Jukebox); ok {
+		if _, has := playlistSource(tx, pos); has {
+			tx.ScheduleBlockUpdate(pos, j, time.Second)
+		}
+	}
+}
+
+// playlistIdle runs for a jukebox that plays nothing: if the chest above holds a disc it starts playing,
+// otherwise the jukebox looks again in a second for as long as the chest is there.
+func (j Jukebox) playlistIdle(pos cube.Pos, tx *world.Tx) {
+	src, ok := playlistSource(tx, pos)
+	if !ok {
+		return
+	}
+	if _, _, has := src.nextDisc(tx, -1); has && j.playlistNext(pos, tx) {
+		return
+	}
+	tx.ScheduleBlockUpdate(pos, j, time.Second)
 }
