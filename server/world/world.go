@@ -1527,6 +1527,8 @@ func (w *World) close() {
 	w.closeAcceptingEntityTasks.Store(true)
 	w.scheduleMu.Unlock()
 	<-w.exec(func(tx *Tx) {
+		w.removeDepartedLoaders(tx)
+
 		// Let user code run anything that needs to be finished before closing.
 		w.Handler().HandleClose(tx)
 		tx.runDeferred()
@@ -1607,11 +1609,30 @@ func (w *World) addViewer(tx *Tx, c *Column, loader *Loader, viewer Viewer) {
 	}
 }
 
+// removeLoader removes a Loader from all chunks it is viewing.
+func (w *World) removeLoader(tx *Tx, loader *Loader) {
+	for pos := range w.chunks {
+		w.removeViewer(tx, pos, loader)
+	}
+}
+
+// removeDepartedLoaders removes all Loaders that changed to another World after
+// this World started closing, when their removal could no longer be scheduled.
+func (w *World) removeDepartedLoaders(tx *Tx) {
+	for pos, c := range w.chunks {
+		for _, l := range slices.Clone(c.loaders) {
+			if l.World() != w {
+				w.removeViewer(tx, pos, l)
+			}
+		}
+	}
+}
+
 // removeViewer removes a viewer from a chunk position. All entities will be
 // hidden from the viewer and no more calls will be made when events in the
-// chunk happen. The Viewer is passed separately from the Loader for the same
-// reason as it is in addViewer.
-func (w *World) removeViewer(tx *Tx, pos ChunkPos, loader *Loader, viewer Viewer) {
+// chunk happen. The Viewer hidden from is the one addViewer stored for the
+// Loader, as the Loader's own may have been cleared by Close since.
+func (w *World) removeViewer(tx *Tx, pos ChunkPos, loader *Loader) {
 	if w == nil {
 		return
 	}
@@ -1619,10 +1640,14 @@ func (w *World) removeViewer(tx *Tx, pos ChunkPos, loader *Loader, viewer Viewer
 	if !ok {
 		return
 	}
-	if i := slices.Index(c.loaders, loader); i != -1 {
-		c.viewers = slices.Delete(c.viewers, i, i+1)
-		c.loaders = slices.Delete(c.loaders, i, i+1)
+	i := slices.Index(c.loaders, loader)
+	if i == -1 {
+		return
 	}
+	// The loader may have been closed in another World, which clears its viewer.
+	viewer := c.viewers[i]
+	c.viewers = slices.Delete(c.viewers, i, i+1)
+	c.loaders = slices.Delete(c.loaders, i, i+1)
 
 	// Hide all entities in the chunk from the viewer.
 	for _, entity := range c.Entities {
