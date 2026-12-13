@@ -21,7 +21,7 @@ var damageGeneric = v778.RegistryID("minecraft:damage_type", "minecraft:generic"
 const dataLivingHealth = 9
 
 // Java entity type ids (minecraft:entity_type protocol ids in Mojang's registries.json).
-const entityTypePlayer = 159
+var entityTypePlayer = v778.BuiltinID("minecraft:entity_type", "minecraft:player") // 26.4 numbering; s.ver.Builtin maps it per client
 
 // entityID returns the Java entity id this client knows e by.
 func (s *Session) entityID(e world.Entity) (int32, bool) {
