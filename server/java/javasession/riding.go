@@ -116,12 +116,6 @@ func (s *Session) sendPassengers(vehicle *world.EntityHandle) {
 	s.queue(v778.ClientboundPlaySetPassengers, w)
 }
 
-// Entity data of a cushion: its colour (Cushion.DATA_COLOR, a DYE_COLOR).
-const (
-	cushionDataColour = 8
-	dataTypeDyeColour = 43
-)
-
 // viewCushionColour sends the colour of a cushion that came into view.
 func (s *Session) viewCushionColour(c *entity.Cushion, id int32) {
 	colour := slices.Index(item.Colours(), c.Colour())
@@ -130,8 +124,10 @@ func (s *Session) viewCushionColour(c *entity.Cushion, id int32) {
 	}
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(cushionDataColour)
-	w.VarInt(dataTypeDyeColour)
+	if !dataHead(w, s.ver, edCushionColour) { // Cushion.DATA_COLOR, a DYE_COLOR (26.3 on)
+		s.writers.Put(w)
+		return
+	}
 	w.VarInt(int32(colour)) // Java DyeColor ids run white..black like Dragonfly's
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

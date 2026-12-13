@@ -22,8 +22,7 @@ func (s *Session) viewThrownEgg(e *entity.Ent, id int32) bool {
 	javaStack(egg, &js)
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(8)                        // ThrowableItemProjectile.DATA_ITEM_STACK
-	w.VarInt(7)                      // ITEM_STACK serializer
+	dataEntry(w, s.ver, edThrownItem)
 	js.EncodeFor(w, s.items().proto) // item and component ids of the client version
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

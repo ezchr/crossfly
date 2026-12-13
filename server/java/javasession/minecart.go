@@ -10,11 +10,7 @@ import (
 
 // Entity data of a minecart (VehicleEntity): the hurt time and hurt direction (INT) and damage (FLOAT) the client
 // shakes it by. The client draws the block a chest, hopper or TNT minecart carries by itself.
-const (
-	minecartDataHurt    = 8
-	minecartDataHurtDir = 9
-	minecartDataDamage  = 10
-)
+const ()
 
 // minecartWobbling is a minecart, which shakes after a hit.
 type minecartWobbling interface {
@@ -42,24 +38,18 @@ func (s *Session) viewMinecart(e world.Entity, id int32) {
 	hurt, dir, damage := m.MinecartWobble()
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(minecartDataHurt)
-	w.VarInt(dataTypeInt)
+	dataEntry(w, s.ver, edVehicleHurt)
 	w.VarInt(int32(hurt))
-	w.Byte(minecartDataHurtDir)
-	w.VarInt(dataTypeInt)
+	dataEntry(w, s.ver, edVehicleHurtDir)
 	w.VarInt(int32(dir))
-	w.Byte(minecartDataDamage)
-	w.VarInt(dataTypeFloat)
+	dataEntry(w, s.ver, edVehicleDamage)
 	w.Float32(damage)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
 
 // Entity data of a boat (AbstractBoat): whether the left and right paddles turn (BOOLEAN).
-const (
-	boatDataPaddleLeft  = 11
-	boatDataPaddleRight = 12
-)
+const ()
 
 // viewBoat sends which paddles of a boat turn: the client turns them itself.
 func (s *Session) viewBoat(e world.Entity, id int32) {
@@ -70,11 +60,9 @@ func (s *Session) viewBoat(e world.Entity, id int32) {
 	left, right := b.BoatPaddles()
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(boatDataPaddleLeft)
-	w.VarInt(dataTypeBoolean)
+	dataEntry(w, s.ver, edBoatPaddleLeft)
 	w.Bool(left)
-	w.Byte(boatDataPaddleRight)
-	w.VarInt(dataTypeBoolean)
+	dataEntry(w, s.ver, edBoatPaddleRight)
 	w.Bool(right)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

@@ -21,32 +21,32 @@ const (
 func init() {
 	// Wolf.DATA_INTERESTED_ID (20): BegGoal tilts the head.
 	wrapExtra("minecraft:wolf", func(d *mobData, e world.Entity) {
-		d.boolean(20, mobFlag(e, protocol.EntityDataFlagInterested))
+		d.boolean(edWolfInterested, mobFlag(e, protocol.EntityDataFlagInterested))
 	})
 	// Cat.IS_LYING (21) and RELAX_STATE_ONE (22): CatRelaxOnOwnerGoal and
 	// CatLieOnBlockGoal; relax state one is the cat curled up next to its
 	// sleeping owner before it lies down (the resting flag).
 	wrapExtra("minecraft:cat", func(d *mobData, e world.Entity) {
-		d.boolean(21, mobFlag(e, protocol.EntityDataFlagLayingDown))
-		d.boolean(22, mobFlag(e, protocol.EntityDataFlagResting))
+		d.boolean(edCatLying, mobFlag(e, protocol.EntityDataFlagLayingDown))
+		d.boolean(edCatRelax, mobFlag(e, protocol.EntityDataFlagResting))
 	})
 	// Camel.DASH (19) and LAST_POSE_CHANGE_TICK (20): negative while the camel
 	// sits (isCamelSitting). -1 and 0 are ticks long past, so the client shows
 	// the pose without replaying the sit down or stand up animation.
 	for _, n := range []string{"minecraft:camel", "minecraft:camel_husk"} {
 		wrapExtra(n, func(d *mobData, e world.Entity) {
-			d.boolean(19, mobFlag(e, protocol.EntityDataFlagDash))
+			d.boolean(edCamelDash, mobFlag(e, protocol.EntityDataFlagDash))
 			tick := int64(0)
 			if mobBool(e, mobSitting.Sitting) {
 				tick = -1
 			}
-			d.long(20, tick)
+			d.long(edCamelLastPoseTick, tick)
 		})
 	}
 	// AbstractNautilus.DASH (20), after TamableAnimal's 18 and 19.
 	for _, n := range []string{"minecraft:nautilus", "minecraft:zombie_nautilus"} {
 		wrapExtra(n, func(d *mobData, e world.Entity) {
-			d.boolean(20, mobFlag(e, protocol.EntityDataFlagDash))
+			d.boolean(edNautilusDash, mobFlag(e, protocol.EntityDataFlagDash))
 		})
 	}
 }

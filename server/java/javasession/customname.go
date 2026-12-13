@@ -10,12 +10,7 @@ import (
 // A mob's or trader's name tag is the Java entity's custom name (Entity data 2 and 3). Players
 // get theirs through teams (applyNameTag) and floating text is a text display, so neither comes
 // here.
-const (
-	dataCustomName        = v778.DataCustomName
-	dataCustomNameVisible = v778.DataCustomNameVisible
-
-	dataTypeOptComponent = v778.SerializerOptionalComponent
-)
+const ()
 
 type nameTagged interface {
 	NameTag() string
@@ -54,8 +49,7 @@ func (s *Session) viewCustomName(e world.Entity, id int32) {
 
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(dataCustomName)
-	w.VarInt(dataTypeOptComponent)
+	dataEntry(w, s.ver, edEntityCustomName)
 	if tag == "" {
 		w.Bool(false)
 	} else {
@@ -63,8 +57,7 @@ func (s *Session) viewCustomName(e world.Entity, id int32) {
 		c := text.Legacy(tag, text.Bedrock)
 		c.Write(w)
 	}
-	w.Byte(dataCustomNameVisible)
-	w.VarInt(dataTypeBoolean)
+	dataEntry(w, s.ver, edEntityCustomNameVisible)
 	w.Bool(tag != "" && always)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

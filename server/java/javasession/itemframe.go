@@ -22,10 +22,7 @@ import (
 
 // Entity data of an item frame (ItemFrame.DATA_ITEM and DATA_ROTATION): 8 is the frame's
 // direction (HangingEntity.DATA_DIRECTION), which the spawn packet sets.
-const (
-	dataItemFrameItem     = 9
-	dataItemFrameRotation = 10
-)
+const ()
 
 // InvisibleFrame, if set, reports whether a frame is drawn without its frame on Java (only its
 // item shows), as an item frame made invisible is.
@@ -123,15 +120,12 @@ func (s *Session) showFrame(pos cube.Pos, f block.ItemFrame) {
 	w = s.packet()
 	w.VarInt(id)
 	if InvisibleFrame != nil && InvisibleFrame(f) {
-		w.Byte(dataSharedFlags)
-		w.VarInt(dataTypeByte)
+		dataEntry(w, s.ver, edEntitySharedFlags)
 		w.Byte(flagInvisible)
 	}
-	w.Byte(dataItemFrameItem)
-	w.VarInt(dataTypeItemStack)
+	dataEntry(w, s.ver, edItemFrameItem)
 	s.writeFrameItem(w, f.Item)
-	w.Byte(dataItemFrameRotation)
-	w.VarInt(dataTypeInt)
+	dataEntry(w, s.ver, edItemFrameRotation)
 	w.VarInt(int32(f.Rotations))
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

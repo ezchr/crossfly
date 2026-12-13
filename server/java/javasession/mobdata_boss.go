@@ -168,6 +168,7 @@ func init() {
 	set("wither", mobKind{extra: func(s *Session, d *mobData, e world.Entity, _ string) {
 		// WitherBoss.DATA_TARGET_A..C (16-18): the Java ids of the heads' targets, 0 for none;
 		// DATA_ID_INV (19): the invulnerable ticks (the spawn charge, the blue glow).
+		targets := [...]edField{edWitherTargetA, edWitherTargetB, edWitherTargetC}
 		for i, key := range []uint32{protocol.EntityDataKeyTargetA, protocol.EntityDataKeyTargetB, protocol.EntityDataKeyTargetC} {
 			var id int32
 			if v, ok := extraData(e, key); ok {
@@ -175,13 +176,13 @@ func init() {
 					id = s.handleJavaID(h)
 				}
 			}
-			d.varInt(byte(16+i), id)
+			d.varInt(targets[i], id)
 		}
 		var inv int32
 		if v, ok := extraData(e, protocol.EntityDataKeyInvulnerableTicks); ok {
 			inv, _ = v.(int32)
 		}
-		d.varInt(19, inv)
+		d.varInt(edWitherInvulnerable, inv)
 	}})
 	set("ender_dragon", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
 		// EnderDragon.DATA_PHASE (16): sitting (scanning, 6) on the podium, else the holding
@@ -194,7 +195,7 @@ func init() {
 			// The Java mob mode dragon knows its real phase.
 			phase = p.DragonPhase()
 		}
-		d.varInt(16, phase)
+		d.varInt(edDragonPhase, phase)
 	}})
 	set("warden", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
 		// Warden.CLIENT_ANGER_LEVEL (16): only drives the tendrils, so angry = 80.
@@ -202,7 +203,7 @@ func init() {
 		if mobBool(e, mobAngry.Angry) {
 			anger = 80
 		}
-		d.varInt(16, anger)
+		d.varInt(edWardenAnger, anger)
 	}})
 }
 

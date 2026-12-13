@@ -42,7 +42,6 @@ const (
 )
 
 // Entity data of a text display's background colour (TextDisplay.DATA_BACKGROUND_COLOR_ID).
-const dataTextBackground = 25
 
 var (
 	textModelsMu sync.RWMutex
@@ -113,30 +112,24 @@ func (s *Session) writeTextModel(e world.Entity, id int32, m *TextModel) {
 	w := s.packet()
 	w.VarInt(id)
 	if m.Billboard != 0 {
-		w.Byte(dataDisplayBillboard)
-		w.VarInt(dataTypeByte)
+		dataEntry(w, s.ver, edDisplayBillboard)
 		w.Byte(m.Billboard)
 	}
 	if m.FullBright {
-		w.Byte(dataDisplayBrightness)
-		w.VarInt(dataTypeInt)
+		dataEntry(w, s.ver, edDisplayBrightness)
 		w.VarInt(fullBrightness)
 	}
 	if f != 1 {
-		w.Byte(dataDisplayScale)
-		w.VarInt(dataTypeVector3)
+		dataEntry(w, s.ver, edDisplayScale)
 		w.Float32(f)
 		w.Float32(f)
 		w.Float32(f)
 	}
-	w.Byte(dataTextLineWidth)
-	w.VarInt(dataTypeInt)
+	dataEntry(w, s.ver, edTextDisplayLineWidth)
 	w.VarInt(1 << 16) // never wrapped
-	w.Byte(dataTextBackground)
-	w.VarInt(dataTypeInt)
+	dataEntry(w, s.ver, edTextDisplayBackground)
 	w.VarInt(m.Background)
-	w.Byte(dataTextText)
-	w.VarInt(dataTypeComponent)
+	dataEntry(w, s.ver, edTextDisplayText)
 	m.Text.Write(w)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
@@ -169,8 +162,7 @@ func (s *Session) remeasureTextModels() {
 	for _, id := range ids {
 		w := s.packet()
 		w.VarInt(id)
-		w.Byte(dataTextLineWidth)
-		w.VarInt(dataTypeInt)
+		dataEntry(w, s.ver, edTextDisplayLineWidth)
 		w.VarInt(width)
 		w.Byte(0xff)
 		s.queue(v778.ClientboundPlaySetEntityData, w)

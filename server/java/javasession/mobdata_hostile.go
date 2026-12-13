@@ -24,6 +24,6 @@ func phantomData(_ *Session, d *mobData, e world.Entity, _ string) {
 		return
 	}
 	if size := max(0, min(64, int32(math.Round((s.Scale()-1)/0.15)))); size > 0 {
-		d.varInt(16, size)
+		d.varInt(edPhantomSize, size)
 	}
 }

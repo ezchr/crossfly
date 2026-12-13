@@ -17,7 +17,7 @@ func celebrating(e world.Entity) bool {
 // illusioner raises its arms (IllagerArmPose.CELEBRATING) instead of
 // crossing them.
 func raiderData(_ *Session, d *mobData, e world.Entity, _ string) {
-	d.boolean(16, celebrating(e))
+	d.boolean(edRaiderCelebrating, celebrating(e))
 }
 
 // piglinData is Piglin.DATA_BABY_ID (17), DATA_IS_CHARGING_CROSSBOW (18) and
@@ -27,7 +27,7 @@ func raiderData(_ *Session, d *mobData, e world.Entity, _ string) {
 // DANCING). Its melee pose comes from the aggressive mob flag and the weapon
 // in its hand (PiglinArmPose.ATTACKING_WITH_MELEE_WEAPON).
 func piglinData(_ *Session, d *mobData, e world.Entity, _ string) {
-	d.boolean(17, mobBool(e, mobBaby.Baby))
-	d.boolean(18, mobBool(e, mobUsing.UsingItem))
-	d.boolean(19, celebrating(e))
+	d.boolean(edPiglinBaby, mobBool(e, mobBaby.Baby))
+	d.boolean(edPiglinCharging, mobBool(e, mobUsing.UsingItem))
+	d.boolean(edPiglinDancing, celebrating(e))
 }

@@ -48,14 +48,12 @@ func skinPartsOf(id uuid.UUID) byte {
 }
 
 // Avatar.DATA_PLAYER_MODE_CUSTOMISATION: the shown skin layers, a BYTE.
-const dataPlayerSkinParts = 16
 
 // sendSkinParts tells the client which skin layers a player shows.
 func (s *Session) sendSkinParts(entityID int32, parts byte) {
 	w := s.packet()
 	w.VarInt(entityID)
-	w.Byte(dataPlayerSkinParts)
-	w.VarInt(dataTypeByte)
+	dataEntry(w, s.ver, edAvatarSkinParts)
 	w.Byte(parts)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

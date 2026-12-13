@@ -73,18 +73,7 @@ func entityModelFor(e world.Entity) *EntityModel {
 // Entity data of the displays (26.2 and 26.3 ids): Entity.DATA_SHARED_FLAGS_ID, Display's
 // interpolation durations, translation and left rotation, and ItemDisplay's item.
 const (
-	dataSharedFlags         = 0
-	flagInvisible           = 0x20
-	dataDisplayTransformDur = 9
-	dataDisplayPosRotDur    = 10
-	dataDisplayTranslation  = 11
-	dataDisplayScale        = 12
-	dataDisplayLeftRotation = 13
-	dataItemDisplayItem     = 23
-	dataItemDisplayContext  = 24
-	dataTypeItemStack       = v778.SerializerItemStack
-	dataTypeVector3         = 39
-	dataTypeQuaternion      = 40
+	flagInvisible = 0x20
 )
 
 // viewModel draws e (Java id id) as its model, if it has one.
@@ -100,8 +89,7 @@ func (s *Session) viewModel(e world.Entity, id int32, pos mgl64.Vec3, rot cube.R
 	}
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(dataSharedFlags)
-	w.VarInt(dataTypeByte)
+	dataEntry(w, s.ver, edEntitySharedFlags)
 	w.Byte(flagInvisible)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
@@ -141,11 +129,9 @@ func (s *Session) viewModel(e world.Entity, id int32, pos mgl64.Vec3, rot cube.R
 		js.Add(jitem.CompItemModel)
 		w = s.packet()
 		w.VarInt(pid)
-		w.Byte(dataDisplayPosRotDur)
-		w.VarInt(dataTypeInt)
+		dataEntry(w, s.ver, edDisplayPosRotDur)
 		w.VarInt(3) // moves and turns are interpolated over 3 ticks, like the stand-in's
-		w.Byte(dataDisplayTranslation)
-		w.VarInt(dataTypeVector3)
+		dataEntry(w, s.ver, edDisplayTranslation)
 		off := p.Offset.Mul(f)
 		w.Float32(float32(off[0]))
 		w.Float32(float32(off[1]))
@@ -153,24 +139,20 @@ func (s *Session) viewModel(e world.Entity, id int32, pos mgl64.Vec3, rot cube.R
 		if f != 1 {
 			// An entity drawn at another size than its model (a projectile's Scale): every part
 			// with it.
-			w.Byte(dataDisplayScale)
-			w.VarInt(dataTypeVector3)
+			dataEntry(w, s.ver, edDisplayScale)
 			w.Float32(float32(f))
 			w.Float32(float32(f))
 			w.Float32(float32(f))
 		}
-		w.Byte(dataDisplayLeftRotation)
-		w.VarInt(dataTypeQuaternion)
+		dataEntry(w, s.ver, edDisplayLeftRotation)
 		w.Float32(float32(q[0]))
 		w.Float32(float32(q[1]))
 		w.Float32(float32(q[2]))
 		w.Float32(float32(q[3]))
-		w.Byte(dataItemDisplayItem)
-		w.VarInt(dataTypeItemStack)
+		dataEntry(w, s.ver, edItemDisplayItem)
 		js.EncodeFor(w, s.items().proto)
 		if p.Display != 0 {
-			w.Byte(dataItemDisplayContext)
-			w.VarInt(dataTypeByte)
+			dataEntry(w, s.ver, edItemDisplayContext)
 			w.Byte(p.Display)
 		}
 		w.Byte(0xff)
@@ -266,8 +248,7 @@ func (s *Session) setModelItem(e world.Entity, i int, itemModel string) {
 	js.Add(jitem.CompItemModel)
 	w := s.packet()
 	w.VarInt(ids[i])
-	w.Byte(dataItemDisplayItem)
-	w.VarInt(dataTypeItemStack)
+	dataEntry(w, s.ver, edItemDisplayItem)
 	js.EncodeFor(w, s.items().proto)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

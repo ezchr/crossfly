@@ -9,35 +9,14 @@ import (
 	"github.com/df-mc/dragonfly/server/world"
 	jitem "github.com/ezchr/go-mcjava/item"
 	v778 "github.com/ezchr/go-mcjava/v778"
-	"github.com/ezchr/go-mcjava/wire"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
-// Java entity data of mobs. 26.2 and 26.3 have the same layout (SynchedEntityData.defineId order
-// in both decompiles); JAVA_MOBS.md lists every index used.
 const (
-	// LivingEntity.DATA_LIVING_ENTITY_FLAGS: 0x01 using an item, 0x02 with the off hand.
-	dataLivingFlags = 8
-	// Mob.DATA_MOB_FLAGS_ID: 0x01 no AI, 0x02 left handed, 0x04 aggressive. A mob after a target
-	// is aggressive: an illager raises its weapon, a zombie holds its arms out, a skeleton its bow.
-	dataMobFlags      = 15
+	// Mob.DATA_MOB_FLAGS_ID bits: 0x04 aggressive. A mob after a target is aggressive: an illager
+	// raises its weapon, a zombie holds its arms out, a skeleton its bow.
 	mobFlagAggressive = 0x04
-
-	dataTypeLong            = v778.SerializerLong
-	dataTypeVillagerData    = v778.SerializerVillagerData
-	dataTypeCatVariant      = v778.SerializerCatVariant
-	dataTypeCatSound        = 22
-	dataTypeCowVariant      = 23
-	dataTypeCowSound        = 24
-	dataTypeWolfVariant     = v778.SerializerWolfVariant
-	dataTypeWolfSound       = 26
-	dataTypeFrogVariant     = v778.SerializerFrogVariant
-	dataTypePigVariant      = 28
-	dataTypePigSound        = 29
-	dataTypeChickenVariant  = 30
-	dataTypeChickenSound    = 31
-	dataTypePaintingVariant = v778.SerializerPaintingVariant
 )
 
 // Java equipment slots only animals have (EquipmentSlot ordinals, after equipHead).
@@ -45,34 +24,6 @@ const (
 	equipBody   = 6
 	equipSaddle = 7
 )
-
-// mobData collects set_entity_data entries.
-type mobData struct {
-	w *wire.Writer
-	n int
-}
-
-func (d *mobData) entry(index byte, serializer int32) {
-	d.w.Byte(index)
-	d.w.VarInt(serializer)
-	d.n++
-}
-
-func (d *mobData) byteVal(index, v byte) { d.entry(index, dataTypeByte); d.w.Byte(v) }
-func (d *mobData) boolean(index byte, v bool) {
-	d.entry(index, dataTypeBoolean)
-	d.w.Bool(v)
-}
-func (d *mobData) varInt(index byte, v int32)  { d.entry(index, dataTypeInt); d.w.VarInt(v) }
-func (d *mobData) long(index byte, v int64)    { d.entry(index, dataTypeLong); d.w.VarLong(v) }
-func (d *mobData) float(index byte, v float32) { d.entry(index, dataTypeFloat); d.w.Float32(v) }
-func (d *mobData) holder(index byte, serializer, id int32) {
-	if id < 0 {
-		return // unknown entry: the client keeps its default
-	}
-	d.entry(index, serializer)
-	d.w.VarInt(id)
-}
 
 // mobKind is the entity data a Java entity type has past the LivingEntity data.
 type mobKind struct {
@@ -126,21 +77,21 @@ func init() {
 	}
 	set := func(name string, k mobKind) { mobKinds["minecraft:"+name] = &k }
 	set("cow", mobKind{ageable: true, extra: func(s *Session, d *mobData, e world.Entity, _ string) {
-		s.climateVariant(d, e, 18, dataTypeCowVariant, "minecraft:cow_variant")
-		s.soundVariant(d, e, 19, dataTypeCowSound, "minecraft:cow")
+		s.climateVariant(d, e, edCowVariant, "minecraft:cow_variant")
+		s.soundVariant(d, e, edCowSound, "minecraft:cow")
 	}})
 	set("pig", mobKind{ageable: true, extra: func(s *Session, d *mobData, e world.Entity, _ string) {
-		s.climateVariant(d, e, 19, dataTypePigVariant, "minecraft:pig_variant")
-		s.soundVariant(d, e, 20, dataTypePigSound, "minecraft:pig")
+		s.climateVariant(d, e, edPigVariant, "minecraft:pig_variant")
+		s.soundVariant(d, e, edPigSound, "minecraft:pig")
 	}})
 	set("chicken", mobKind{ageable: true, extra: func(s *Session, d *mobData, e world.Entity, _ string) {
-		s.climateVariant(d, e, 18, dataTypeChickenVariant, "minecraft:chicken_variant")
-		s.soundVariant(d, e, 19, dataTypeChickenSound, "minecraft:chicken")
+		s.climateVariant(d, e, edChickenVariant, "minecraft:chicken_variant")
+		s.soundVariant(d, e, edChickenSound, "minecraft:chicken")
 	}})
 	set("sheep", mobKind{ageable: true, extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
 		// Sheep.DATA_WOOL_ID: the dye id in the low 4 bits (the same ids on both editions), 0x10 sheared.
 		wool := byte(mobInt(e, mobColour.Colour, 0)) & 0x0f
-		d.byteVal(18, wool|bit(mobBool(e, mobSheared.Sheared), 0x10))
+		d.byteVal(edSheepWool, wool|bit(mobBool(e, mobSheared.Sheared), 0x10))
 	}})
 	set("copper_golem", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
 		// CopperGolem.DATA_WEATHER_STATE (WeatherState ids: unaffected, exposed, weathered, oxidized) and
@@ -149,40 +100,37 @@ func init() {
 		// taking from and putting into chests from the latter.
 		weather := map[string]int32{"exposed": 1, "weathered": 2, "oxidized": 3}
 		state := map[string]int32{"take": 1, "take_fail": 2, "put": 3, "put_fail": 4}
-		const dataTypeCopperGolemState, dataTypeWeatheringCopperState = 37, 38 // EntityDataSerializers ids
-		d.entry(16, dataTypeWeatheringCopperState)
-		d.w.VarInt(weather[mobProperty(e, "minecraft:oxidation_level")])
-		d.entry(17, dataTypeCopperGolemState)
-		d.w.VarInt(state[mobProperty(e, "minecraft:chest_interaction")])
+		d.varInt(edCopperGolemWeather, weather[mobProperty(e, "minecraft:oxidation_level")])
+		d.varInt(edCopperGolemState, state[mobProperty(e, "minecraft:chest_interaction")])
 	}})
 	set("frog", mobKind{ageable: true, extra: func(s *Session, d *mobData, e world.Entity, _ string) {
 		if v, ok := mobAs[mobVariant](e); ok {
-			d.holder(18, dataTypeFrogVariant, s.syncedEntry("minecraft:frog_variant", nth(bedrockFrogVariant, v.Variant())))
+			d.holder(edFrogVariant, s.syncedEntry("minecraft:frog_variant", nth(bedrockFrogVariant, v.Variant())))
 		}
 	}})
 	mobKinds["minecraft:cat"].extra = func(s *Session, d *mobData, e world.Entity, _ string) {
 		if v, ok := mobAs[mobVariant](e); ok {
-			d.holder(20, dataTypeCatVariant, s.syncedEntry("minecraft:cat_variant", nth(bedrockCatVariant, v.Variant())))
+			d.holder(edCatVariant, s.syncedEntry("minecraft:cat_variant", nth(bedrockCatVariant, v.Variant())))
 		}
 		if c, ok := mobAs[mobColour](e); ok {
-			d.varInt(23, c.Colour()) // collar, drawn only when tame
+			d.varInt(edCatCollar, c.Colour()) // collar, drawn only when tame
 		}
-		s.soundVariant(d, e, 24, dataTypeCatSound, "minecraft:cat")
+		s.soundVariant(d, e, edCatSound, "minecraft:cat")
 	}
 	mobKinds["minecraft:wolf"].extra = func(s *Session, d *mobData, e world.Entity, _ string) {
 		if c, ok := mobAs[mobColour](e); ok {
-			d.varInt(21, c.Colour()) // collar
+			d.varInt(edWolfCollar, c.Colour()) // collar
 		}
 		// Wolf.DATA_ANGER_END_TIME: angry while it is past the client's game time.
-		d.long(22, angerEndTime(e))
+		d.long(edWolfAnger, angerEndTime(e))
 		if v, ok := mobAs[mobVariant](e); ok {
-			d.holder(23, dataTypeWolfVariant, s.syncedEntry("minecraft:wolf_variant", nth(bedrockWolfVariant, v.Variant())))
+			d.holder(edWolfVariant, s.syncedEntry("minecraft:wolf_variant", nth(bedrockWolfVariant, v.Variant())))
 		}
-		s.soundVariant(d, e, 24, dataTypeWolfSound, "minecraft:wolf")
+		s.soundVariant(d, e, edWolfSound, "minecraft:wolf")
 	}
-	mobKinds["minecraft:parrot"].extra = intVariant(20) // the same ids: red_blue, blue, green, yellow_blue, gray
-	set("rabbit", mobKind{ageable: true, extra: intVariant(18)})
-	set("mooshroom", mobKind{ageable: true, extra: intVariant(18)})
+	mobKinds["minecraft:parrot"].extra = intVariant(edParrotVariant) // the same ids: red_blue, blue, green, yellow_blue, gray
+	set("rabbit", mobKind{ageable: true, extra: intVariant(edRabbitType)})
+	set("mooshroom", mobKind{ageable: true, extra: intVariant(edMooshroomType)})
 	mobKinds["minecraft:llama"].extra = llamaData
 	mobKinds["minecraft:trader_llama"].extra = llamaData
 	set("axolotl", mobKind{ageable: true, extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
@@ -195,7 +143,7 @@ func init() {
 			case 3:
 				n = 1
 			}
-			d.varInt(18, n)
+			d.varInt(edAxolotlVariant, n)
 		}
 	}})
 	mobKinds["minecraft:horse"].extra = func(_ *Session, d *mobData, e world.Entity, _ string) {
@@ -203,38 +151,33 @@ func init() {
 		_, hasM := mobAs[mobMarkVariant](e)
 		if hasV || hasM {
 			// Horse.DATA_ID_TYPE_VARIANT: colour | markings << 8, the same numbers on both editions.
-			d.varInt(19, mobInt(e, mobVariant.Variant, 0)&0xff|(mobInt(e, mobMarkVariant.MarkVariant, 0)&0xff)<<8)
+			d.varInt(edHorseVariant, mobInt(e, mobVariant.Variant, 0)&0xff|(mobInt(e, mobMarkVariant.MarkVariant, 0)&0xff)<<8)
 		}
 	}
 	set("fox", mobKind{ageable: true, extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
 		if v, ok := mobAs[mobVariant](e); ok {
-			d.varInt(18, v.Variant()) // 0 red, 1 snow
+			d.varInt(edFoxType, v.Variant()) // 0 red, 1 snow
 		}
 		sneaking := mobBool(e, mobSneaking.Sneaking)
-		d.byteVal(19, bit(mobBool(e, mobSitting.Sitting), 0x01)|bit(sneaking, 0x04))
+		d.byteVal(edFoxFlags, bit(mobBool(e, mobSitting.Sitting), 0x01)|bit(sneaking, 0x04))
 	}})
 	set("panda", mobKind{ageable: true, extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
 		if v, ok := mobAs[mobVariant](e); ok {
 			// Bedrock sends only the gene shown: both Java genes get it, so recessive ones show too.
 			g := byte(v.Variant())
-			d.byteVal(21, g)
-			d.byteVal(22, g)
+			d.byteVal(edPandaMainGene, g)
+			d.byteVal(edPandaHiddenGene, g)
 		}
 	}})
 	set("villager", mobKind{ageable: true, extra: func(s *Session, d *mobData, e world.Entity, bedrock string) {
 		if bedrock == "minecraft:villager_v2" {
-			villagerData(d, e, 19)
+			villagerData(d, e, edVillagerData)
 		}
 	}})
 	set("zombie_villager", mobKind{zombie: true, extra: func(s *Session, d *mobData, e world.Entity, bedrock string) {
-		// 26.4 added the zombie's frostbite conversion flag at 19, after the drowned one.
-		i := byte(19)
-		if s.ver.Protocol >= 778 {
-			i = 20
-		}
-		d.boolean(i, mobBool(e, mobConverting.Converting))
+		d.boolean(edZombieVillagerConverting, mobBool(e, mobConverting.Converting))
 		if bedrock == "minecraft:zombie_villager_v2" {
-			villagerData(d, e, i+1)
+			villagerData(d, e, edZombieVillagerData)
 		}
 	}})
 	set("tropical_fish", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
@@ -246,7 +189,7 @@ func init() {
 		pattern := mobInt(e, mobMarkVariant.MarkVariant, 0) & 0xff
 		base := mobInt(e, mobColour.Colour, 0) & 0xff
 		patternColour := mobInt(e, mobColour2.Colour2, 0) & 0xff
-		d.varInt(17, shape|pattern<<8|base<<16|patternColour<<24)
+		d.varInt(edTropicalFishVariant, shape|pattern<<8|base<<16|patternColour<<24)
 	}})
 	set("shulker", mobKind{extra: shulkerData})
 	set("salmon", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
@@ -259,28 +202,28 @@ func init() {
 			case v > 1.25:
 				t = 2
 			}
-			d.varInt(17, t)
+			d.varInt(edSalmonType, t)
 		}
 	}})
 	set("skeleton", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
-		d.boolean(16, mobBool(e, mobShaking.Shaking)) // turning into a stray
+		d.boolean(edSkeletonStray, mobBool(e, mobShaking.Shaking)) // turning into a stray
 	}})
 	set("bogged", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
-		d.boolean(16, mobBool(e, mobSheared.Sheared))
+		d.boolean(edBoggedSheared, mobBool(e, mobSheared.Sheared))
 	}})
 	set("creeper", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
 		swell := int32(-1)
 		if mobBool(e, mobIgnited.Ignited) {
 			swell = 1
 		}
-		d.varInt(16, swell)
-		d.boolean(17, mobBool(e, mobCharged.Charged) || mobBool(e, mobPowered.Powered))
+		d.varInt(edCreeperSwell, swell)
+		d.boolean(edCreeperPowered, mobBool(e, mobCharged.Charged) || mobBool(e, mobPowered.Powered))
 	}})
 	set("snow_golem", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
-		d.byteVal(16, bit(!mobBool(e, mobSheared.Sheared), 0x10)) // 0x10 wears its pumpkin
+		d.byteVal(edSnowGolemPumpkin, bit(!mobBool(e, mobSheared.Sheared), 0x10)) // 0x10 wears its pumpkin
 	}})
 	set("strider", mobKind{ageable: true, extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
-		d.boolean(19, mobBool(e, mobShaking.Shaking)) // cold, out of lava
+		d.boolean(edStriderSuffocating, mobBool(e, mobShaking.Shaking)) // cold, out of lava
 	}})
 	set("enderman", mobKind{extra: endermanData})
 	set("pillager", mobKind{extra: pillagerData})
@@ -289,17 +232,17 @@ func init() {
 	set("vindicator", mobKind{extra: raiderData})
 	set("ravager", mobKind{extra: raiderData})
 	set("bee", mobKind{ageable: true, extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
-		d.long(19, angerEndTime(e))
+		d.long(edBeeAnger, angerEndTime(e))
 	}})
 	set("piglin", mobKind{extra: piglinData})
 	set("zoglin", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
-		d.boolean(16, mobBool(e, mobBaby.Baby))
+		d.boolean(edZoglinBaby, mobBool(e, mobBaby.Baby))
 	}})
 	set("ghast", mobKind{extra: ghastData})
 	set("blaze", mobKind{extra: blazeData})
 	set("witch", mobKind{extra: func(_ *Session, d *mobData, e world.Entity, _ string) {
 		raiderData(nil, d, e, "")
-		d.boolean(17, mobBool(e, mobUsing.UsingItem)) // drinking a potion
+		d.boolean(edWitchUsing, mobBool(e, mobUsing.UsingItem)) // drinking a potion
 	}})
 
 	set("fishing_bobber", mobKind{notMob: true, extra: func(s *Session, d *mobData, e world.Entity, _ string) {
@@ -311,17 +254,17 @@ func init() {
 				id = j + 1
 			}
 		}
-		d.varInt(8, id)
-		d.boolean(9, false)
+		d.varInt(edFishingHooked, id)
+		d.boolean(edFishingBiting, false)
 	}})
 	set("wither_skull", mobKind{notMob: true, extra: func(_ *Session, d *mobData, _ world.Entity, bedrock string) {
-		d.boolean(8, bedrock == "minecraft:wither_skull_dangerous") // the blue skull
+		d.boolean(edWitherSkullDangerous, bedrock == "minecraft:wither_skull_dangerous") // the blue skull
 	}})
 	set("painting", mobKind{notMob: true, extra: func(s *Session, d *mobData, e world.Entity, _ string) {
 		if m, ok := mobAs[paintingMotive](e); ok {
 			// Painting.DATA_PAINTING_VARIANT_ID is a holder: registry id + 1 (0 an inline variant).
 			if id := s.syncedEntry("minecraft:painting_variant", paintingVariantName(m.Motive())); id >= 0 {
-				d.holder(9, dataTypePaintingVariant, id+1)
+				d.holder(edPaintingVariant, id+1)
 			}
 		}
 	}})
@@ -335,11 +278,11 @@ func bit(v bool, b byte) byte {
 	return 0
 }
 
-// intVariant writes the Bedrock Variant unchanged as the INT at index.
-func intVariant(index byte) func(*Session, *mobData, world.Entity, string) {
+// intVariant writes the Bedrock Variant unchanged as the INT field f.
+func intVariant(f edField) func(*Session, *mobData, world.Entity, string) {
 	return func(_ *Session, d *mobData, e world.Entity, _ string) {
 		if v, ok := mobAs[mobVariant](e); ok {
-			d.varInt(index, v.Variant())
+			d.varInt(f, v.Variant())
 		}
 	}
 }
@@ -349,34 +292,36 @@ func intVariant(index byte) func(*Session, *mobData, world.Entity, string) {
 func llamaData(s *Session, d *mobData, e world.Entity, typ string) {
 	if x, ok := e.(interface{ ExtraActorData() map[uint32]any }); ok {
 		if v, ok := x.ExtraActorData()[protocol.EntityDataKeyStrength].(int32); ok {
-			d.varInt(20, v)
+			d.varInt(edLlamaStrength, v)
 		}
 	}
-	intVariant(21)(s, d, e, typ)
+	intVariant(edLlamaVariant)(s, d, e, typ)
 }
 
 // cubeData is a slime's or magma cube's size (AbstractCubeMob.ID_SIZE): the Bedrock Variant is the
 // size, 1, 2 or 4.
 func cubeData(_ *Session, d *mobData, e world.Entity, _ string) {
 	if v, ok := mobAs[mobVariant](e); ok {
-		d.varInt(18, max(1, v.Variant()))
+		d.varInt(edCubeSize, max(1, v.Variant()))
 	}
 }
 
 // spiderData is a spider's flags (Spider.DATA_FLAGS_ID): 0x01 climbing a wall.
 func spiderData(_ *Session, d *mobData, e world.Entity, _ string) {
-	d.byteVal(16, bit(mobBool(e, mobClimbing.Climbing), 0x01))
+	d.byteVal(edSpiderFlags, bit(mobBool(e, mobClimbing.Climbing), 0x01))
 }
 
-// villagerData writes VILLAGER_DATA at index: type, profession and level, from the Bedrock
+// villagerData writes the VILLAGER_DATA field f: type, profession and level, from the Bedrock
 // villager_v2 MarkVariant, Variant and TradeTier.
-func villagerData(d *mobData, e world.Entity, index byte) {
+func villagerData(d *mobData, e world.Entity, f edField) {
 	typ, ok := javaVillagerType[nth(bedrockVillagerType, mobInt(e, mobMarkVariant.MarkVariant, 0))]
 	if !ok {
 		typ = javaVillagerType["plains"]
 	}
 	prof := javaVillagerProfession[nth(bedrockVillagerProfession, mobInt(e, mobVariant.Variant, 0))] // none if unknown
-	d.entry(index, dataTypeVillagerData)
+	if !d.head(f) {
+		return
+	}
 	d.w.VarInt(typ)
 	d.w.VarInt(prof)
 	d.w.VarInt(max(1, mobInt(e, mobTradeTier.TradeTier, 0)+1))
@@ -402,14 +347,14 @@ func (s *Session) syncedEntry(registry, entry string) int32 {
 
 // climateVariant writes a cow, pig or chicken variant from the Bedrock actor property
 // minecraft:climate_variant (temperate, warm, cold: the Java variant names).
-func (s *Session) climateVariant(d *mobData, e world.Entity, index byte, serializer int32, registry string) {
+func (s *Session) climateVariant(d *mobData, e world.Entity, f edField, registry string) {
 	if v := mobProperty(e, "minecraft:climate_variant"); v != "" {
-		d.holder(index, serializer, s.syncedEntry(registry, v))
+		d.holder(f, s.syncedEntry(registry, v))
 	}
 }
 
 // soundVariant writes a mob's sound variant from the Bedrock actor property minecraft:sound_variant.
-func (s *Session) soundVariant(d *mobData, e world.Entity, index byte, serializer int32, mob string) {
+func (s *Session) soundVariant(d *mobData, e world.Entity, f edField, mob string) {
 	v := mobProperty(e, "minecraft:sound_variant")
 	if v == "" {
 		return
@@ -417,32 +362,33 @@ func (s *Session) soundVariant(d *mobData, e world.Entity, index byte, serialize
 	if j, ok := bedrockSoundVariant[mob][v]; ok {
 		v = j
 	}
-	d.holder(index, serializer, s.syncedEntry(mob+"_sound_variant", v))
+	d.holder(f, s.syncedEntry(mob+"_sound_variant", v))
 }
 
 // writeMobData writes the entity data of e as a Java entity of kind k.
 func (s *Session) writeMobData(d *mobData, k *mobKind, e world.Entity, bedrock string) {
 	if !k.notMob {
 		if h, ok := mobAs[mobHealth](e); ok {
-			d.float(dataLivingHealth, float32(h.Health()))
+			d.float(edLivingHealth, float32(h.Health()))
 		}
 		aggressive := mobBool(e, mobAggressive.Aggressive) || mobBool(e, mobAngry.Angry)
-		d.byteVal(dataMobFlags, bit(aggressive, mobFlagAggressive))
+		d.byteVal(edMobFlags, bit(aggressive, mobFlagAggressive))
 	}
-	if k.ageable || k.zombie {
-		d.boolean(16, mobBool(e, mobBaby.Baby))
+	if k.ageable {
+		d.boolean(edAgeableBaby, mobBool(e, mobBaby.Baby))
 	}
 	if k.zombie {
-		d.boolean(18, mobBool(e, mobShaking.Shaking)) // turning into a drowned
+		d.boolean(edZombieBaby, mobBool(e, mobBaby.Baby))
+		d.boolean(edZombieDrowned, mobBool(e, mobShaking.Shaking)) // turning into a drowned
 	}
 	if k.tamable {
-		d.byteVal(18, bit(mobBool(e, mobSitting.Sitting), 0x01)|bit(mobBool(e, mobTamed.Tamed), 0x04))
+		d.byteVal(edTamableFlags, bit(mobBool(e, mobSitting.Sitting), 0x01)|bit(mobBool(e, mobTamed.Tamed), 0x04))
 	}
 	if k.horse {
-		d.byteVal(18, horseFlags(e))
+		d.byteVal(edHorseFlags, horseFlags(e))
 	}
 	if k.chested {
-		d.boolean(19, mobBool(e, mobChested.Chested))
+		d.boolean(edChestedHorseChest, mobBool(e, mobChested.Chested))
 	}
 	if k.extra != nil {
 		k.extra(s, d, e, bedrock)
@@ -463,7 +409,7 @@ func (s *Session) viewMobData(e world.Entity, id int32) {
 	w := s.packet()
 	w.VarInt(id)
 	start := len(w.B)
-	d := mobData{w: w}
+	d := mobData{w: w, v: s.ver}
 	s.writeMobData(&d, k, e, bedrockName(e))
 	body := w.B[start:]
 	s.entMu.Lock()

@@ -10,10 +10,6 @@ import (
 // head, body, arms and legs. The angles are those of Bedrock's pose animations, which Java reads
 // the same way (Bedrock's default pose is Java's default pose).
 const (
-	dataArmourStandFlags = 15 // ArmorStand.DATA_CLIENT_FLAGS
-	dataArmourStandHead  = 16 // then body, left arm, right arm, left leg, right leg
-	dataTypeRotations    = v778.SerializerRotations
-
 	armourStandShowArms       = 0x04 // Bedrock armour stands always have arms
 	entityEventArmourStandHit = 32
 )
@@ -62,12 +58,10 @@ func (s *Session) viewArmourStand(e world.Entity, id int32) {
 	}
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(dataArmourStandFlags)
-	w.VarInt(dataTypeByte)
+	dataEntry(w, s.ver, edArmorStandFlags)
 	w.Byte(armourStandShowArms)
 	for i, r := range pose {
-		w.Byte(byte(dataArmourStandHead + i))
-		w.VarInt(dataTypeRotations)
+		dataEntry(w, s.ver, armourStandPoseFields[i])
 		w.Float32(r[0])
 		w.Float32(r[1])
 		w.Float32(r[2])
@@ -83,3 +77,7 @@ func (s *Session) viewArmourStand(e world.Entity, id int32) {
 		s.queue(v778.ClientboundPlayEntityEvent, w)
 	}
 }
+
+// armourStandPoseFields are the ArmorStand ROTATIONS fields in the order of an armourStandPoses entry.
+var armourStandPoseFields = [...]edField{edArmorStandHeadPose, edArmorStandBodyPose, edArmorStandLeftArmPose,
+	edArmorStandRightArmPose, edArmorStandLeftLegPose, edArmorStandRightLegPose}

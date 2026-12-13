@@ -19,11 +19,6 @@ import (
 
 // Entity data of a firework_rocket (Entity's, then FireworkRocketEntity's).
 const (
-	dataSilent             = v778.DataSilent                    // Entity.DATA_SILENT
-	dataFireworkItem       = v778.DataFireworkItem              // FireworkRocketEntity.DATA_ID_FIREWORKS_ITEM
-	dataFireworkAttachedTo = v778.DataFireworkAttached          // FireworkRocketEntity.DATA_ATTACHED_TO_TARGET
-	dataTypeOptUnsignedInt = v778.SerializerOptionalUnsignedInt // OPTIONAL_UNSIGNED_INT: the value plus one, 0 for none
-
 	entityEventFireworksExplode = 17
 )
 
@@ -33,15 +28,12 @@ const (
 func (s *Session) viewFirework(fb *entity.FireworkBehaviour, id int32) {
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(dataSilent)
-	w.VarInt(dataTypeBoolean)
+	dataEntry(w, s.ver, edEntitySilent)
 	w.Bool(true)
-	w.Byte(dataFireworkItem)
-	w.VarInt(dataTypeItemStack)
+	dataEntry(w, s.ver, edFireworkItem)
 	s.writeStack(w, item.NewStack(fb.Firework(), 1))
 	if attached, ok := s.fireworkTarget(fb); ok {
-		w.Byte(dataFireworkAttachedTo)
-		w.VarInt(dataTypeOptUnsignedInt)
+		dataEntry(w, s.ver, edFireworkAttached)
 		w.VarInt(attached + 1)
 	}
 	w.Byte(0xff)

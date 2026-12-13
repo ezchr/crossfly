@@ -19,18 +19,12 @@ import (
 // colour that they see.
 
 // Entity data of an interaction (Interaction 8-10) and of a block display's block (BlockDisplay 23).
-const (
-	dataInteractionWidth    = 8
-	dataInteractionHeight   = 9
-	dataInteractionResponse = 10
-	dataBlockDisplayBlock   = 23
-	dataTypeBlockState      = 14
-)
+const ()
 
 // cushionStandIn reports if the client has no cushions: An older protocol, or an older client whose packets a
 // proxy translates (its core pack says which version it is).
 func (s *Session) cushionStandIn() bool {
-	if s.ver.Protocol < 777 {
+	if dataIndex(s.ver, edCushionColour) < 0 { // a version without cushions
 		return true
 	}
 	return s.jp != nil && javaVersionBefore(s.jp.Info.CoreVersion, 26, 3)
@@ -76,14 +70,11 @@ func (s *Session) viewCushionStandIn(c *entity.Cushion) {
 	s.queue(v778.ClientboundPlayAddEntity, w)
 	w = s.packet()
 	w.VarInt(id)
-	w.Byte(dataInteractionWidth)
-	w.VarInt(dataTypeFloat)
+	dataEntry(w, s.ver, edInteractionWidth)
 	w.Float32(1)
-	w.Byte(dataInteractionHeight)
-	w.VarInt(dataTypeFloat)
+	dataEntry(w, s.ver, edInteractionHeight)
 	w.Float32(0.25)
-	w.Byte(dataInteractionResponse) // the arm swings on a right click, as on a cushion
-	w.VarInt(dataTypeBoolean)
+	dataEntry(w, s.ver, edInteractionResponse) // the arm swings on a right click, as on a cushion
 	w.Bool(true)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
@@ -108,13 +99,11 @@ func (s *Session) viewCushionStandIn(c *entity.Cushion) {
 	}
 	w = s.packet()
 	w.VarInt(did)
-	w.Byte(dataDisplayTranslation) // a block display draws the block from its corner: centre it
-	w.VarInt(dataTypeVector3)
+	dataEntry(w, s.ver, edDisplayTranslation) // a block display draws the block from its corner: centre it
 	w.Float32(-0.5)
 	w.Float32(0)
 	w.Float32(-0.5)
-	w.Byte(dataBlockDisplayBlock)
-	w.VarInt(dataTypeBlockState)
+	dataEntry(w, s.ver, edBlockDisplayBlock)
 	w.VarInt(state)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

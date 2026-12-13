@@ -20,10 +20,6 @@ const nameDisplayLift = 0.25
 
 // Entity data of a display (Display 8-22) and of a text display's text (TextDisplay 23-27).
 const (
-	dataDisplayBrightness = 16
-	dataTextOpacity       = 26
-	dataTextFlags         = 27
-
 	fullBrightness     = 15<<4 | 15<<20 // block light and sky light, both 15
 	textFlagSeeThrough = 0x02
 	sneakTextOpacity   = 0x20 // the alpha vanilla draws a sneaking player's name with
@@ -123,17 +119,13 @@ func (s *Session) viewNameDisplay(p *player.Player) {
 	w := s.packet()
 	w.VarInt(id)
 	if created {
-		w.Byte(dataDisplayBillboard)
-		w.VarInt(dataTypeByte)
+		dataEntry(w, s.ver, edDisplayBillboard)
 		w.Byte(billboardCenter)
-		w.Byte(dataTextLineWidth)
-		w.VarInt(dataTypeInt)
+		dataEntry(w, s.ver, edTextDisplayLineWidth)
 		w.VarInt(1000)
-		w.Byte(dataDisplayBrightness)
-		w.VarInt(dataTypeInt)
+		dataEntry(w, s.ver, edDisplayBrightness)
 		w.VarInt(fullBrightness)
-		w.Byte(dataDisplayTranslation)
-		w.VarInt(dataTypeVector3)
+		dataEntry(w, s.ver, edDisplayTranslation)
 		w.Float32(0)
 		w.Float32(nameDisplayLift)
 		w.Float32(0)
@@ -144,15 +136,12 @@ func (s *Session) viewNameDisplay(p *player.Player) {
 	if sneak {
 		flags, opacity = 0, sneakTextOpacity
 	}
-	w.Byte(dataTextFlags)
-	w.VarInt(dataTypeByte)
+	dataEntry(w, s.ver, edTextDisplayFlags)
 	w.Byte(flags)
-	w.Byte(dataTextOpacity)
-	w.VarInt(dataTypeByte)
+	dataEntry(w, s.ver, edTextDisplayOpacity)
 	w.Byte(opacity)
 	c := text.Legacy(txt, text.Bedrock)
-	w.Byte(dataTextText)
-	w.VarInt(dataTypeComponent)
+	dataEntry(w, s.ver, edTextDisplayText)
 	c.Write(w)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

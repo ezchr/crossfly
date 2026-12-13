@@ -15,12 +15,6 @@ import (
 // runs after the one in mobdata.go (files init in name order) and sets the extra data of the
 // entries it made, which keeps their ageable data.
 
-// EntityDataSerializers.SNIFFER_STATE and ARMADILLO_STATE (registration order, 26.3).
-const (
-	dataTypeSnifferState   = 35
-	dataTypeArmadilloState = 36
-)
-
 // Sniffer.State ids.
 const (
 	snifferIdling    = 0
@@ -40,19 +34,6 @@ const (
 	armadilloUnrolling = 3
 )
 
-// Entity data indexes: Animal (AgeableMob 16 baby, 17 age locked) types start at 18, Monster
-// types after Mob's 15 at 16.
-const (
-	snifferStateIndex   = 18 // Sniffer.DATA_STATE; DATA_DROP_SEED_AT_TICK (19) is server only
-	armadilloStateIndex = 18 // Armadillo.ARMADILLO_STATE
-	creakingCanMove     = 16 // Creaking.CAN_MOVE
-	creakingActive      = 17 // Creaking.IS_ACTIVE
-	creakingTearingDown = 18 // Creaking.IS_TEARING_DOWN; HOME_POS (19) is not sent
-)
-
-// HappyGhast.STAYS_STILL (Animal types start at 18; 18 is IS_LEASH_HOLDER).
-const happyGhastStaysStill = 19
-
 // armadilloPeekEvent is EntityEvent 64: the client plays the peek of a SCARED armadillo.
 const armadilloPeekEvent = 64
 
@@ -61,8 +42,7 @@ func init() {
 		if _, ok := mobAs[mobExtraFlags](e); !ok {
 			return // not a definition mob (no goal flags)
 		}
-		d.entry(snifferStateIndex, dataTypeSnifferState)
-		d.w.VarInt(snifferState(e))
+		d.varInt(edSnifferState, snifferState(e))
 	}
 	mobKinds["minecraft:armadillo"].extra = func(s *Session, d *mobData, e world.Entity, _ string) {
 		st := mobProperty(e, "minecraft:armadillo_state")
@@ -70,8 +50,7 @@ func init() {
 			return
 		}
 		// The state is the last entry written: armadilloSent reads it back from the end.
-		d.entry(armadilloStateIndex, dataTypeArmadilloState)
-		d.w.VarInt(s.armadilloState(e, st))
+		d.varInt(edArmadilloState, s.armadilloState(e, st))
 		s.armadilloPeek(e, st == "rolled_up_peeking")
 	}
 	mobKinds["minecraft:happy_ghast"].extra = func(_ *Session, d *mobData, e world.Entity, _ string) {
@@ -80,7 +59,7 @@ func init() {
 		}
 		// Bedrock minecraft:is_collidable comes with adult_immobile (a player on top): Java
 		// staysStill, which makes the client collide with it and line its body up with an axis.
-		d.boolean(happyGhastStaysStill, mobFlag(e, protocol.EntityDataFlagCollidable))
+		d.boolean(edHappyGhastStaysStill, mobFlag(e, protocol.EntityDataFlagCollidable))
 	}
 	mobKinds["minecraft:creaking"].extra = func(_ *Session, d *mobData, e world.Entity, _ string) {
 		st := mobProperty(e, "minecraft:creaking_state")
@@ -99,9 +78,9 @@ func init() {
 		case "twitching", "crumbling":
 			move, tearing = false, true
 		}
-		d.boolean(creakingCanMove, move)
-		d.boolean(creakingActive, active)
-		d.boolean(creakingTearingDown, tearing)
+		d.boolean(edCreakingCanMove, move)
+		d.boolean(edCreakingActive, active)
+		d.boolean(edCreakingTearingDown, tearing)
 	}
 }
 
@@ -164,7 +143,8 @@ func (s *Session) armadilloSent(e world.Entity) (int32, bool) {
 	b := s.mobData[id]
 	s.entMu.Unlock()
 	n := len(b)
-	if n < 3 || b[n-3] != armadilloStateIndex || b[n-2] != dataTypeArmadilloState {
+	i, ser, ok := s.ver.EntityDataField(edArmadilloState.class, edArmadilloState.field)
+	if !ok || n < 3 || b[n-3] != i || int32(b[n-2]) != ser {
 		return 0, false
 	}
 	return int32(b[n-1]), true

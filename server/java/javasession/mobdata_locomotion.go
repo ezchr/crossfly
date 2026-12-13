@@ -15,7 +15,7 @@ func init() {
 	}
 	// Pufferfish.PUFF_STATE (17): the Bedrock variant 0..2 is the same puff
 	// state.
-	mobKinds["minecraft:pufferfish"] = &mobKind{extra: intVariant(17)}
+	mobKinds["minecraft:pufferfish"] = &mobKind{extra: intVariant(edPufferfishPuff)}
 	if k, ok := mobKinds["minecraft:axolotl"]; ok {
 		variant := k.extra
 		k.extra = func(s *Session, d *mobData, e world.Entity, bedrock string) {
@@ -25,7 +25,7 @@ func init() {
 			// Axolotl.DATA_PLAYING_DEAD, after the variant (18); only for
 			// entities that carry actor flags (vanilla mobs).
 			if _, ok := mobAs[interface{ ExtraActorFlags() [3]uint64 }](e); ok {
-				d.boolean(19, mobActorFlag(e, protocol.EntityDataFlagPlayingDead))
+				d.boolean(edAxolotlPlayingDead, mobActorFlag(e, protocol.EntityDataFlagPlayingDead))
 			}
 		}
 	}
@@ -48,7 +48,7 @@ func mobActorFlag(e world.Entity, flag uint8) bool {
 // guardianData is Guardian.DATA_ID_MOVING (16, spikes in while swimming) and
 // DATA_ID_ATTACK_TARGET (17, the beam target, 0 for none).
 func guardianData(s *Session, d *mobData, e world.Entity, _ string) {
-	d.boolean(16, mobActorFlag(e, protocol.EntityDataFlagMoving))
+	d.boolean(edGuardianMoving, mobActorFlag(e, protocol.EntityDataFlagMoving))
 	var target int32
 	if t, ok := mobAs[interface{ TargetEntity() *world.EntityHandle }](e); ok {
 		if h := t.TargetEntity(); h != nil {
@@ -61,5 +61,5 @@ func guardianData(s *Session, d *mobData, e world.Entity, _ string) {
 			}
 		}
 	}
-	d.varInt(17, target)
+	d.varInt(edGuardianTarget, target)
 }

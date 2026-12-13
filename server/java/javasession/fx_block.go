@@ -233,11 +233,9 @@ func (s *Session) ViewEntityWake(e world.Entity) {
 	s.animate(id, 0) // WAKE_UP
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(metaPose)
-	w.VarInt(dataTypePose)
+	dataEntry(w, s.ver, edEntityPose)
 	w.VarInt(poseStandingID)
-	w.Byte(metaSleepingPos)
-	w.VarInt(dataTypeOptBlockPos)
+	dataEntry(w, s.ver, edLivingSleepingPos)
 	w.Bool(false)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

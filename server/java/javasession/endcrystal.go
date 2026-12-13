@@ -28,14 +28,12 @@ func (s *Session) viewEndCrystal(e world.Entity, id int32) bool {
 	target, hasTarget := b.BeamTarget()
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(8)
-	w.VarInt(dataTypeOptBlockPos)
+	dataEntry(w, s.ver, edEndCrystalBeam)
 	w.Bool(hasTarget)
 	if hasTarget {
 		w.Position(target[0], target[1], target[2])
 	}
-	w.Byte(9)
-	w.VarInt(dataTypeBoolean)
+	dataEntry(w, s.ver, edEndCrystalShowBottom)
 	w.Bool(b.ShowBase())
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

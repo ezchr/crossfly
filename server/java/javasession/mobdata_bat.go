@@ -19,5 +19,5 @@ func batData(_ *Session, d *mobData, e world.Entity, _ string) {
 	if mobFlag(e, protocol.EntityDataFlagResting) {
 		f = 0x01
 	}
-	d.byteVal(16, f)
+	d.byteVal(edBatFlags, f)
 }

@@ -38,5 +38,5 @@ func spellData(s *Session, d *mobData, e world.Entity, b string) {
 			}
 		}
 	}
-	d.byteVal(17, spell)
+	d.byteVal(edSpellcasterSpell, spell)
 }

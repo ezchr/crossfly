@@ -18,7 +18,6 @@ import (
 var damageGeneric = v778.RegistryID("minecraft:damage_type", "minecraft:generic")
 
 // LivingEntity.DATA_HEALTH_ID, a FLOAT.
-const dataLivingHealth = 9
 
 // Java entity type ids (minecraft:entity_type protocol ids in Mojang's registries.json).
 var entityTypePlayer = v778.BuiltinID("minecraft:entity_type", "minecraft:player") // 26.4 numbering; s.ver.Builtin maps it per client
@@ -472,8 +471,7 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 		// DEATH entity event plays the death sound. The entity is spawned anew on respawn.
 		w := s.packet()
 		w.VarInt(id)
-		w.Byte(dataLivingHealth)
-		w.VarInt(dataTypeFloat)
+		dataEntry(w, s.ver, edLivingHealth)
 		w.Float32(0)
 		w.Byte(0xff)
 		s.queue(v778.ClientboundPlaySetEntityData, w)

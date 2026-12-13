@@ -15,15 +15,8 @@ import (
 // shown to Java players as a text_display. Indexes are the 26.3 entity data ids (Entity 0-7,
 // Display 8-22, TextDisplay 23-27).
 const (
-	dataDisplayBillboard = 15
-
-	dataTextText      = 23
-	dataTextLineWidth = 24
-
 	billboardCenter = 3 // always faces the viewer, like a Bedrock name tag
 
-	dataTypeInt       = v778.SerializerInt
-	dataTypeComponent = 5
 )
 
 func isTextEntity(e world.Entity) bool {
@@ -40,28 +33,22 @@ func (s *Session) viewTextDisplay(e world.Entity, id int32, full bool) {
 	w := s.packet()
 	w.VarInt(id)
 	if full {
-		w.Byte(dataDisplayBillboard)
-		w.VarInt(dataTypeByte)
+		dataEntry(w, s.ver, edDisplayBillboard)
 		w.Byte(billboardCenter)
-		w.Byte(dataTextLineWidth)
-		w.VarInt(dataTypeInt)
+		dataEntry(w, s.ver, edTextDisplayLineWidth)
 		w.VarInt(1000) // Bedrock does not wrap name tags; Java wraps at 200 pixels by default
 		// A Bedrock name tag shows through blocks and at full light whatever is around it.
-		w.Byte(dataTextFlags)
-		w.VarInt(dataTypeByte)
+		dataEntry(w, s.ver, edTextDisplayFlags)
 		w.Byte(textFlagSeeThrough)
-		w.Byte(dataDisplayBrightness)
-		w.VarInt(dataTypeInt)
+		dataEntry(w, s.ver, edDisplayBrightness)
 		w.VarInt(fullBrightness)
 	}
 	// With every text, as the shift depends on its number of lines.
-	w.Byte(dataDisplayTranslation)
-	w.VarInt(dataTypeVector3)
+	dataEntry(w, s.ver, edDisplayTranslation)
 	w.Float32(0)
 	w.Float32(textDisplayShift(ent.NameTag()))
 	w.Float32(0)
-	w.Byte(dataTextText)
-	w.VarInt(dataTypeComponent)
+	dataEntry(w, s.ver, edTextDisplayText)
 	c.Write(w)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

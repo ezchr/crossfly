@@ -111,15 +111,6 @@ func (s *Session) writeSpeed() {
 // LivingEntity metadata (26.3): after Entity's 0-7 come flags 8, health 9, effect particles 10,
 // effect ambience 11, arrows 12, stingers 13, sleeping position 14.
 const (
-	metaPose            = 6
-	metaEffectParticles = 10
-	metaEffectAmbience  = 11
-	metaSleepingPos     = 14
-
-	dataTypeBoolean     = v778.SerializerBool
-	dataTypeOptBlockPos = v778.SerializerOptionalBlockPos
-	dataTypeParticles   = 17
-
 	poseStandingID = 0
 	poseSleepingID = 2
 )
@@ -138,8 +129,7 @@ func (s *Session) writeLivingFxData(w *wire.Writer, e world.Entity) {
 				ambient = ambient && ef.Ambient()
 			}
 		}
-		w.Byte(metaEffectParticles)
-		w.VarInt(dataTypeParticles)
+		dataEntry(w, s.ver, edLivingEffectParticles)
 		w.VarInt(int32(n))
 		for _, ef := range effects {
 			if ef.ParticlesHidden() {
@@ -155,20 +145,17 @@ func (s *Session) writeLivingFxData(w *wire.Writer, e world.Entity) {
 			w.VarInt(s.particleID(ptEntityEffect))
 			w.Int32(a<<24 | rgb(c))
 		}
-		w.Byte(metaEffectAmbience)
-		w.VarInt(dataTypeBoolean)
+		dataEntry(w, s.ver, edLivingEffectAmbience)
 		w.Bool(n > 0 && ambient)
 	}
 	if sl, ok := e.(interface{ Sleeping() (cube.Pos, bool) }); ok {
 		pos, sleeping := sl.Sleeping()
-		w.Byte(metaSleepingPos)
-		w.VarInt(dataTypeOptBlockPos)
+		dataEntry(w, s.ver, edLivingSleepingPos)
 		w.Bool(sleeping)
 		if sleeping {
 			w.Position(pos[0], pos[1], pos[2])
 			// Overrides the pose ViewEntityState wrote: later entries win.
-			w.Byte(metaPose)
-			w.VarInt(dataTypePose)
+			dataEntry(w, s.ver, edEntityPose)
 			w.VarInt(poseSleepingID)
 		}
 	}

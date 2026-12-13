@@ -23,10 +23,7 @@ type vitals struct {
 }
 
 // Player entity data: absorption (Player.DATA_PLAYER_ABSORPTION_ID, a FLOAT), the golden hearts.
-const (
-	dataPlayerAbsorption = 17
-	dataTypeFloat        = v778.SerializerFloat
-)
+const ()
 
 // SendHealth ...
 func (s *Session) SendHealth(health, maxHealth, absorption float64) {
@@ -46,8 +43,7 @@ func (s *Session) SendHealth(health, maxHealth, absorption float64) {
 	if sendAbs {
 		w := s.packet()
 		w.VarInt(selfEntityID)
-		w.Byte(dataPlayerAbsorption)
-		w.VarInt(dataTypeFloat)
+		dataEntry(w, s.ver, edPlayerAbsorption)
 		w.Float32(float32(absorption))
 		w.Byte(0xff)
 		s.queue(v778.ClientboundPlaySetEntityData, w)
@@ -153,9 +149,6 @@ func (s *Session) ViewWorldSpawn(pos cube.Pos) {
 
 // Entity data (metadata) for the shared entity flags and pose.
 const (
-	dataTypeByte = v778.SerializerByte
-	dataTypePose = v778.SerializerPose
-
 	poseStanding  = 0
 	poseSwimming  = v778.PoseSwimming
 	poseCrouching = v778.PoseCrouching
@@ -247,23 +240,20 @@ func (s *Session) ViewEntityState(e world.Entity) {
 	}
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(0)
-	w.VarInt(dataTypeByte)
+	dataEntry(w, s.ver, edEntitySharedFlags)
 	w.Byte(flags)
-	w.Byte(6)
-	w.VarInt(dataTypePose)
+	dataEntry(w, s.ver, edEntityPose)
 	w.VarInt(pose)
 	if u, ok := mobAs[mobUsing](e); ok {
 		// LivingEntity.DATA_LIVING_ENTITY_FLAGS: using the main-hand item draws a bow (a skeleton
 		// aiming), raises a shield or plays eating.
-		w.Byte(dataLivingFlags)
-		w.VarInt(dataTypeByte)
+		dataEntry(w, s.ver, edLivingFlags)
 		// 0x01: using an item, 0x02: the one in the off hand (a shield raised there, the usual place).
 		off := mobBool(e, (interface{ UsingOffHand() bool }).UsingOffHand)
 		w.Byte(bit(u.UsingItem() || off, 0x01) | bit(off, 0x02))
 	}
 	s.writeLivingFxData(w, e)
-	writeTicksFrozen(w, e)
+	s.writeTicksFrozen(w, e)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
@@ -301,22 +291,20 @@ func (s *Session) viewSelfFlags(e world.Entity) {
 	}
 	w := s.packet()
 	w.VarInt(selfEntityID)
-	w.Byte(0)
-	w.VarInt(dataTypeByte)
+	dataEntry(w, s.ver, edEntitySharedFlags)
 	w.Byte(flags)
-	writeTicksFrozen(w, e)
+	s.writeTicksFrozen(w, e)
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)
 }
 
 // writeTicksFrozen writes Entity.DATA_TICKS_FROZEN (7): the client draws the powder snow frost overlay and
 // shakes the entity from it.
-func writeTicksFrozen(w *wire.Writer, e world.Entity) {
+func (s *Session) writeTicksFrozen(w *wire.Writer, e world.Entity) {
 	f, ok := mobAs[interface{ FreezeTicks() int }](e)
 	if !ok {
 		return
 	}
-	w.Byte(7)
-	w.VarInt(dataTypeInt)
+	dataEntry(w, s.ver, edEntityTicksFrozen)
 	w.VarInt(int32(f.FreezeTicks()))
 }

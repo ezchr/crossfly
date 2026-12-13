@@ -232,8 +232,7 @@ func (s *Session) viewOtherEntity(e world.Entity) {
 		// model parts are (displays otherwise jump to each new place, and so would a rider).
 		w := s.packet()
 		w.VarInt(id)
-		w.Byte(dataDisplayPosRotDur)
-		w.VarInt(dataTypeInt)
+		dataEntry(w, s.ver, edDisplayPosRotDur)
 		w.VarInt(3)
 		w.Byte(0xff)
 		s.queue(v778.ClientboundPlaySetEntityData, w)
@@ -287,8 +286,7 @@ func (s *Session) viewEntityMeta(e world.Entity, id int32) {
 	javaStack(ib.Item(), &js)
 	w := s.packet()
 	w.VarInt(id)
-	w.Byte(8)                        // ItemEntity.DATA_ITEM
-	w.VarInt(7)                      // ITEM_STACK serializer
+	dataEntry(w, s.ver, edItemEntityItem)
 	js.EncodeFor(w, s.items().proto) // item and component ids of the client version
 	w.Byte(0xff)
 	s.queue(v778.ClientboundPlaySetEntityData, w)

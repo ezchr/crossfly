@@ -9,5 +9,5 @@ import "github.com/df-mc/dragonfly/server/world"
 // the charged crossbow item itself.
 func pillagerData(s *Session, d *mobData, e world.Entity, b string) {
 	raiderData(s, d, e, b)
-	d.boolean(17, mobBool(e, mobUsing.UsingItem))
+	d.boolean(edPillagerCharging, mobBool(e, mobUsing.UsingItem))
 }

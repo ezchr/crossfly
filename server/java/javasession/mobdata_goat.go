@@ -29,7 +29,7 @@ func goatData(_ *Session, d *mobData, e world.Entity, _ string) {
 	if v, ok := mobAs[mobVariant](e); ok {
 		screaming = v.Variant() == 1
 	}
-	d.boolean(18, screaming)
-	d.boolean(19, horns > 0)
-	d.boolean(20, horns > 1)
+	d.boolean(edGoatScreaming, screaming)
+	d.boolean(edGoatLeftHorn, horns > 0)
+	d.boolean(edGoatRightHorn, horns > 1)
 }
