@@ -7,6 +7,7 @@ import (
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/df-mc/dragonfly/server/world/particle"
+	"github.com/ezchr/go-mcjava/play"
 	v778 "github.com/ezchr/go-mcjava/v778"
 	"github.com/ezchr/go-mcjava/wire"
 	"github.com/go-gl/mathgl/mgl64"
@@ -100,21 +101,13 @@ func (s *Session) ViewParticle(pos mgl64.Vec3, p world.Particle) {
 	case particle.Heart:
 		s.simpleParticle(ptHeart, pos, 0)
 	case particle.Legacy:
-		if id, ok := s.namedParticleID(pa.Java); ok {
-			w := s.packet()
-			w.VarInt(id)
-			s.particleAt(w, false, pos, 0, 0, 0, 0, 0)
-		}
+		s.namedParticle(pa.Java, pos)
 	case particle.Vibration:
 		s.viewVibration(pos, pa)
 	case particle.Shriek:
 		s.levelEvent(levelEventSculkShriek, cube.PosFromVec3(pos), 0, false)
 	case particle.Named:
-		if id, ok := s.namedParticleID(pa.Java); ok {
-			w := s.packet()
-			w.VarInt(id)
-			s.particleAt(w, false, pos, 0, 0, 0, 0, 0)
-		}
+		s.namedParticle(pa.Java, pos)
 	case particle.EggSmash:
 		w := s.particleType(ptItem)
 		w.VarInt(s.itemID(javaEggItem)) // ItemStackTemplate: item, count, empty component patch
@@ -208,3 +201,23 @@ func (s *Session) particleAt262(opts *wire.Writer, override bool, pos mgl64.Vec3
 
 // varIntMinus1 is the VarInt -1, the particle type id of a particle the client's version lacks.
 var varIntMinus1 = wire.AppendVarInt(nil, -1)
+
+// namedParticle shows a particle type by its name without namespace, with default options. A
+// native client gets it through play.WriteParticle (26.4 options such as bubble_column_up's pop
+// chance); older clients get the id their version maps it to.
+func (s *Session) namedParticle(name string, pos mgl64.Vec3) {
+	if s.ver.Native() {
+		w := s.packet()
+		if !play.WriteParticle(w, s.ver, "minecraft:"+name, nil) {
+			s.writers.Put(w)
+			return
+		}
+		s.particleAt(w, false, pos, 0, 0, 0, 0, 0)
+		return
+	}
+	if id, ok := s.namedParticleID(name); ok {
+		w := s.packet()
+		w.VarInt(id)
+		s.particleAt(w, false, pos, 0, 0, 0, 0, 0)
+	}
+}

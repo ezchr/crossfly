@@ -74,7 +74,7 @@ func blocksFor(v *version.Version) *blockInfo {
 		}
 	}
 	bi.encoder = jchunk.NewEncoder(v.BlockStates, v.Biomes)
-	bi.encoder.LongMasks = v.Protocol < 777 // 26.3 switched light masks to bytes
+	bi.encoder.SetProtocol(v.Protocol) // light mask and biome layouts of the client
 	actual, _ := versionBlocks.LoadOrStore(v, bi)
 	return actual.(*blockInfo)
 }

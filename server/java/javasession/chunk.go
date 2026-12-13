@@ -9,6 +9,7 @@ import (
 	"github.com/df-mc/dragonfly/server/world/chunk"
 	jchunk "github.com/ezchr/go-mcjava/chunk"
 	v778 "github.com/ezchr/go-mcjava/v778"
+	"github.com/ezchr/go-mcjava/version"
 )
 
 // blockInfo is what chunk encoding needs per Dragonfly block runtime id.
@@ -22,7 +23,7 @@ type blockInfo struct {
 	biomes      []uint32 // 26.3 biome id -> the version's (nil: unchanged)
 
 	// encoder encodes chunks for the version (the palette widths depend on its registry sizes);
-	// nil: the shared 26.3 encoder.
+	// nil: the shared encoder of the native version.
 	encoder *jchunk.Encoder
 	encMu   sync.Mutex
 }
@@ -30,8 +31,12 @@ type blockInfo struct {
 var (
 	infoOnce sync.Once
 	info     *blockInfo
-	encoder  = jchunk.NewEncoder(jchunk.VanillaBlockStates, jchunk.VanillaBiomes)
-	encMu    sync.Mutex // the encoder keeps scratch buffers
+	encoder  = func() *jchunk.Encoder {
+		e := jchunk.NewEncoder(jchunk.VanillaBlockStates, jchunk.VanillaBiomes)
+		e.SetProtocol(version.Newest.Protocol)
+		return e
+	}()
+	encMu sync.Mutex // the encoder keeps scratch buffers
 )
 
 func blocks() *blockInfo {
