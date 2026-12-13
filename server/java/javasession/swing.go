@@ -1,13 +1,13 @@
 package javasession
 
 import (
+	"github.com/ezchr/go-mcjava/play"
 	"sync"
 	"sync/atomic"
 
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/world"
-	v778 "github.com/ezchr/go-mcjava/v778"
 )
 
 // selfSwings counts, per session, the arm swings the server made the player do itself. A Java
@@ -47,17 +47,6 @@ func bedrockOnlyUse(b world.Block, held item.Stack) bool {
 
 // swingSelf swings the player's own arm on their screen.
 func (s *Session) swingSelf() {
-	if s.is262() {
-		w := s.packet()
-		w.VarInt(selfEntityID)
-		w.Byte(animate262SwingMainHand)
-		s.queue(v778.ClientboundPlayAnimate, w)
-		return
-	}
 	w := s.packet()
-	w.VarInt(selfEntityID)
-	w.VarInt(0) // main hand
-	w.VarInt(1) // SwingAnimationType.WHACK
-	w.VarInt(6) // duration in ticks (SwingAnimation.DEFAULT)
-	s.queue(v778.ClientboundPlaySwingAnimation, w)
+	s.queue(play.Swing(w, s.ver, selfEntityID, false), w)
 }

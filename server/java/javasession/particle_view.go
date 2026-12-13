@@ -151,50 +151,19 @@ func (s *Session) simpleParticle(t jparticle, pos mgl64.Vec3, count int32) {
 	s.particleAt(w, particleOverrideLimiter[t], pos, 0, 0, 0, 0, count)
 }
 
-// particleAt writes the rest of a 26.3 level_particles packet and queues it: override limiter,
-// always show, position, spread (or with count 0 the direction), the per-axis max speed, count and
-// randomisation (0: gaussian, like vanilla's /particle).
-func (s *Session) particleAt(w *wire.Writer, override bool, pos mgl64.Vec3, dx, dy, dz, speed float32, count int32) {
-	if s.is262() {
-		s.particleAt262(w, override, pos, dx, dy, dz, speed, count)
-		return
-	}
-	w.Bool(override)
-	w.Bool(false)
-	w.Float64(pos[0])
-	w.Float64(pos[1])
-	w.Float64(pos[2])
-	w.Float32(dx)
-	w.Float32(dy)
-	w.Float32(dz)
-	w.Float32(speed)
-	w.Float32(speed)
-	w.Float32(speed)
-	w.VarInt(count)
-	w.VarInt(0)
-	s.queue(v778.ClientboundPlayLevelParticles, w)
-}
-
-// particleAt262 writes a 26.2 level_particles packet: override limiter, always show, position,
-// spread, one max speed, an int count and then the particle (w holds its type and options, as
-// particleType and the caller wrote them). A type the client lacks is not sent.
-func (s *Session) particleAt262(opts *wire.Writer, override bool, pos mgl64.Vec3, dx, dy, dz, speed float32, count int32) {
+// particleAt writes the level_particles packet whose particle options w holds (as particleType and
+// the caller wrote them) and queues it; with count 0 the spread is the direction. Randomisation is
+// gaussian, like vanilla's /particle. A type the client's version lacks is not sent.
+func (s *Session) particleAt(opts *wire.Writer, override bool, pos mgl64.Vec3, dx, dy, dz, speed float32, count int32) {
 	if len(opts.B) == 0 || bytes.HasPrefix(opts.B, varIntMinus1) {
 		s.writers.Put(opts) // no such particle in this version
 		return
 	}
 	w := s.packet()
-	w.Bool(override)
-	w.Bool(false)
-	w.Float64(pos[0])
-	w.Float64(pos[1])
-	w.Float64(pos[2])
-	w.Float32(dx)
-	w.Float32(dy)
-	w.Float32(dz)
-	w.Float32(speed)
-	w.Int32(count)
-	w.Raw(opts.B)
+	play.LevelParticles(w, s.ver, &play.Particles{
+		OverrideLimiter: override, X: pos[0], Y: pos[1], Z: pos[2],
+		DX: dx, DY: dy, DZ: dz, MaxSpeed: speed, Count: count, Options: opts.B,
+	})
 	s.writers.Put(opts)
 	s.queue(v778.ClientboundPlayLevelParticles, w)
 }

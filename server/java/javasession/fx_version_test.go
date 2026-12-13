@@ -2,6 +2,7 @@ package javasession
 
 import (
 	"encoding/hex"
+	"github.com/ezchr/go-mcjava/play"
 	"image/color"
 	"math"
 	"strings"
@@ -389,7 +390,7 @@ func TestSignUpdate262(t *testing.T) {
 	for _, l := range []string{"a", "b", "", ""} {
 		w.String(l)
 	}
-	pos, lines, front := readSignUpdate(wire.NewReader(w.B), false)
+	pos, lines, front := readSignUpdate(wire.NewReader(w.B), version.V776)
 	if pos != (cube.Pos{1, -2, 3}) || lines != [4]string{"a", "b", "", ""} || front {
 		t.Errorf("26.2 sign_update: %v %q %v", pos, lines, front)
 	}
@@ -400,8 +401,45 @@ func TestSignUpdate262(t *testing.T) {
 	}
 	w.VarInt(1) // front
 	r := wire.NewReader(w.B)
-	pos, lines, front = readSignUpdate(r, true)
+	pos, lines, front = readSignUpdate(r, version.Newest)
 	if r.Err != nil || r.Len() != 0 || pos != (cube.Pos{1, -2, 3}) || lines != [4]string{"a", "b", "", ""} || !front {
 		t.Errorf("26.3 sign_update: %v %q %v", pos, lines, front)
+	}
+}
+
+// readSignUpdate reads a sign_update through play.ReadSignUpdate as the session does.
+func readSignUpdate(r *wire.Reader, v *version.Version) (cube.Pos, [4]string, bool) {
+	x, y, z, lines, front := play.ReadSignUpdate(r, v)
+	return cube.Pos{x, y, z}, lines, front
+}
+
+// positionSync262 sends what the session sends a 26.2 client for an entity move (the delta
+// packets through play.Move*, a sync through play.EntityPositionSync), for the 26.2 vanilla
+// bytes TestPositionSync262 checks.
+func (s *Session) positionSync262(id int32, fits, moved, turned, headTurned bool, d [3]int64, yaw, pitch, head byte, pos mgl64.Vec3, rot cube.Rotation, onGround bool) {
+	if !fits {
+		w := s.packet()
+		play.EntityPositionSync(w, s.ver, id, pos[0], pos[1], pos[2], float32(rot.Yaw()), float32(rot.Pitch()), 0, onGround)
+		s.queue(v778.ClientboundPlayEntityPositionSync, w)
+	} else {
+		m := play.Move{ID: id, DX: int16(d[0]), DY: int16(d[1]), DZ: int16(d[2]), Yaw: yaw, Pitch: pitch, OnGround: onGround, Ticks: 3}
+		w := s.packet()
+		switch {
+		case moved && turned:
+			play.MoveEntityPosRot(w, s.ver, &m)
+			s.queue(v778.ClientboundPlayMoveEntityPosRot, w)
+		case moved:
+			play.MoveEntityPos(w, s.ver, &m)
+			s.queue(v778.ClientboundPlayMoveEntityPos, w)
+		default:
+			play.MoveEntityRot(w, s.ver, &m)
+			s.queue(v778.ClientboundPlayMoveEntityRot, w)
+		}
+	}
+	if headTurned {
+		w := s.packet()
+		w.VarInt(id)
+		w.Byte(head)
+		s.queue(v778.ClientboundPlayRotateHead, w)
 	}
 }

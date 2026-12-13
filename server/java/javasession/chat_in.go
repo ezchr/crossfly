@@ -1,6 +1,7 @@
 package javasession
 
 import (
+	"github.com/ezchr/go-mcjava/play"
 	"regexp"
 	"strings"
 	"time"
@@ -59,7 +60,8 @@ func (s *Session) handleTextPacket(id int32, body []byte) (handled bool, err err
 		}
 		s.handleClickAction(ident, payload)
 	case v778.ServerboundPlaySignUpdate:
-		pos, lines, front := readSignUpdate(r, !s.is262())
+		x, y, z, lines, front := play.ReadSignUpdate(r, s.ver)
+		pos := cube.Pos{x, y, z}
 		if r.Err != nil {
 			return true, r.Err
 		}
@@ -97,15 +99,7 @@ func (s *Session) OpenSign(pos cube.Pos, frontSide bool) {
 	ts.sign = signGrant{pos: pos, front: frontSide, at: time.Now(), ok: true}
 	ts.mu.Unlock()
 	w := s.packet()
-	w.Position(pos[0], pos[1], pos[2])
-	switch {
-	case s.is262():
-		w.Bool(frontSide) // 26.2: isFrontText
-	case frontSide:
-		w.VarInt(1) // SignTextSlot: BACK 0, FRONT 1
-	default:
-		w.VarInt(0)
-	}
+	play.OpenSignEditor(w, s.ver, pos[0], pos[1], pos[2], frontSide)
 	s.queue(v778.ClientboundPlayOpenSignEditor, w)
 }
 
@@ -214,20 +208,4 @@ func signText(lines [4]string) string {
 		t = strings.TrimRight(t[:cut], "\n")
 	}
 	return t
-}
-
-// readSignUpdate reads a sign_update: 26.3 has the four lines, then the side as a SignTextSlot
-// VarInt (BACK 0, FRONT 1); 26.2 has an isFrontText bool before the lines.
-func readSignUpdate(r *wire.Reader, native bool) (pos cube.Pos, lines [4]string, front bool) {
-	x, y, z := r.Position()
-	if !native {
-		front = r.Bool()
-	}
-	for i := range lines {
-		lines[i] = r.String(384) // vanilla's limit, in UTF-16 units
-	}
-	if native {
-		front = r.VarInt() == 1
-	}
-	return cube.Pos{x, y, z}, lines, front
 }

@@ -581,7 +581,7 @@ func (s *Session) levelEvent262(l *legacyIDs, typ int32, pos cube.Pos, data int3
 			w := s.packet()
 			w.VarInt(l.particleBlock)
 			w.VarInt(s.ver.BlockState(data))
-			s.particleAt262(w, false, pos.Vec3Centre(), 0.25, 0.25, 0.25, 0.05, 48)
+			s.particleAt(w, false, pos.Vec3Centre(), 0.25, 0.25, 0.25, 0.05, 48)
 		}
 		return 0, 0, false
 	case levelEventDragonEggTeleport, levelEventEndermanTeleport:
@@ -592,7 +592,7 @@ func (s *Session) levelEvent262(l *legacyIDs, typ int32, pos cube.Pos, data int3
 			}
 			w := s.packet()
 			w.VarInt(l.particlePortal)
-			s.particleAt262(w, false, at, spread, spread, spread, 0.1, 128)
+			s.particleAt(w, false, at, spread, spread, spread, 0.1, 128)
 		}
 		return 0, 0, false
 	case levelEventDestroyProgress:

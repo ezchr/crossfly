@@ -390,51 +390,23 @@ func (s *Session) syncEntitySteps(id int32, pos mgl64.Vec3, rot cube.Rotation, h
 	t.yaw, t.pitch, t.hd = yaw, pitch, head
 	s.entMu.Unlock()
 
-	if s.is262() {
-		s.positionSync262(id, fits, moved, turned, headTurned, d, yaw, pitch, head, pos, rot, onGround)
-		return
-	}
 	if fits {
-		props := int32(0) // bit 0 on ground, bits 1+ the step count (0: a linear delta)
-		if onGround {
-			props = 1
-		}
+		m := play.Move{ID: id, DX: int16(d[0]), DY: int16(d[1]), DZ: int16(d[2]), Yaw: yaw, Pitch: pitch, OnGround: onGround}
 		if ticks > 0 {
-			props |= 1 << 1
+			m.Ticks = int32(ticks) // a stepped VecDelta; 26.4 queues it behind the running steps, as 26.3 does
 		}
 		switch {
 		case moved && turned:
 			w := s.packet()
-			w.VarInt(id)
-			w.VarInt(props)
-			if ticks > 0 {
-				play.SteppedDeltaFlag(w, s.ver, false) // 26.4: queue behind the running steps, as 26.3 does
-				w.VarInt(int32(ticks))                 // VecDelta.Stepped: the step's ticks, then its delta
-			}
-			w.Int16(int16(d[0]))
-			w.Int16(int16(d[1]))
-			w.Int16(int16(d[2]))
-			w.Byte(yaw)
-			w.Byte(pitch)
+			play.MoveEntityPosRot(w, s.ver, &m)
 			s.queue(v778.ClientboundPlayMoveEntityPosRot, w)
 		case moved:
 			w := s.packet()
-			w.VarInt(id)
-			w.VarInt(props)
-			if ticks > 0 {
-				play.SteppedDeltaFlag(w, s.ver, false) // 26.4: queue behind the running steps, as 26.3 does
-				w.VarInt(int32(ticks))                 // VecDelta.Stepped: the step's ticks, then its delta
-			}
-			w.Int16(int16(d[0]))
-			w.Int16(int16(d[1]))
-			w.Int16(int16(d[2]))
+			play.MoveEntityPos(w, s.ver, &m)
 			s.queue(v778.ClientboundPlayMoveEntityPos, w)
 		case turned:
 			w := s.packet()
-			w.VarInt(id)
-			w.Bool(onGround)
-			w.Byte(yaw)
-			w.Byte(pitch)
+			play.MoveEntityRot(w, s.ver, &m)
 			s.queue(v778.ClientboundPlayMoveEntityRot, w)
 		}
 		if headTurned {
@@ -451,56 +423,6 @@ func (s *Session) syncEntitySteps(id int32, pos mgl64.Vec3, rot cube.Rotation, h
 	if play.SyncHasHeadYaw(s.ver) {
 		return // 26.4 sends the head yaw in the sync
 	}
-	w = s.packet()
-	w.VarInt(id)
-	w.Byte(head)
-	s.queue(v778.ClientboundPlayRotateHead, w)
-}
-
-// positionSync262 writes positionSync's packets in the 26.2 layouts: delta moves are three shorts
-// with onGround as a trailing bool (move_entity_rot: yaw, pitch, onGround), and
-// entity_position_sync is position, delta movement (unused by the client), yaw, pitch, onGround.
-// The delta codec is the same as 26.3's.
-func (s *Session) positionSync262(id int32, fits, moved, turned, headTurned bool, d [3]int64, yaw, pitch, head byte, pos mgl64.Vec3, rot cube.Rotation, onGround bool) {
-	if fits {
-		switch {
-		case moved && turned:
-			w := s.packet()
-			w.VarInt(id)
-			w.Int16(int16(d[0]))
-			w.Int16(int16(d[1]))
-			w.Int16(int16(d[2]))
-			w.Byte(yaw)
-			w.Byte(pitch)
-			w.Bool(onGround)
-			s.queue(v778.ClientboundPlayMoveEntityPosRot, w)
-		case moved:
-			w := s.packet()
-			w.VarInt(id)
-			w.Int16(int16(d[0]))
-			w.Int16(int16(d[1]))
-			w.Int16(int16(d[2]))
-			w.Bool(onGround)
-			s.queue(v778.ClientboundPlayMoveEntityPos, w)
-		case turned:
-			w := s.packet()
-			w.VarInt(id)
-			w.Byte(yaw)
-			w.Byte(pitch)
-			w.Bool(onGround)
-			s.queue(v778.ClientboundPlayMoveEntityRot, w)
-		}
-		if headTurned {
-			w := s.packet()
-			w.VarInt(id)
-			w.Byte(head)
-			s.queue(v778.ClientboundPlayRotateHead, w)
-		}
-		return
-	}
-	w := s.packet()
-	play.EntityPositionSync(w, s.ver, id, pos[0], pos[1], pos[2], float32(rot.Yaw()), float32(rot.Pitch()), 0, onGround) // the 26.2 layout
-	s.queue(v778.ClientboundPlayEntityPositionSync, w)
 	w = s.packet()
 	w.VarInt(id)
 	w.Byte(head)
@@ -564,22 +486,8 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 			s.selfSwingCount().Add(1)
 			return // the client already swung
 		}
-		if s.is262() {
-			// 26.2 has no swing_animation: animate action 0 swings the main hand (the client casts
-			// the entity to LivingEntity; SwingArmAction is only sent for living entities).
-			w := s.packet()
-			w.VarInt(id)
-			w.Byte(animate262SwingMainHand)
-			s.queue(v778.ClientboundPlayAnimate, w)
-			return
-		}
-		// 26.3 swings with swing_animation (animate no longer has a swing action).
 		w := s.packet()
-		w.VarInt(id)
-		w.VarInt(0) // main hand
-		w.VarInt(1) // SwingAnimationType.WHACK
-		w.VarInt(6) // duration in ticks (SwingAnimation.DEFAULT)
-		s.queue(v778.ClientboundPlaySwingAnimation, w)
+		s.queue(play.Swing(w, s.ver, id, false), w) // 26.2: animate; 26.3 on: swing_animation
 	case entity.HurtAction:
 		// damage_event makes the client play the hurt animation, and the hurt sound of its own player
 		// only: other players' hurt sounds are sent as sounds (playerHurtSound).
@@ -611,9 +519,9 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 	case entity.StackSizeAction:
 		s.viewEntityMeta(e, id) // an item entity's item (DATA_ITEM), with its new count
 	case entity.CriticalHitAction:
-		s.animate(id, 1) // CRITICAL_HIT
+		s.animate(id, play.AnimateCriticalHit)
 	case entity.EnchantedHitAction:
-		s.animate(id, 2) // MAGIC_CRITICAL_HIT
+		s.animate(id, play.AnimateMagicCriticalHit)
 	case mobActorEvent:
 		if s.bossEntityEvent(e, id, a.ActorEvent()) { // mobdata_boss.go
 			return
@@ -624,26 +532,15 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 	}
 }
 
-// animate sends an animate packet (26.3 actions: 0 wake up, 1 critical hit, 2 magic critical hit).
-// 26.2 numbers them by id instead: 0 swing main hand, 2 wake up, 3 swing off hand, 4 critical
-// hit, 5 magic critical hit.
+// animate sends an animate packet (play.Animate* actions, the 26.3 numbering).
 func (s *Session) animate(id int32, action byte) {
-	if s.is262() {
-		if int(action) >= len(animate262) {
-			return
-		}
-		action = animate262[action]
-	}
 	w := s.packet()
-	w.VarInt(id)
-	w.Byte(action)
+	if !play.Animate(w, s.ver, id, action) {
+		s.writers.Put(w)
+		return
+	}
 	s.queue(v778.ClientboundPlayAnimate, w)
 }
-
-// animate262 maps the 26.3 animate actions (ordinals) to the 26.2 action ids.
-var animate262 = [...]byte{0: 2, 1: 4, 2: 5}
-
-const animate262SwingMainHand = 0
 
 // ViewBlockUpdate sends a changed block.
 func (s *Session) ViewBlockUpdate(pos cube.Pos, b world.Block, layer int) {

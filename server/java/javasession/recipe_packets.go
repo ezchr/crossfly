@@ -129,7 +129,7 @@ func appendRecipes(w *wire.Writer, p *jitem.Proto) {
 		for _, id := range in {
 			w.VarInt(id)
 		}
-		w.VarInt(slotDisplayItem)
-		w.VarInt(p.Item(r.jo))
+		out := jrecipe.Item(r.jo)
+		out.EncodeFor(w, p) // the result slot display
 	}
 }
