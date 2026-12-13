@@ -280,12 +280,14 @@ func (p *Player) Handle(h Handler) {
 // Message sends a formatted message to the player. The message is formatted following the rules of
 // fmt.Sprintln, however the newline at the end is not written.
 func (p *Player) Message(a ...any) {
+	p.captured(format(a))
 	p.conn().SendMessage(format(a))
 }
 
 // Messagef sends a formatted message using a specific format to the player. The message is formatted
 // according to the fmt.Sprintf formatting rules.
 func (p *Player) Messagef(f string, a ...any) {
+	p.captured(fmt.Sprintf(f, a...))
 	p.conn().SendMessage(fmt.Sprintf(f, a...))
 }
 
@@ -431,6 +433,12 @@ func (p *Player) Transfer(address string) error {
 
 // SendCommandOutput sends the output of a command to the player.
 func (p *Player) SendCommandOutput(output *cmd.Output) {
+	for _, m := range output.Messages() {
+		p.captured(m.String())
+	}
+	for _, e := range output.Errors() {
+		p.captured(e.Error())
+	}
 	p.conn().SendCommandOutput(output, p.locale)
 }
 
