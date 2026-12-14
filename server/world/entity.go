@@ -65,6 +65,9 @@ type EntityHandle struct {
 	closeOnce    sync.Once
 
 	data EntityData
+	// posHist holds the entity's recent positions (living entities only, allocated at the first
+	// sample), for lag compensation: see PositionAt.
+	posHist *positionHistory
 
 	// TODO Handler? Handle world change here?
 }

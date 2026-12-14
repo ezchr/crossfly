@@ -2293,7 +2293,7 @@ func (p *Player) AttackEntity(e world.Entity) bool {
 			return p.attackWithSpear(e)
 		}
 	}
-	if !p.canReach(e.Position()) {
+	if !p.canReachEntity(e) {
 		return false
 	}
 	valid, hit := p.attackEntity(e, true)
