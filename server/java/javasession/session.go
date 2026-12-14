@@ -75,6 +75,8 @@ type Session struct {
 	// hiddenEnts are the entities hidden from this player (StopShowingEntity): never shown, even
 	// when they come into view again.
 	hiddenEnts map[*world.EntityHandle]bool
+	// pScales is the minecraft:scale last sent for scaled players (player_scale.go).
+	pScales playerScales
 	// named is the name tag last sent for each non-player entity, under entMu.
 	named map[int32]string
 	// mobData is the mob data last sent for each entity (viewMobData), under entMu.
