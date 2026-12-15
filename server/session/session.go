@@ -36,6 +36,8 @@ import (
 type Session struct {
 	// ignoreBorders leaves border columns out of the chunks sent (a world builder passes through them).
 	ignoreBorders atomic.Bool
+	// ending is set once handlePackets stopped reading: the session is closing its player itself.
+	ending atomic.Bool
 
 	// packetErrors counts packets that failed to be handled (see handlePackets).
 	packetErrors   packetErrors
@@ -537,7 +539,12 @@ func (s *Session) ClientData() login.ClientData {
 // handlePackets continuously handles incoming packets from the connection. It processes them accordingly.
 // Once the connection is closed, handlePackets will return.
 func (s *Session) handlePackets() {
+	reason := "unknown"
 	defer func() {
+		s.ending.Store(true)
+		// Why the session ends, one line per quit: a player closed on the server's side (entity or
+		// world closed, task cancelled) used to end here without any log.
+		s.conf.Log.Info("session ended", "player", s.conn.IdentityData().DisplayName, "reason", reason)
 		// First close the Controllable. This might lead to a world change
 		// (player might be dead while disconnecting, in which case it will
 		// respawn first).
@@ -559,6 +566,7 @@ func (s *Session) handlePackets() {
 	for {
 		pk, err := s.conn.ReadPacket()
 		if err != nil {
+			reason = "connection: " + err.Error()
 			return
 		}
 		err = s.withControllable(context.Background(), func(tx *world.Tx, c Controllable) error {
@@ -566,12 +574,14 @@ func (s *Session) handlePackets() {
 		})
 		if err != nil {
 			if sessionOwnerStopped(err) {
+				reason = fmt.Sprintf("the player was closed on the server (%T): %v", pk, err)
 				return
 			}
 			if p, ok := errors.AsType[*sessionPanic](err); ok {
 				if p.packet == "" {
 					p.packet = fmt.Sprintf("%T", pk)
 				}
+				reason = "panic handling " + p.packet
 				s.disconnectAfterPanic("process packet", p)
 				return
 			}
@@ -580,11 +590,21 @@ func (s *Session) handlePackets() {
 			// them, which a normal client never sends, ends the session.
 			if s.packetErrors.tooMany(time.Now()) {
 				s.conf.Log.Warn("process packet: too many packets the server could not handle, closing the connection", "last", err.Error())
+				reason = "too many packets the server could not handle"
 				return
 			}
 			s.conf.Log.Debug("process packet: " + err.Error())
 		}
 	}
+}
+
+// NoteServerClose logs who closed the session's player while its client was still connected (not
+// the session ending on its own): the stack names the caller, as nothing else does.
+func (s *Session) NoteServerClose() {
+	if s == nil || s == Nop || s.ending.Load() {
+		return
+	}
+	s.conf.Log.Warn("player closed by the server while connected", "player", s.conn.IdentityData().DisplayName, "stack", string(rdebug.Stack()))
 }
 
 // logCloseError logs an error closing the session's player: a panic as an error with its stack (the

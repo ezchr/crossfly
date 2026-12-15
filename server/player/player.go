@@ -4930,6 +4930,7 @@ func (p *Player) Disconnect(msg ...any) {
 // remaining teardown completes on the owner of the world it respawns into.
 func (p *Player) Close() error {
 	p.once.Do(func() {
+		p.session().NoteServerClose()
 		p.close("Connection closed.")
 	})
 	return nil
