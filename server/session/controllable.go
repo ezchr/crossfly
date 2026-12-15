@@ -58,6 +58,8 @@ type Controllable interface {
 	Effects() []effect.Effect
 
 	UseItem()
+	// UseOffHand runs f with the off hand item standing in for the main hand item.
+	UseOffHand(f func())
 	UseItemAsAttack() bool
 	ReleaseItem()
 	CancelUsingItem()

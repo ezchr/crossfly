@@ -516,6 +516,11 @@ func (srv *Server) finaliseConn(ctx context.Context, conn session.Conn, l Listen
 	data.Yaw, data.Pitch = float32(d.Rotation.Yaw()), float32(d.Rotation.Pitch())
 
 	data.EmoteChatMuted = srv.conf.MuteEmoteChat
+	if srv.conf.OffhandParity {
+		// As BDS with the experiment on: the client then allows any item in the off hand, the swap
+		// key and using the off hand item.
+		data.Experiments = append(data.Experiments, protocol.ExperimentData{Name: "offhand_parity", Enabled: true})
+	}
 
 	if err := conn.StartGameContext(ctx, data); err != nil {
 		_ = l.Disconnect(conn, "Connection timeout.")
@@ -621,6 +626,7 @@ func (srv *Server) createPlayer(id uuid.UUID, conn session.Conn, conf player.Con
 		Log:            srv.conf.Log,
 		MaxChunkRadius: srv.conf.MaxChunkRadius,
 		EmoteChatMuted: srv.conf.MuteEmoteChat,
+		OffhandParity:  srv.conf.OffhandParity,
 		JoinMessage:    srv.conf.JoinMessage,
 		QuitMessage:    srv.conf.QuitMessage,
 		HandleStop:     srv.handleSessionClose,

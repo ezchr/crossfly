@@ -36,6 +36,9 @@
   DisableJoinQuitMessages = false
   # MuteEmoteChat specifies if the player emote chat should be muted or not.
   MuteEmoteChat = false
+  # OffhandParity turns on Bedrock's Off-hand Parity experiment: any item in the off hand, the swap hands key,
+  # and placing or using the off hand item.
+  OffhandParity = false
 
 [World]
   # The folder that the world files (will) reside in, relative to the working directory. If not currently

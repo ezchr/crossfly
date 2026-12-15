@@ -70,6 +70,9 @@ type Config struct {
 	NetherNetClientIdentity func(ctx context.Context, token string) (*ecdsa.PublicKey, error)
 	// MuteEmoteChat specifies if the player emote chat should be muted or not.
 	MuteEmoteChat bool
+	// OffhandParity turns on Bedrock's "Off-hand Parity" experiment (offhand_parity): players may put any
+	// item in the off hand, swap hands with a key and place or use the off hand item.
+	OffhandParity bool
 	// MaxPlayers is the maximum amount of players allowed to join the server at
 	// once.
 	MaxPlayers int
@@ -289,6 +292,9 @@ type UserConfig struct {
 		DisableJoinQuitMessages bool
 		// MuteEmoteChat specifies if the player emote chat should be muted or not.
 		MuteEmoteChat bool
+		// OffhandParity turns on Bedrock's "Off-hand Parity" experiment: any item in the off hand, a
+		// swap hands key, and placing or using the off hand item.
+		OffhandParity bool
 	}
 	World struct {
 		// SaveData controls whether a world's data will be saved and loaded.
@@ -343,6 +349,7 @@ func (uc UserConfig) Config(log *slog.Logger) (Config, error) {
 		ResourcesRequired:       uc.Resources.Required,
 		AuthDisabled:            !uc.Server.AuthEnabled,
 		MuteEmoteChat:           uc.Server.MuteEmoteChat,
+		OffhandParity:           uc.Server.OffhandParity,
 		MaxPlayers:              uc.Players.MaxCount,
 		MaxChunkRadius:          uc.Players.MaximumChunkRadius,
 		DisableResourceBuilding: !uc.Resources.AutoBuildPack,
