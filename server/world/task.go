@@ -65,6 +65,7 @@ func callContext(ctx context.Context) (context.Context, error) {
 func executeWithRecovery(w *World, f func() error) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
+			w.stats.panics.Add(1)
 			panicErr := &PanicError{Value: r, Stack: debug.Stack()}
 			w.conf.Log.Error("scheduled task panicked", "panic", panicErr.Value, "stack", string(panicErr.Stack))
 			err = panicErr

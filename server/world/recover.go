@@ -18,7 +18,8 @@ type worldStats struct {
 	ticks, tickNanos, tickMax, panics atomic.Int64
 }
 
-// Panics returns the number of panics the World recovered (see RecoverPanics).
+// Panics returns the number of panics the World recovered: in scheduled tasks (always) and, with
+// RecoverPanics, in transactions.
 func (w *World) Panics() int64 { return w.stats.panics.Load() }
 
 // TickTimes returns the number of ticks the World ran, the time they took in all, and the longest
