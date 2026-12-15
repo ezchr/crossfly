@@ -376,15 +376,15 @@ func (p *Player) RemoveBossBar() {
 	p.conn().RemoveBossBar()
 }
 
-// Chat writes a message in the global chat (chat.Global). The message is prefixed with the name of the
-// player and is formatted following the rules of fmt.Sprintln.
+// Chat writes a message in the player's server chat (chat.Global by default). The message is prefixed with
+// the name of the player and is formatted following the rules of fmt.Sprintln.
 func (p *Player) Chat(msg ...any) {
 	message := format(msg)
 	ctx := NewEventContext(p.tx, p)
 	if p.Handler().HandleChat(ctx, &message); ctx.Cancelled() {
 		return
 	}
-	_, _ = fmt.Fprintf(chat.Global, "<%v> %v\n", p.Name(), message)
+	_, _ = fmt.Fprintf(p.chat(), "<%v> %v\n", p.Name(), message)
 }
 
 // ExecuteCommand executes a command passed as the player. If the command could not be found, or if the usage
@@ -5031,6 +5031,16 @@ func (p *Player) conn() Session {
 // a Bedrock one (a Java Edition session). It keeps this exact signature because plugins reach it with
 // go:linkname (bedrock-gophers/inv, bedrock-gophers/unsafe, our commands) and a different return
 // type would silently corrupt memory there. Dragonfly itself uses conn.
+// chat returns the chat of the Player's server: that of its session, of any edition.
+func (p *Player) chat() *chat.Chat {
+	if c, ok := p.s.(interface{ Chat() *chat.Chat }); ok {
+		if ch := c.Chat(); ch != nil {
+			return ch
+		}
+	}
+	return chat.Global
+}
+
 func (p *Player) session() *session.Session {
 	if s, ok := p.s.(*session.Session); ok && s != nil {
 		return s

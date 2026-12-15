@@ -14,5 +14,9 @@ func (s *Session) SetHandle(h *world.EntityHandle, sk skin.Skin) {
 	// Xbox account, and Bedrock clients crashed opening its profile from the player list.
 	// Geyser lists Java players without one too.
 	s.peer = &session.Peer{Handle: h, Name: s.jp.Profile.Name, Skin: sk}
-	session.AddPeer(s.peer)
+	if s.list != nil {
+		s.list.AddPeer(s.peer)
+	} else {
+		session.AddPeer(s.peer)
+	}
 }

@@ -82,9 +82,9 @@ func (s *Session) ViewEntity(e world.Entity) {
 	id := e.H().Type().EncodeEntity()
 	switch v := e.(type) {
 	case Controllable:
-		_, actualPlayer := sessions.Lookup(v.UUID())
+		_, actualPlayer := s.list().lookup(v.UUID())
 		if !actualPlayer {
-			actualPlayer = sessions.isPeer(v.UUID())
+			actualPlayer = s.list().isPeer(v.UUID())
 		}
 		if !actualPlayer {
 			var playFabID string

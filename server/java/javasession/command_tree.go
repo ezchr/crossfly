@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/df-mc/dragonfly/server/cmd"
-	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
 	v778 "github.com/ezchr/go-mcjava/v778"
@@ -429,11 +428,12 @@ func (s *Session) sendCommands(c session.Controllable) {
 }
 
 // SpawnText starts the text side once the player is in the world: it subscribes the player to
-// the global chat (as the Bedrock session does in Spawn), sends the commands tree and refreshes it
+// the server's chat (as the Bedrock session does in Spawn), sends the commands tree and refreshes it
 // every few seconds. Call it at the end of Spawn, in the spawn transaction. The player is
 // unsubscribed from the chat when the connection closes.
 func (s *Session) SpawnText(c session.Controllable) {
-	chat.Global.Subscribe(c)
+	ch := s.Chat()
+	ch.Subscribe(c)
 	s.sendCommands(c)
 	go func() {
 		t := time.NewTicker(commandRefresh)
@@ -441,13 +441,13 @@ func (s *Session) SpawnText(c session.Controllable) {
 		for {
 			select {
 			case <-s.closed:
-				chat.Global.Unsubscribe(c)
+				ch.Unsubscribe(c)
 				return
 			case <-t.C:
 				err := s.withPlayer(func(_ *world.Tx, c session.Controllable) { s.sendCommands(c) })
 				if err != nil {
 					<-s.closed
-					chat.Global.Unsubscribe(c)
+					ch.Unsubscribe(c)
 					return
 				}
 			}

@@ -46,6 +46,8 @@ type Session struct {
 	xuid   string
 	skin   skin.Skin
 	peer   *session.Peer // how Bedrock clients list this player
+	list   *session.List // the server's session list the peer is in (nil: the default list)
+	chat   *chat.Chat    // the server's chat (nil: chat.Global)
 	conn   *wire.Conn
 	// ver is the client's protocol version. The session writes v778 (26.4) ids everywhere and
 	// remaps them with ver where they are written (layouts that differ: protocol/play); blk is the
@@ -326,7 +328,11 @@ func (s *Session) cleanup() {
 		untrackJavaSession(s.id)
 		forgetMobBossBars(s)
 		if s.peer != nil {
-			session.RemovePeer(s.peer)
+			if s.list != nil {
+				s.list.RemovePeer(s.peer)
+			} else {
+				session.RemovePeer(s.peer)
+			}
 		}
 	})
 }
@@ -339,7 +345,7 @@ func (s *Session) cleanup() {
 func (s *Session) Close(tx *world.Tx, c session.Controllable) {
 	s.closeOnce.Do(func() {
 		if s.spawned.Load() && !s.quitMessage.Zero() {
-			chat.Global.Writet(s.quitMessage, s.jp.Profile.Name)
+			s.Chat().Writet(s.quitMessage, s.jp.Profile.Name)
 		}
 		s.closeContainers(tx, c)
 		if s.onClose != nil {
@@ -387,7 +393,7 @@ func (s *Session) Spawn(c session.Controllable, tx *world.Tx) {
 	s.showSelfTab(s.jp.Profile.Name, gameModeID(c.GameMode()))
 	s.sendSkinParts(selfEntityID, s.jp.Info.SkinParts) // own outer skin layer (F5, inventory)
 	if !s.joinMessage.Zero() {
-		chat.Global.Writet(s.joinMessage, s.jp.Profile.Name)
+		s.Chat().Writet(s.joinMessage, s.jp.Profile.Name)
 	}
 	if s.tabs != nil {
 		s.tabs.add(s)
@@ -601,4 +607,12 @@ func (s *Session) readLoop() {
 			return
 		}
 	}
+}
+
+// Chat returns the chat of the player's server, which the player is subscribed to and writes to.
+func (s *Session) Chat() *chat.Chat {
+	if s.chat == nil {
+		return chat.Global
+	}
+	return s.chat
 }

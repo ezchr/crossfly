@@ -22,6 +22,7 @@ import (
 	"github.com/df-mc/dragonfly/server/internal/sliceutil"
 	_ "github.com/df-mc/dragonfly/server/item" // Imported for maintaining correct initialisation order.
 	"github.com/df-mc/dragonfly/server/player"
+	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/player/skin"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
@@ -39,7 +40,8 @@ import (
 // Server implements a Dragonfly server. It runs the main server loop and
 // handles the connections of players trying to join the server.
 type Server struct {
-	conf Config
+	conf     Config
+	sessions *session.List
 
 	once    sync.Once
 	started atomic.Pointer[time.Time]
@@ -199,6 +201,18 @@ func (srv *Server) End() *world.World {
 // limit.
 func (srv *Server) PlayerLimit() (int, bool) {
 	return srv.conf.MaxPlayers, srv.conf.MaxPlayers != 0
+}
+
+// Chat returns the chat of the server. Players joining the server subscribe to
+// this chat and write their chat messages to it.
+func (srv *Server) Chat() *chat.Chat {
+	return srv.conf.Chat
+}
+
+// SessionList returns the session list of the server: the players that its players see in the
+// player list. Sessions of other editions (Java) list their players in it as peers.
+func (srv *Server) SessionList() *session.List {
+	return srv.sessions
 }
 
 // MaxPlayerCount returns the maximum amount of players that are allowed to
@@ -623,6 +637,8 @@ func (srv *Server) createPlayer(id uuid.UUID, conn session.Conn, conf player.Con
 		EmoteChatMuted: srv.conf.MuteEmoteChat,
 		JoinMessage:    srv.conf.JoinMessage,
 		QuitMessage:    srv.conf.QuitMessage,
+		Chat:           srv.conf.Chat,
+		List:           srv.sessions,
 		HandleStop:     srv.handleSessionClose,
 		BlockRegistry:  w.BlockRegistry(),
 	}.New(conn)

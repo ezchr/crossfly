@@ -82,10 +82,7 @@ func SetMapPixels(id int64, pixels []color.RGBA) {
 	mapsMu.Unlock()
 	// Every Bedrock player gets it, not only those who asked: a client does not always ask for
 	// a map in an item frame, and then shows it empty.
-	sessions.mu.Lock()
-	all := slices.Clone(sessions.s)
-	sessions.mu.Unlock()
-	for _, s := range all {
+	for _, s := range allSessions() {
 		s.writeMap(id, pixels)
 	}
 	mapListenersMu.Lock()

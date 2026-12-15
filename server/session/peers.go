@@ -21,24 +21,32 @@ type Peer struct {
 	Skin   skin.Skin
 }
 
-// AddPeer shows p to every Bedrock session, and to sessions that join later, until RemovePeer.
-func AddPeer(p *Peer) {
-	sessions.mu.Lock()
-	defer sessions.mu.Unlock()
-	for _, s := range sessions.s {
-		sessions.sendPeerTo(p, s)
+// AddPeer shows p to every Bedrock session of the default List, and to sessions that join it
+// later, until RemovePeer. Use List.AddPeer for the List of a server.
+func AddPeer(p *Peer) { defaultSessions.AddPeer(p) }
+
+// RemovePeer stops listing p in the default List.
+func RemovePeer(p *Peer) { defaultSessions.RemovePeer(p) }
+
+// AddPeer shows p to every Bedrock session in the List, and to sessions that join later, until
+// RemovePeer.
+func (l *List) AddPeer(p *Peer) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, s := range l.s {
+		l.sendPeerTo(p, s)
 	}
-	sessions.peers = append(sessions.peers, p)
+	l.peers = append(l.peers, p)
 }
 
 // RemovePeer stops listing p.
-func RemovePeer(p *Peer) {
-	sessions.mu.Lock()
-	defer sessions.mu.Unlock()
-	if !slices.Contains(sessions.peers, p) {
+func (l *List) RemovePeer(p *Peer) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !slices.Contains(l.peers, p) {
 		return
 	}
-	for _, s := range sessions.s {
+	for _, s := range l.s {
 		s.entityMutex.Lock()
 		delete(s.entities, s.entityRuntimeIDs[p.Handle])
 		delete(s.entityRuntimeIDs, p.Handle)
@@ -48,11 +56,11 @@ func RemovePeer(p *Peer) {
 			UUID:       p.Handle.UUID(),
 		}}})
 	}
-	sessions.peers = sliceutil.DeleteVal(sessions.peers, p)
+	l.peers = sliceutil.DeleteVal(l.peers, p)
 }
 
-// sendPeerTo lists p for the session to. sessions.mu must be held.
-func (l *sessionList) sendPeerTo(p *Peer, to *Session) {
+// sendPeerTo lists p for the session to. l.mu must be held.
+func (l *List) sendPeerTo(p *Peer, to *Session) {
 	to.entityMutex.Lock()
 	to.currentEntityRuntimeID += 1
 	runtimeID := to.currentEntityRuntimeID
@@ -72,7 +80,7 @@ func (l *sessionList) sendPeerTo(p *Peer, to *Session) {
 }
 
 // isPeer reports whether the player with this UUID is a listed peer.
-func (l *sessionList) isPeer(id uuid.UUID) bool {
+func (l *List) isPeer(id uuid.UUID) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return slices.ContainsFunc(l.peers, func(p *Peer) bool { return p.Handle.UUID() == id })

@@ -123,6 +123,7 @@ func join(conf Config, tabs *tabList, jp *jserver.Player) {
 	s.tabs = tabs
 	s.selfID = jp.Profile.UUID
 	s.joinMessage, s.quitMessage = conf.JoinMessage, conf.QuitMessage
+	s.list, s.chat = conf.Server.SessionList(), conf.Server.Chat()
 	s.bridgeAssist = conf.BridgeAssist
 	s.xuid, s.skin = xuid, pc.Skin
 	registerProfile(id, jp.Profile.Properties)
