@@ -74,7 +74,7 @@ func (h *InventoryTransactionHandler) Handle(p packet.Packet, s *Session, tx *wo
 		if err = s.VerifyAndSetHeldSlot(int(data.HotBarSlot), stackToItem(s.br, data.HeldItem.Stack), c); err != nil {
 			return
 		}
-		return h.handleUseItemTransaction(data, s, c)
+		return h.handleUseItemTransaction(data, s, tx, c)
 	case *protocol.ReleaseItemTransactionData:
 		if data.Hand == protocol.HandSlotOffHand {
 			h.resendInventories(s)
@@ -217,7 +217,7 @@ func (h *InventoryTransactionHandler) handleUseItemOnEntityTransaction(data *pro
 }
 
 // handleUseItemTransaction ...
-func (h *InventoryTransactionHandler) handleUseItemTransaction(data *protocol.UseItemTransactionData, s *Session, c Controllable) error {
+func (h *InventoryTransactionHandler) handleUseItemTransaction(data *protocol.UseItemTransactionData, s *Session, tx *world.Tx, c Controllable) error {
 	if !finiteVec32(data.ClickedPosition) {
 		return nil
 	}
@@ -240,9 +240,13 @@ func (h *InventoryTransactionHandler) handleUseItemTransaction(data *protocol.Us
 	case protocol.UseItemActionBreakBlock:
 		c.BreakBlock(pos)
 	case protocol.UseItemActionClickBlock:
+		if !s.holdsClaimedItem(data, c) {
+			s.resendClickedBlocks(tx, c, pos, cube.Face(data.BlockFace))
+			return nil
+		}
 		c.UseItemOnBlock(pos, cube.Face(data.BlockFace), vec32To64(data.ClickedPosition))
 	case protocol.UseItemActionClickAir:
-		if !shieldUseHandled {
+		if !shieldUseHandled && s.holdsClaimedItem(data, c) {
 			c.UseItem()
 		}
 	case protocol.UseItemActionUseAsAttack:
@@ -255,6 +259,60 @@ func (h *InventoryTransactionHandler) handleUseItemTransaction(data *protocol.Us
 		return fmt.Errorf("unhandled UseItem ActionType %v", data.ActionType)
 	}
 	return nil
+}
+
+// holdsClaimedItem reports whether the main hand holds the kind of item the client says it used: both
+// empty, or the same item with the same metadata (count and durability may differ). If not, the client's
+// view of the slot is out of date, for example an empty hand while the server still has a block there.
+// The item is then not used, and the slot is sent again as a new stack so that the client takes it.
+func (s *Session) holdsClaimedItem(data *protocol.UseItemTransactionData, c Controllable) bool {
+	claimed := stackToItem(s.br, data.HeldItem.Stack)
+	if claimed.Empty() && data.HeldItem.Stack.NetworkID != 0 {
+		// An item the server could not read: not taken as a claim either way.
+		return true
+	}
+	held, _ := c.HeldItems()
+	if sameItemKind(claimed, held) {
+		return true
+	}
+	s.conf.Log.Debug("use item: client used an item the server does not have in that hand", "client-held", claimed.String(), "server-held", held.String())
+	slot := int(*s.heldSlot)
+	if it, _ := s.inv.Item(slot); !it.Empty() {
+		// Grow(0) gives the stack a new stack network ID; setting it sends the slot to the client.
+		_ = s.inv.SetItem(slot, it.Grow(0))
+		return false
+	}
+	s.sendItem(item.Stack{}, slot, protocol.WindowIDInventory)
+	return false
+}
+
+// sameItemKind reports whether a and b are both empty, or both the same item with the same metadata.
+func sameItemKind(a, b item.Stack) bool {
+	if a.Empty() || b.Empty() {
+		return a.Empty() == b.Empty()
+	}
+	name, meta := a.Item().EncodeItem()
+	name2, meta2 := b.Item().EncodeItem()
+	return name == name2 && meta == meta2
+}
+
+// resendClickedBlocks sends the clicked block and the one next to it on the clicked face again, for a click
+// the server did not act on: the client may have shown a block placed there.
+func (s *Session) resendClickedBlocks(tx *world.Tx, c Controllable, pos cube.Pos, face cube.Face) {
+	if pos.Vec3Centre().Sub(c.Position()).Len() > 32 {
+		return
+	}
+	for _, p := range []cube.Pos{pos, pos.Side(face)} {
+		if p.OutOfBounds(tx.Range()) {
+			continue
+		}
+		b := tx.Block(p)
+		s.ViewBlockUpdate(p, b, 0)
+		if _, ok := b.(world.LiquidDisplacer); ok {
+			liq, _ := tx.Liquid(p)
+			s.ViewBlockUpdate(p, liq, 1)
+		}
+	}
 }
 
 // handleReleaseItemTransaction ...
