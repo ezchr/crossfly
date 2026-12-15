@@ -520,7 +520,7 @@ type difficultyCmd struct {
 	Difficulty difficultyName `cmd:"difficulty"`
 }
 
-func (c difficultyCmd) Run(_ cmd.Source, o *cmd.Output, tx *world.Tx) {
+func (c difficultyCmd) Run(src cmd.Source, o *cmd.Output, tx *world.Tx) {
 	var d world.Difficulty
 	switch c.Difficulty {
 	case "peaceful", "p":
@@ -535,7 +535,7 @@ func (c difficultyCmd) Run(_ cmd.Source, o *cmd.Output, tx *world.Tx) {
 		o.Errorf("Unknown difficulty: %v", c.Difficulty)
 		return
 	}
-	for _, w := range []*world.World{srv.World(), srv.Nether(), srv.End()} {
+	for _, w := range []*world.World{serverOf(src, tx).World(), serverOf(src, tx).Nether(), serverOf(src, tx).End()} {
 		if w == tx.World() {
 			w.SetDifficulty(d)
 		} else {
@@ -562,7 +562,7 @@ type gameRuleCmd struct {
 }
 
 // Run shows a game rule, or sets it on the Overworld, Nether and End (they share their rules, as in vanilla).
-func (c gameRuleCmd) Run(_ cmd.Source, o *cmd.Output, tx *world.Tx) {
+func (c gameRuleCmd) Run(src cmd.Source, o *cmd.Output, tx *world.Tx) {
 	var get func(*world.World) bool
 	var set func(*world.World, bool)
 	switch c.Rule {
@@ -586,14 +586,14 @@ func (c gameRuleCmd) Run(_ cmd.Source, o *cmd.Output, tx *world.Tx) {
 		o.Printf("%v = %v", c.Rule, get(tx.World()))
 		return
 	}
-	for _, w := range []*world.World{srv.World(), srv.Nether(), srv.End()} {
+	for _, w := range []*world.World{serverOf(src, tx).World(), serverOf(src, tx).Nether(), serverOf(src, tx).End()} {
 		if w == tx.World() {
 			set(w, v)
 		} else {
 			w.Do(func(*world.Tx) { set(w, v) })
 		}
 	}
-	if !slices.Contains([]*world.World{srv.World(), srv.Nether(), srv.End()}, tx.World()) {
+	if !slices.Contains([]*world.World{serverOf(src, tx).World(), serverOf(src, tx).Nether(), serverOf(src, tx).End()}, tx.World()) {
 		set(tx.World(), v) // a world of the server's own (not its Overworld, Nether or End)
 	}
 	o.Printf("Game rule %v has been updated to %v", c.Rule, v)
@@ -662,16 +662,16 @@ func sourceName(src cmd.Source) string {
 
 type list struct{}
 
-func (list) Run(_ cmd.Source, o *cmd.Output, tx *world.Tx) {
+func (list) Run(src cmd.Source, o *cmd.Output, tx *world.Tx) {
 	var n []string
-	for p := range srv.Players(tx) {
+	for p := range serverOf(src, tx).Players(tx) {
 		n = append(n, p.Name())
 	}
 	slices.Sort(n)
-	if limit, ok := srv.PlayerLimit(); ok {
-		o.Printf("There are %v/%v players online:", srv.PlayerCount(), limit)
+	if limit, ok := serverOf(src, tx).PlayerLimit(); ok {
+		o.Printf("There are %v/%v players online:", serverOf(src, tx).PlayerCount(), limit)
 	} else {
-		o.Printf("There are %v players online:", srv.PlayerCount())
+		o.Printf("There are %v players online:", serverOf(src, tx).PlayerCount())
 	}
 	o.Print(strings.Join(n, ", "))
 }
@@ -709,14 +709,14 @@ type deopCmd struct {
 	Player cmd.Varargs `cmd:"player"`
 }
 
-func (c opCmd) Run(_ cmd.Source, o *cmd.Output, tx *world.Tx) {
+func (c opCmd) Run(src cmd.Source, o *cmd.Output, tx *world.Tx) {
 	name := strings.TrimSpace(string(c.Player))
 	if name == "" {
 		o.Error("A player name is needed")
 		return
 	}
 	var p *player.Player
-	for q := range srv.Players(tx) {
+	for q := range serverOf(src, tx).Players(tx) {
 		if strings.EqualFold(q.Name(), name) {
 			p = q
 		}
@@ -731,7 +731,7 @@ func (c opCmd) Run(_ cmd.Source, o *cmd.Output, tx *world.Tx) {
 	o.Printf("Made %v a server operator", name)
 }
 
-func (c deopCmd) Run(_ cmd.Source, o *cmd.Output, tx *world.Tx) {
+func (c deopCmd) Run(src cmd.Source, o *cmd.Output, tx *world.Tx) {
 	name := strings.TrimSpace(string(c.Player))
 	removed, err := ops.Remove(name)
 	if err != nil {
@@ -742,7 +742,7 @@ func (c deopCmd) Run(_ cmd.Source, o *cmd.Output, tx *world.Tx) {
 		o.Errorf("%v is not an operator", name)
 		return
 	}
-	for q := range srv.Players(tx) {
+	for q := range serverOf(src, tx).Players(tx) {
 		if strings.EqualFold(q.Name(), name) {
 			q.Message("§eYou are no longer an operator")
 		}
@@ -754,7 +754,8 @@ func (c deopCmd) Run(_ cmd.Source, o *cmd.Output, tx *world.Tx) {
 
 type stop struct{ op }
 
-func (stop) Run(_ cmd.Source, o *cmd.Output, _ *world.Tx) {
+func (stop) Run(src cmd.Source, o *cmd.Output, tx *world.Tx) {
 	o.Print("Stopping the server")
-	go func() { _ = srv.Close() }()
+	s := serverOf(src, tx)
+	go func() { _ = s.Close() }()
 }

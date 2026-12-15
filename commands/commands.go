@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/cmd"
@@ -16,11 +17,51 @@ import (
 	"github.com/go-gl/mathgl/mgl64"
 )
 
-// srv and ops are set by Register.
+// srvs and ops are set by Register and RegisterMissing.
 var (
-	srv *server.Server
-	ops *Operators
+	srvMu sync.Mutex
+	srvs  []*server.Server // the servers commands were registered for, in order
+	ops   *Operators
 )
+
+// addServer adds s to the servers commands were registered for.
+func addServer(s *server.Server) {
+	srvMu.Lock()
+	defer srvMu.Unlock()
+	if !slices.Contains(srvs, s) {
+		srvs = append(srvs, s)
+	}
+}
+
+// serverOf returns the server a command runs on: with several servers in one process, the one whose
+// Overworld, Nether or End tx is in, else the one src is a player of, else the first one registered.
+func serverOf(src cmd.Source, tx *world.Tx) *server.Server {
+	srvMu.Lock()
+	all := slices.Clone(srvs)
+	srvMu.Unlock()
+	switch len(all) {
+	case 0:
+		return nil
+	case 1:
+		return all[0]
+	}
+	if tx != nil {
+		w := tx.World()
+		for _, s := range all {
+			if w == s.World() || w == s.Nether() || w == s.End() {
+				return s
+			}
+		}
+	}
+	if p, ok := src.(*player.Player); ok {
+		for _, s := range all {
+			if _, ok := s.Player(p.UUID()); ok {
+				return s
+			}
+		}
+	}
+	return all[0]
+}
 
 // OperatorFunc, when set, decides who may run operator commands in place of the Operators list: for a server
 // with admins of its own (RegisterMissing).
@@ -29,28 +70,33 @@ var OperatorFunc func(p *player.Player) bool
 // RegisterMissing registers the vanilla commands (the basic ones and Crossfly Full's /setblock, /fill and
 // /summon) that no command registered before already uses the name or an alias of, so a server keeps its
 // own versions of some and still gets the rest. Set OperatorFunc first for who may run them.
+//
+// The commands go to the server's own command registry (server.Config.Commands, by default that of the cmd
+// package), and run on the server they were run from when several servers share one process.
 func RegisterMissing(s *server.Server) {
-	srv = s
+	addServer(s)
+	reg := s.Commands()
 	all := append(coreCommands(), extraCommands()...)
 	for _, c := range all {
 		taken := false
 		for _, name := range append([]string{c.Name()}, c.Aliases()...) {
-			if _, ok := cmd.ByAlias(name); ok {
+			if _, ok := reg.ByAlias(name); ok {
 				taken = true
 				break
 			}
 		}
 		if !taken {
-			cmd.Register(c)
+			reg.Register(c)
 		}
 	}
 }
 
 // Register registers the basic vanilla commands for srv, with ops as the operators.
 func Register(s *server.Server, o *Operators) {
-	srv, ops = s, o
+	addServer(s)
+	ops = o
 	for _, c := range coreCommands() {
-		cmd.Register(c)
+		s.Commands().Register(c)
 	}
 }
 
@@ -65,20 +111,21 @@ func RunConsole(r io.Reader, log *slog.Logger) {
 		}
 		line = strings.TrimPrefix(line, "/")
 		name, args, _ := strings.Cut(line, " ")
-		c, ok := cmd.ByAlias(name)
+		s := serverOf(nil, nil)
+		c, ok := s.Commands().ByAlias(name)
 		if !ok {
-			log.Info("Unknown command: " + name + ". Commands: " + commandNames())
+			log.Info("Unknown command: " + name + ". Commands: " + commandNames(s.Commands()))
 			continue
 		}
 		src := Console{log: log}
-		<-srv.World().Do(func(tx *world.Tx) { c.Execute(args, src, tx) }).Done()
+		<-s.World().Do(func(tx *world.Tx) { c.Execute(args, src, tx) }).Done()
 	}
 }
 
 // commandNames lists the registered commands.
-func commandNames() string {
+func commandNames(reg *cmd.Registry) string {
 	var names []string
-	for alias, c := range cmd.Commands() {
+	for alias, c := range reg.Commands() {
 		if alias == c.Name() {
 			names = append(names, alias)
 		}
@@ -96,7 +143,7 @@ type Console struct {
 func (Console) Name() string { return "Server" }
 
 // Position is the world spawn.
-func (Console) Position() mgl64.Vec3 { return srv.World().Spawn().Vec3Centre() }
+func (Console) Position() mgl64.Vec3 { return serverOf(nil, nil).World().Spawn().Vec3Centre() }
 
 // SendCommandOutput logs the output of a command.
 func (c Console) SendCommandOutput(o *cmd.Output) {
