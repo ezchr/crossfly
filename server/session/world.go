@@ -1365,9 +1365,14 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 			if s.entityRuntimeID(e) == selfEntityRuntimeID && s.swingingArm.Load() {
 				return
 			}
+			hand := uint8(protocol.HandSlotMainHand)
+			if act.OffHand {
+				hand = protocol.HandSlotOffHand
+			}
 			s.writePacket(&packet.Animate{
 				ActionType:      packet.AnimateActionSwingArm,
 				EntityRuntimeID: s.entityRuntimeID(e),
+				Hand:            hand,
 			})
 			return
 		}

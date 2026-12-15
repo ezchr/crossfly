@@ -6,7 +6,11 @@ import (
 )
 
 // SwingArmAction is a world.EntityAction that makes an entity or player swing its arm.
-type SwingArmAction struct{ action }
+type SwingArmAction struct {
+	action
+	// OffHand is true if the off hand swings instead of the main hand.
+	OffHand bool
+}
 
 // HurtAction is a world.EntityAction that makes an entity display the animation for being hurt. The entity will be
 // shown as red for a short duration.

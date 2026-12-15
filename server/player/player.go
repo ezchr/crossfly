@@ -67,6 +67,8 @@ type playerData struct {
 	inv, offHand, enderChest, ui *inventory.Inventory
 	armour                       *inventory.Armour
 	heldSlot                     *uint32
+	// offHandUse is true while UseOffHand runs: HeldItems and SetHeldItems then swap the hands.
+	offHandUse bool
 
 	riddenEntity *world.EntityHandle
 	seatIndex    int
@@ -1746,12 +1748,18 @@ func (p *Player) Armour() *inventory.Armour {
 func (p *Player) HeldItems() (mainHand, offHand item.Stack) {
 	offHand, _ = p.offHand.Item(0)
 	mainHand, _ = p.inv.Item(int(*p.heldSlot))
+	if p.offHandUse {
+		return offHand, mainHand
+	}
 	return mainHand, offHand
 }
 
 // SetHeldItems sets items to the main hand and the off-hand of the player. The Stacks passed may be empty
 // (Stack.Empty()) to clear the held item.
 func (p *Player) SetHeldItems(mainHand, offHand item.Stack) {
+	if p.offHandUse {
+		mainHand, offHand = offHand, mainHand
+	}
 	_ = p.inv.SetItem(int(*p.heldSlot), mainHand)
 	_ = p.offHand.SetItem(0, offHand)
 	p.UpdateHeldItemState()
@@ -4744,14 +4752,34 @@ func (p *Player) Breathing() bool {
 	return !p.GameMode().AllowsTakingDamage() || !submerged || breathing || conduitPower
 }
 
-// SwingArm makes the player swing its arm.
+// SwingArm makes the player swing its arm: the off hand arm while UseOffHand runs.
 func (p *Player) SwingArm() {
 	if p.Dead() {
 		return
 	}
 	for _, v := range p.viewers() {
-		v.ViewEntityAction(p, entity.SwingArmAction{})
+		v.ViewEntityAction(p, entity.SwingArmAction{OffHand: p.offHandUse})
 	}
+}
+
+// UseOffHand runs f with the item in the off hand standing in for the main hand item, as Bedrock's
+// Off-hand Parity experiment uses the off hand item: inside f, HeldItems returns the off hand item
+// first, SetHeldItems sets it first and SwingArm swings the off hand. Viewers are shown the real
+// hands again afterwards.
+func (p *Player) UseOffHand(f func()) {
+	if p.offHandUse {
+		f()
+		return
+	}
+	p.offHandUse = true
+	defer func() {
+		p.offHandUse = false
+		p.UpdateHeldItemState()
+		for _, v := range p.viewers() {
+			v.ViewEntityItems(p)
+		}
+	}()
+	f()
 }
 
 // PunchAir makes the player punch the air and plays the sound for attacking with no damage.
@@ -5074,6 +5102,9 @@ func (p *Player) useContext() *item.UseContext {
 	return &item.UseContext{
 		SwapHeldWithArmour: func(i int) {
 			src, dst, srcInv, dstInv := int(*p.heldSlot), i, p.inv, p.armour.Inventory()
+			if p.offHandUse {
+				src, srcInv = 0, p.offHand
+			}
 			srcIt, _ := srcInv.Item(src)
 			dstIt, _ := dstInv.Item(dst)
 

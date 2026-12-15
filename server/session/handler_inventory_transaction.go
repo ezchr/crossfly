@@ -60,8 +60,12 @@ func (h *InventoryTransactionHandler) Handle(p packet.Packet, s *Session, tx *wo
 		return
 	case *protocol.UseItemOnEntityTransactionData:
 		if data.Hand == protocol.HandSlotOffHand {
-			h.resendInventories(s)
-			return nil
+			if !s.offhandParity || !s.holdsInOffHand(data.HotBarSlot, data.HeldItem.Stack, c) {
+				h.resendInventories(s)
+				return nil
+			}
+			c.UseOffHand(func() { err = h.handleUseItemOnEntityTransaction(data, s, tx, c) })
+			return
 		}
 		if data.Hand != protocol.HandSlotMainHand {
 			return fmt.Errorf("invalid hand %d in entity interaction", data.Hand)
@@ -71,14 +75,30 @@ func (h *InventoryTransactionHandler) Handle(p packet.Packet, s *Session, tx *wo
 		}
 		return h.handleUseItemOnEntityTransaction(data, s, tx, c)
 	case *protocol.UseItemTransactionData:
+		if data.Hand == protocol.HandSlotOffHand && s.offhandParity && data.ActionType != protocol.UseItemActionBreakBlock {
+			if !s.holdsInOffHand(data.HotBarSlot, data.HeldItem.Stack, c) {
+				h.resendInventories(s)
+				return nil
+			}
+			if _, off := c.HeldItems(); isShield(off) {
+				// A shield in the off hand is raised through the existing off hand shield handling.
+				return h.handleUseItemTransaction(data, s, tx, c)
+			}
+			c.UseOffHand(func() { err = h.handleUseItemTransaction(data, s, tx, c) })
+			return
+		}
 		if err = s.VerifyAndSetHeldSlot(int(data.HotBarSlot), stackToItem(s.br, data.HeldItem.Stack), c); err != nil {
 			return
 		}
 		return h.handleUseItemTransaction(data, s, tx, c)
 	case *protocol.ReleaseItemTransactionData:
 		if data.Hand == protocol.HandSlotOffHand {
-			h.resendInventories(s)
-			return nil
+			if !s.offhandParity {
+				h.resendInventories(s)
+				return nil
+			}
+			c.UseOffHand(func() { err = h.handleReleaseItemTransaction(s, c) })
+			return
 		}
 		if data.Hand != protocol.HandSlotMainHand {
 			return fmt.Errorf("invalid hand %d in item release", data.Hand)

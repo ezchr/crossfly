@@ -59,6 +59,11 @@ type Session struct {
 
 	emoteChatMuted bool
 
+	// offhandParity: the Off-hand Parity experiment is on. lastOffhandSwap is when the hands were last
+	// swapped, so that one key press sent both as an input flag and an action swaps once.
+	offhandParity   bool
+	lastOffhandSwap time.Time
+
 	teleportPos atomic.Pointer[mgl64.Vec3]
 
 	entityMutex sync.RWMutex
@@ -211,6 +216,9 @@ type Config struct {
 
 	EmoteChatMuted bool
 
+	// OffhandParity handles the off hand as with Bedrock's Off-hand Parity experiment on.
+	OffhandParity bool
+
 	JoinMessage, QuitMessage chat.Translation
 
 	// Chat is the chat that the Session subscribes to and sends join and quit
@@ -262,6 +270,7 @@ func (conf Config) New(conn Conn) *Session {
 		chunkRadius:            int32(r),
 		maxChunkRadius:         int32(conf.MaxChunkRadius),
 		emoteChatMuted:         conf.EmoteChatMuted,
+		offhandParity:          conf.OffhandParity,
 		conn:                   conn,
 		currentEntityRuntimeID: 1,
 		heldSlot:               new(uint32),
