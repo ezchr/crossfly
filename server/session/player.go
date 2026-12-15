@@ -848,7 +848,7 @@ func (s *Session) SendHeldSlot(slot int, c Controllable, force bool) {
 // if the expected item.Stack is in it. Afterwards, it changes the held slot
 // of the player.
 func (s *Session) VerifyAndSetHeldSlot(slot int, expected item.Stack, c Controllable) error {
-	if err := s.VerifySlot(slot, expected); err != nil {
+	if err := s.verifySlot(slot, expected, c); err != nil {
 		return err
 	}
 	s.changingSlot.Store(true)
@@ -859,6 +859,10 @@ func (s *Session) VerifyAndSetHeldSlot(slot int, expected item.Stack, c Controll
 // VerifySlot verifies if the slot passed is a valid hotbar slot and if the
 // expected item.Stack is in it.
 func (s *Session) VerifySlot(slot int, expected item.Stack) error {
+	return s.verifySlot(slot, expected, nil)
+}
+
+func (s *Session) verifySlot(slot int, expected item.Stack, c Controllable) error {
 	// The slot that the player might have selected must be within the hotbar:
 	// The held item cannot be in a different place in the inventory.
 	if slot < 0 || slot > 8 {
@@ -870,11 +874,13 @@ func (s *Session) VerifySlot(slot int, expected item.Stack) error {
 	// The item the client claims to have must be identical to the one we have
 	// registered server-side.
 	if !clientSideItem.Equal(actual) {
-		s.sendItem(actual, slot, protocol.WindowIDInventory)
 		// Only ever debug these as they are frequent and expected to happen
 		// whenever client and server get out of sync.
 		s.conf.Log.Debug("verify slot: client-side item was not equal to server-side item", "client-held", clientSideItem.String(), "server-held", actual.String())
+		s.resyncSlot(slot, actual, clientSideItem, c)
+		return nil
 	}
+	s.slotAgrees(slot)
 	return nil
 }
 

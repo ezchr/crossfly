@@ -22,6 +22,14 @@ type useUser struct {
 	s            *Session
 	usedOnBlock  int
 	usedInTheAir int
+	mode         world.GameMode
+}
+
+func (u *useUser) GameMode() world.GameMode {
+	if u.mode == nil {
+		return world.GameModeSurvival
+	}
+	return u.mode
 }
 
 func (u *useUser) HeldItems() (item.Stack, item.Stack) {
@@ -76,8 +84,8 @@ func use(t *testing.T, tx *world.Tx, s *Session, u *useUser, action uint32, clai
 }
 
 // A client that shows an empty hand where the server still has a block (an out-of-date slot) places
-// nothing: the server does not use its own block for it. The slot is sent to it again under a new stack
-// network ID, and the blocks it clicked are sent again.
+// nothing: the server does not use its own block for it. The slot is sent to it again, first as air so
+// the client cannot take it for no change, and the blocks it clicked are sent again.
 func TestUseItemOnBlockClientEmptyHand(t *testing.T) {
 	iron := item.NewStack(block.Iron{}, 1)
 	heldUseTest(t, iron, func(tx *world.Tx, s *Session, u *useUser) {
@@ -87,29 +95,26 @@ func TestUseItemOnBlockClientEmptyHand(t *testing.T) {
 		if u.usedOnBlock != 0 {
 			t.Fatalf("an empty hand used the server's iron block on the block %d times", u.usedOnBlock)
 		}
-		var resent *protocol.ItemInstance
+		var slot0 []protocol.ItemInstance
 		blocks := map[protocol.BlockPos]bool{}
 		for _, pk := range written(s) {
 			switch pk := pk.(type) {
 			case *packet.InventorySlot:
 				if pk.WindowID == protocol.WindowIDInventory && pk.Slot == 0 {
-					resent = &pk.NewItem
+					slot0 = append(slot0, pk.NewItem)
 				}
 			case *packet.UpdateBlock:
 				blocks[pk.Position] = true
 			}
 		}
-		if resent == nil {
-			t.Fatal("slot 0 was not sent again")
+		if len(slot0) != 2 {
+			t.Fatalf("slot 0 sent %d times, want 2 (air, then the block)", len(slot0))
 		}
-		if got := stackToItem(s.br, resent.Stack); !got.Equal(iron) {
-			t.Fatalf("slot 0 sent as %v, want %v", got, iron)
+		if !stackToItem(s.br, slot0[0].Stack).Empty() || slot0[0].StackNetworkID != 0 {
+			t.Fatalf("slot 0 first sent as %v, want air", stackToItem(s.br, slot0[0].Stack))
 		}
-		if resent.StackNetworkID == item_id(before) || resent.StackNetworkID == 0 {
-			t.Fatalf("slot 0 sent again with stack network ID %d (before %d), want a new one", resent.StackNetworkID, item_id(before))
-		}
-		if after, _ := s.inv.Item(0); item_id(after) != resent.StackNetworkID || !after.Equal(iron) {
-			t.Fatalf("server slot 0 is %v (id %d), sent id %d", after, item_id(after), resent.StackNetworkID)
+		if got := stackToItem(s.br, slot0[1].Stack); !got.Equal(iron) || slot0[1].StackNetworkID != item_id(before) {
+			t.Fatalf("slot 0 then sent as %v (id %d), want %v (id %d)", got, slot0[1].StackNetworkID, iron, item_id(before))
 		}
 		if !blocks[protocol.BlockPos{0, 10, 0}] || !blocks[protocol.BlockPos{0, 11, 0}] {
 			t.Fatalf("clicked blocks sent again: %v, want 0 10 0 and 0 11 0", blocks)
@@ -166,4 +171,62 @@ func TestUseItemInAirClientEmptyHand(t *testing.T) {
 			t.Fatalf("matching ender pearl used %d times, want 1", u.usedInTheAir)
 		}
 	})
+}
+
+// A client that keeps disagreeing gets its whole inventory again every third time, cleared first. A
+// creative player whose client keeps showing the slot empty loses the server's stack there; a survival
+// player keeps it.
+func TestSlotResyncKeepsDisagreeing(t *testing.T) {
+	grass := item.NewStack(block.Grass{}, 1)
+	for _, mode := range []world.GameMode{world.GameModeSurvival, world.GameModeCreative} {
+		heldUseTest(t, grass, func(tx *world.Tx, s *Session, u *useUser) {
+			u.mode = mode
+			written(s)
+			for i := 1; i <= ghostDropMisses; i++ {
+				if i == ghostDropMisses {
+					s.ghost.since = s.ghost.since.Add(-ghostDropAfter)
+				}
+				use(t, tx, s, u, protocol.UseItemActionClickBlock, protocol.ItemStack{})
+				var contents []*packet.InventoryContent
+				cleared := 0
+				for _, pk := range written(s) {
+					if pk, ok := pk.(*packet.InventoryContent); ok && pk.WindowID == protocol.WindowIDInventory {
+						contents = append(contents, pk)
+						if stackToItem(s.br, pk.Content[0].Stack).Empty() {
+							cleared++
+						}
+					}
+				}
+				want := 0
+				if i%ghostFullResend == 0 {
+					want = 1
+				}
+				if i == ghostDropMisses && mode == world.GameModeCreative {
+					continue // dropped: slot 0 is air from here on
+				}
+				if cleared != want {
+					t.Fatalf("mismatch %d: inventory sent cleared %d times, want %d", i, cleared, want)
+				}
+				if len(contents) == 0 || !stackToItem(s.br, contents[len(contents)-1].Content[0].Stack).Equal(grass) {
+					t.Fatalf("mismatch %d: inventory not sent as it is after the clear", i)
+				}
+			}
+			after, _ := s.inv.Item(0)
+			// The empty hand clicks the block once the ghost stack is gone; the grass is never used.
+			if wantUses := map[bool]int{true: 1, false: 0}[after.Empty()]; u.usedOnBlock != wantUses {
+				t.Fatalf("block clicked %d times with slot 0 holding %v, want %d", u.usedOnBlock, after, wantUses)
+			}
+			if mode == world.GameModeCreative && !after.Empty() {
+				t.Fatalf("creative: slot 0 still holds %v after %d empty claims", after, ghostDropMisses)
+			}
+			if mode == world.GameModeSurvival && !after.Equal(grass) {
+				t.Fatalf("survival: slot 0 holds %v, want the grass kept", after)
+			}
+			// Once the client agrees, the run of mismatches is over.
+			use(t, tx, s, u, protocol.UseItemActionClickBlock, stackFromItem(s.br, after))
+			if s.ghost.misses != 0 {
+				t.Fatalf("client agreed, ghost still counts %d misses", s.ghost.misses)
+			}
+		})
+	}
 }
