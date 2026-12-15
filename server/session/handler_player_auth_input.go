@@ -168,6 +168,9 @@ func (h PlayerAuthInputHandler) handleInputFlags(flags protocol.InputFlags, s *S
 	if flags.Load(packet.InputFlagStartSprinting) {
 		c.StartSprinting()
 	}
+	if flags.Load(packet.InputFlagSwapOffhand) {
+		s.swapOffhand(c)
+	}
 	if flags.Load(packet.InputFlagStopSprinting) {
 		c.StopSprinting()
 	}

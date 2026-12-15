@@ -486,7 +486,7 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 			return // the client already swung
 		}
 		w := s.packet()
-		s.queue(play.Swing(w, s.ver, id, false), w) // 26.2: animate; 26.3 on: swing_animation
+		s.queue(play.Swing(w, s.ver, id, a.OffHand), w) // 26.2: animate; 26.3 on: swing_animation
 	case entity.HurtAction:
 		// damage_event makes the client play the hurt animation, and the hurt sound of its own player
 		// only: other players' hurt sounds are sent as sounds (playerHurtSound).
