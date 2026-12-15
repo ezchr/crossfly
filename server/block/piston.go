@@ -220,6 +220,7 @@ func (p Piston) BlockEvent(pos cube.Pos, tx *world.Tx, event int) {
 }
 
 func (p Piston) move(pos cube.Pos, tx *world.Tx, r *pistonResolver, extending bool) {
+	pistonMoving(tx, pos, r.push, r.destroy, r.direction)
 	blocks := make([]world.Block, len(r.push))
 	waterlogged := make([]bool, len(r.push))
 	for i, at := range r.push {
