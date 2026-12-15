@@ -421,9 +421,9 @@ type normalTransaction struct {
 // ntx.c.
 func (ntx normalTransaction) Run(w *World) {
 	tx := newTx(w)
-	ntx.f(tx)
+	w.runTx(tx, ntx.f)
 	tx.close()
-	tx.runDeferred()
+	w.runTx(tx, func(tx *Tx) { tx.runDeferred() })
 	close(ntx.c)
 }
 
@@ -443,9 +443,9 @@ func (wtx weakTransaction) Run(w *World) {
 	valid := wtx.valid == nil || wtx.valid()
 	if valid {
 		tx := newTx(w)
-		wtx.f(tx)
+		w.runTx(tx, wtx.f)
 		tx.close()
-		tx.runDeferred()
+		w.runTx(tx, func(tx *Tx) { tx.runDeferred() })
 	}
 	// We have to acquire a lock on wtx.cond.L here to make sure cond.Wait()
 	// has been called before we call cond.Broadcast(). If not, we might

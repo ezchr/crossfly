@@ -28,8 +28,9 @@ import (
 // world, so World ensures that all its methods will always be safe for
 // simultaneous calls. A nil *World is safe to use but not functional.
 type World struct {
-	conf Config
-	ra   cube.Range
+	conf  Config
+	stats worldStats
+	ra    cube.Range
 
 	queue        chan transaction
 	queueClosing chan struct{}
