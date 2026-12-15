@@ -275,14 +275,8 @@ func (s *Session) holdsClaimedItem(data *protocol.UseItemTransactionData, c Cont
 	if sameItemKind(claimed, held) {
 		return true
 	}
+	// verifySlot (VerifyAndSetHeldSlot, run before this) already sent the slot back to the client.
 	s.conf.Log.Debug("use item: client used an item the server does not have in that hand", "client-held", claimed.String(), "server-held", held.String())
-	slot := int(*s.heldSlot)
-	if it, _ := s.inv.Item(slot); !it.Empty() {
-		// Grow(0) gives the stack a new stack network ID; setting it sends the slot to the client.
-		_ = s.inv.SetItem(slot, it.Grow(0))
-		return false
-	}
-	s.sendItem(item.Stack{}, slot, protocol.WindowIDInventory)
 	return false
 }
 
