@@ -216,6 +216,9 @@ type Config struct {
 	// Chat is the chat that the Session subscribes to and sends join and quit
 	// messages to. If nil, chat.Global is used.
 	Chat *chat.Chat
+	// Commands holds the commands the Session may run. If nil, the default
+	// registry of the cmd package is used.
+	Commands *cmd.Registry
 
 	// List tracks active sessions that share a player list and entity lookup
 	// table. If nil, a package-level default list is used.
@@ -367,6 +370,14 @@ func (s *Session) Chat() *chat.Chat {
 		return chat.Global
 	}
 	return s.conf.Chat
+}
+
+// Commands returns the command registry of the Session: the commands its player may run.
+func (s *Session) Commands() *cmd.Registry {
+	if s.conf.Commands == nil {
+		return cmd.DefaultRegistry()
+	}
+	return s.conf.Commands
 }
 
 // list returns the session list that the Session belongs to.

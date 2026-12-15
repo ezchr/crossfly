@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"fmt"
+	"github.com/df-mc/dragonfly/server/cmd"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -94,6 +95,9 @@ type Config struct {
 	// Chat is the chat that players on the server subscribe to and send
 	// messages to. If nil, chat.Global is used.
 	Chat *chat.Chat
+	// Commands holds the commands that players on the server may run. If nil, the default
+	// registry of the cmd package (cmd.Register) is used.
+	Commands *cmd.Registry
 	// StatusProvider provides the server status shown to players in the server
 	// list. By default, StatusProvider will show the server name from the Name
 	// field and the current player count and maximum players.
@@ -191,6 +195,9 @@ func (conf Config) New() *Server {
 	}
 	if conf.Chat == nil {
 		conf.Chat = chat.Global
+	}
+	if conf.Commands == nil {
+		conf.Commands = cmd.DefaultRegistry()
 	}
 	if len(conf.Entities.Types()) == 0 {
 		conf.Entities = entity.DefaultRegistry

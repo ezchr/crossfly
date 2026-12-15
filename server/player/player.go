@@ -401,7 +401,7 @@ func (p *Player) ExecuteCommand(commandLine string) {
 		return
 	}
 
-	command, ok := cmd.ByAlias(name)
+	command, ok := p.commands().ByAlias(name)
 	if !ok {
 		o := &cmd.Output{}
 		o.Errort(cmd.MessageUnknown, name)
@@ -5032,6 +5032,17 @@ func (p *Player) conn() Session {
 // go:linkname (bedrock-gophers/inv, bedrock-gophers/unsafe, our commands) and a different return
 // type would silently corrupt memory there. Dragonfly itself uses conn.
 // chat returns the chat of the Player's server: that of its session, of any edition.
+// commands returns the command registry of the player's server: that of its session, or the default
+// registry of the cmd package.
+func (p *Player) commands() *cmd.Registry {
+	if c, ok := p.s.(interface{ Commands() *cmd.Registry }); ok {
+		if r := c.Commands(); r != nil {
+			return r
+		}
+	}
+	return cmd.DefaultRegistry()
+}
+
 func (p *Player) chat() *chat.Chat {
 	if c, ok := p.s.(interface{ Chat() *chat.Chat }); ok {
 		if ch := c.Chat(); ch != nil {

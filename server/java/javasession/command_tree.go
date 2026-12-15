@@ -124,11 +124,16 @@ func (t *cmdTree) link(parent, i int32) int32 {
 	return i
 }
 
-// buildCommandTree builds the tree of the commands src may run. Call it in src's transaction.
-func buildCommandTree(src cmd.Source) *cmdTree {
+// buildCommandTree builds the tree of the commands of reg (nil: the default registry) src may run.
+// Call it in src's transaction.
+func buildCommandTree(src cmd.Source, reg ...*cmd.Registry) *cmdTree {
 	t := &cmdTree{}
 	t.add(cmdNode{kind: nodeRoot, redirect: -1, prop: -1})
-	all := cmd.Commands()
+	r := cmd.DefaultRegistry()
+	if len(reg) > 0 && reg[0] != nil {
+		r = reg[0]
+	}
+	all := r.Commands()
 	names := make([]string, 0, len(all))
 	for alias, c := range all {
 		if c.Name() == alias {
@@ -410,7 +415,7 @@ var cmdSeed = maphash.MakeSeed()
 // sendCommands sends the commands tree if it differs from the last one sent. Call it in c's
 // transaction.
 func (s *Session) sendCommands(c session.Controllable) {
-	t := buildCommandTree(c)
+	t := buildCommandTree(c, s.Commands())
 	w := s.packet()
 	t.encode(w, s.ver)
 	h := maphash.Bytes(cmdSeed, w.B)

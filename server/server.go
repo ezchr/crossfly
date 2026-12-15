@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"fmt"
+	"github.com/df-mc/dragonfly/server/cmd"
 	"iter"
 	"maps"
 	"os"
@@ -207,6 +208,11 @@ func (srv *Server) PlayerLimit() (int, bool) {
 // this chat and write their chat messages to it.
 func (srv *Server) Chat() *chat.Chat {
 	return srv.conf.Chat
+}
+
+// Commands returns the command registry of the server: the commands its players may run.
+func (srv *Server) Commands() *cmd.Registry {
+	return srv.conf.Commands
 }
 
 // SessionList returns the session list of the server: the players that its players see in the
@@ -638,6 +644,7 @@ func (srv *Server) createPlayer(id uuid.UUID, conn session.Conn, conf player.Con
 		JoinMessage:    srv.conf.JoinMessage,
 		QuitMessage:    srv.conf.QuitMessage,
 		Chat:           srv.conf.Chat,
+		Commands:       srv.conf.Commands,
 		List:           srv.sessions,
 		HandleStop:     srv.handleSessionClose,
 		BlockRegistry:  w.BlockRegistry(),

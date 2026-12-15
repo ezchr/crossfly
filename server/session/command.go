@@ -185,7 +185,7 @@ func BuildAvailableCommands(
 // sendAvailableCommands sends all available commands of the server. Once sent, they will be visible in the
 // /help list and will be auto-completed.
 func (s *Session) sendAvailableCommands(co Controllable, softEnums map[string]struct{}) map[string]map[int]cmd.Runnable {
-	commands := cmd.Commands()
+	commands := s.Commands().Commands()
 	pk, m := BuildAvailableCommands(commands, co, softEnums)
 	s.writePacket(pk)
 	return m
@@ -242,7 +242,7 @@ func (s *Session) resendCommands(
 	co Controllable,
 	softEnums map[string]struct{},
 ) (map[string]map[int]cmd.Runnable, bool) {
-	commands := cmd.Commands()
+	commands := s.Commands().Commands()
 	m := make(map[string]map[int]cmd.Runnable, len(commands))
 
 	for alias, c := range commands {
@@ -277,7 +277,7 @@ func (s *Session) resendCommands(
 // enums returns a map of all enums exposed to the Session and records the values those enums currently hold.
 func (s *Session) enums(co Controllable) (map[string]cmd.Enum, map[string][]string) {
 	enums, enumValues := make(map[string]cmd.Enum), make(map[string][]string)
-	for alias, c := range cmd.Commands() {
+	for alias, c := range s.Commands().Commands() {
 		if c.Name() == alias {
 			for _, params := range c.Params(co) {
 				for _, paramInfo := range params {

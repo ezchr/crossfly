@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"github.com/df-mc/dragonfly/server/block/cube"
+	"github.com/df-mc/dragonfly/server/cmd"
 	"log/slog"
 	"math"
 	"net"
@@ -48,6 +49,7 @@ type Session struct {
 	peer   *session.Peer // how Bedrock clients list this player
 	list   *session.List // the server's session list the peer is in (nil: the default list)
 	chat   *chat.Chat    // the server's chat (nil: chat.Global)
+	cmds   *cmd.Registry // the server's commands (nil: the default registry)
 	conn   *wire.Conn
 	// ver is the client's protocol version. The session writes v778 (26.4) ids everywhere and
 	// remaps them with ver where they are written (layouts that differ: protocol/play); blk is the
@@ -610,6 +612,14 @@ func (s *Session) readLoop() {
 }
 
 // Chat returns the chat of the player's server, which the player is subscribed to and writes to.
+// Commands returns the command registry of the server the Session joined: the commands its player may run.
+func (s *Session) Commands() *cmd.Registry {
+	if s.cmds == nil {
+		return cmd.DefaultRegistry()
+	}
+	return s.cmds
+}
+
 func (s *Session) Chat() *chat.Chat {
 	if s.chat == nil {
 		return chat.Global
