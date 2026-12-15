@@ -416,6 +416,16 @@ func (srv *Server) listen(l Listener) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			// With world.RecoverPanics, a panic while a player joins (creating the session, sending its
+			// data) drops that player only.
+			if world.RecoverPanics.Load() {
+				defer func() {
+					if r := recover(); r != nil {
+						srv.conf.Log.Error("player join panicked (recovered)", "raddr", c.RemoteAddr(), "panic", r, "stack", string(debug.Stack()))
+						_ = l.Disconnect(c, "Internal server error")
+					}
+				}()
+			}
 
 			srv.finaliseConn(ctx, c, l)
 		}()
