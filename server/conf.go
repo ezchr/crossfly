@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	_ "unsafe"
 
@@ -222,8 +223,7 @@ func (conf Config) New() *Server {
 		conf.Log.Error("no listeners could be created; the server is unreachable")
 	}
 
-	creative_registerCreativeItems()
-	recipe_registerVanilla()
+	registerVanillaCatalogs()
 
 	srv.world = srv.createWorld(world.Overworld, &srv.nether, &srv.end)
 	srv.nether = srv.createWorld(world.Nether, &srv.world, &srv.end)
@@ -457,6 +457,14 @@ func DefaultConfig() UserConfig {
 	c.Resources.Required = false
 	return c
 }
+
+// registerVanillaCatalogs populates the process-wide vanilla creative item and
+// recipe registries once so repeated or concurrent Config.New calls do not
+// duplicate entries or race on the package globals.
+var registerVanillaCatalogs = sync.OnceFunc(func() {
+	creative_registerCreativeItems()
+	recipe_registerVanilla()
+})
 
 // noinspection ALL
 //
