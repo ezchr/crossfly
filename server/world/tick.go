@@ -45,8 +45,10 @@ func (w *World) AdvanceTick() {
 // tick performs a tick on the World and updates the time, weather, blocks and
 // entities that require updates.
 func (t ticker) tick(tx *Tx) {
+	start := time.Now()
 	viewers, loaders := tx.World().allViewers()
 	w := tx.World()
+	defer func() { w.recordTick(time.Since(start)) }()
 	if javaRedstone {
 		w.ticked = true
 	}

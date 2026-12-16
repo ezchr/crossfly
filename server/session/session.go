@@ -200,7 +200,7 @@ type Conn interface {
 }
 
 // Nop represents a no-operation session. It does not do anything when sending a packet to it.
-var Nop = &Session{conf: Config{Log: slog.New(slog.DiscardHandler)}}
+var Nop = &Session{conf: Config{Log: slog.New(slog.DiscardHandler), List: defaultSessions, Chat: chat.Global}}
 
 // selfEntityRuntimeID is the entity runtime (or unique) ID of the controllable that the session holds.
 const selfEntityRuntimeID = 1
@@ -221,6 +221,17 @@ type Config struct {
 
 	JoinMessage, QuitMessage chat.Translation
 
+	// Chat is the chat that the Session subscribes to and sends join and quit
+	// messages to. If nil, chat.Global is used.
+	Chat *chat.Chat
+	// Commands holds the commands the Session may run. If nil, the default
+	// registry of the cmd package is used.
+	Commands *cmd.Registry
+
+	// List tracks active sessions that share a player list and entity lookup
+	// table. If nil, a package-level default list is used.
+	List *List
+
 	// HandleStop is called once when the Session is closed. The transaction is
 	// nil if the Controllable could not be restored to any world, such as when
 	// both its current world and respawn destination closed during teardown.
@@ -237,6 +248,12 @@ func (conf Config) New(conn Conn) *Session {
 	}
 	if conf.Log == nil {
 		conf.Log = slog.Default()
+	}
+	if conf.Chat == nil {
+		conf.Chat = chat.Global
+	}
+	if conf.List == nil {
+		conf.List = defaultSessions
 	}
 	conf.Log = conf.Log.With("name", conn.IdentityData().DisplayName, "uuid", conn.IdentityData().Identity, "raddr", conn.RemoteAddr().String())
 
@@ -353,7 +370,31 @@ func (s *Session) SetHandle(handle *world.EntityHandle, skin skin.Skin) {
 	s.entities[selfEntityRuntimeID] = handle
 
 	s.joinSkin = skin
-	sessions.Add(s)
+	s.list().add(s)
+}
+
+// Chat returns the chat that the Session is subscribed to and writes messages to.
+func (s *Session) Chat() *chat.Chat {
+	if s.conf.Chat == nil {
+		return chat.Global
+	}
+	return s.conf.Chat
+}
+
+// Commands returns the command registry of the Session: the commands its player may run.
+func (s *Session) Commands() *cmd.Registry {
+	if s.conf.Commands == nil {
+		return cmd.DefaultRegistry()
+	}
+	return s.conf.Commands
+}
+
+// list returns the session list that the Session belongs to.
+func (s *Session) list() *List {
+	if s.conf.List == nil {
+		return defaultSessions
+	}
+	return s.conf.List
 }
 
 // Spawn makes the Controllable passed spawn in the world.World.
@@ -386,9 +427,9 @@ func (s *Session) Spawn(c Controllable, tx *world.Tx) {
 	s.sendInv(s.armour.Inventory(), protocol.WindowIDArmour)
 	s.writePacket(&packet.PlayerHotBar{SelectedHotBarSlot: *s.heldSlot, WindowID: protocol.WindowIDInventory, SelectHotBarSlot: true})
 
-	chat.Global.Subscribe(c)
+	s.Chat().Subscribe(c)
 	if !s.conf.JoinMessage.Zero() {
-		chat.Global.Writet(s.conf.JoinMessage, s.conn.IdentityData().DisplayName)
+		s.Chat().Writet(s.conf.JoinMessage, s.conn.IdentityData().DisplayName)
 	}
 
 	go s.background()
@@ -429,9 +470,9 @@ func (s *Session) close(tx *world.Tx, c Controllable) {
 	}
 
 	if !s.conf.QuitMessage.Zero() {
-		chat.Global.Writet(s.conf.QuitMessage, s.conn.IdentityData().DisplayName)
+		s.Chat().Writet(s.conf.QuitMessage, s.conn.IdentityData().DisplayName)
 	}
-	chat.Global.Unsubscribe(c)
+	s.Chat().Unsubscribe(c)
 
 	// Note: Be aware of where RemoveEntity is called. This must not be done too
 	// early.
@@ -442,7 +483,7 @@ func (s *Session) close(tx *world.Tx, c Controllable) {
 
 	// This should always be called last due to the timing of the removal of
 	// entity runtime IDs.
-	sessions.Remove(s, c)
+	s.list().remove(s, c)
 	forgetMaps(s)
 	s.entityMutex.Lock()
 	clear(s.entityRuntimeIDs)

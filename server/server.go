@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"fmt"
+	"github.com/df-mc/dragonfly/server/cmd"
 	"iter"
 	"maps"
 	"os"
@@ -22,6 +23,7 @@ import (
 	"github.com/df-mc/dragonfly/server/internal/sliceutil"
 	_ "github.com/df-mc/dragonfly/server/item" // Imported for maintaining correct initialisation order.
 	"github.com/df-mc/dragonfly/server/player"
+	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/player/skin"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
@@ -39,7 +41,8 @@ import (
 // Server implements a Dragonfly server. It runs the main server loop and
 // handles the connections of players trying to join the server.
 type Server struct {
-	conf Config
+	conf     Config
+	sessions *session.List
 
 	once    sync.Once
 	started atomic.Pointer[time.Time]
@@ -199,6 +202,23 @@ func (srv *Server) End() *world.World {
 // limit.
 func (srv *Server) PlayerLimit() (int, bool) {
 	return srv.conf.MaxPlayers, srv.conf.MaxPlayers != 0
+}
+
+// Chat returns the chat of the server. Players joining the server subscribe to
+// this chat and write their chat messages to it.
+func (srv *Server) Chat() *chat.Chat {
+	return srv.conf.Chat
+}
+
+// Commands returns the command registry of the server: the commands its players may run.
+func (srv *Server) Commands() *cmd.Registry {
+	return srv.conf.Commands
+}
+
+// SessionList returns the session list of the server: the players that its players see in the
+// player list. Sessions of other editions (Java) list their players in it as peers.
+func (srv *Server) SessionList() *session.List {
+	return srv.sessions
 }
 
 // MaxPlayerCount returns the maximum amount of players that are allowed to
@@ -396,6 +416,16 @@ func (srv *Server) listen(l Listener) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			// With world.RecoverPanics, a panic while a player joins (creating the session, sending its
+			// data) drops that player only.
+			if world.RecoverPanics.Load() {
+				defer func() {
+					if r := recover(); r != nil {
+						srv.conf.Log.Error("player join panicked (recovered)", "raddr", c.RemoteAddr(), "panic", r, "stack", string(debug.Stack()))
+						_ = l.Disconnect(c, "Internal server error")
+					}
+				}()
+			}
 
 			srv.finaliseConn(ctx, c, l)
 		}()
@@ -629,6 +659,9 @@ func (srv *Server) createPlayer(id uuid.UUID, conn session.Conn, conf player.Con
 		OffhandParity:  srv.conf.OffhandParity,
 		JoinMessage:    srv.conf.JoinMessage,
 		QuitMessage:    srv.conf.QuitMessage,
+		Chat:           srv.conf.Chat,
+		Commands:       srv.conf.Commands,
+		List:           srv.sessions,
 		HandleStop:     srv.handleSessionClose,
 		BlockRegistry:  w.BlockRegistry(),
 	}.New(conn)

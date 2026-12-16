@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/df-mc/dragonfly/server/cmd"
-	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
 	v778 "github.com/ezchr/go-mcjava/v778"
@@ -125,11 +124,16 @@ func (t *cmdTree) link(parent, i int32) int32 {
 	return i
 }
 
-// buildCommandTree builds the tree of the commands src may run. Call it in src's transaction.
-func buildCommandTree(src cmd.Source) *cmdTree {
+// buildCommandTree builds the tree of the commands of reg (nil: the default registry) src may run.
+// Call it in src's transaction.
+func buildCommandTree(src cmd.Source, reg ...*cmd.Registry) *cmdTree {
 	t := &cmdTree{}
 	t.add(cmdNode{kind: nodeRoot, redirect: -1, prop: -1})
-	all := cmd.Commands()
+	r := cmd.DefaultRegistry()
+	if len(reg) > 0 && reg[0] != nil {
+		r = reg[0]
+	}
+	all := r.Commands()
 	names := make([]string, 0, len(all))
 	for alias, c := range all {
 		if c.Name() == alias {
@@ -411,7 +415,7 @@ var cmdSeed = maphash.MakeSeed()
 // sendCommands sends the commands tree if it differs from the last one sent. Call it in c's
 // transaction.
 func (s *Session) sendCommands(c session.Controllable) {
-	t := buildCommandTree(c)
+	t := buildCommandTree(c, s.Commands())
 	w := s.packet()
 	t.encode(w, s.ver)
 	h := maphash.Bytes(cmdSeed, w.B)
@@ -429,11 +433,12 @@ func (s *Session) sendCommands(c session.Controllable) {
 }
 
 // SpawnText starts the text side once the player is in the world: it subscribes the player to
-// the global chat (as the Bedrock session does in Spawn), sends the commands tree and refreshes it
+// the server's chat (as the Bedrock session does in Spawn), sends the commands tree and refreshes it
 // every few seconds. Call it at the end of Spawn, in the spawn transaction. The player is
 // unsubscribed from the chat when the connection closes.
 func (s *Session) SpawnText(c session.Controllable) {
-	chat.Global.Subscribe(c)
+	ch := s.Chat()
+	ch.Subscribe(c)
 	s.sendCommands(c)
 	go func() {
 		t := time.NewTicker(commandRefresh)
@@ -441,13 +446,13 @@ func (s *Session) SpawnText(c session.Controllable) {
 		for {
 			select {
 			case <-s.closed:
-				chat.Global.Unsubscribe(c)
+				ch.Unsubscribe(c)
 				return
 			case <-t.C:
 				err := s.withPlayer(func(_ *world.Tx, c session.Controllable) { s.sendCommands(c) })
 				if err != nil {
 					<-s.closed
-					chat.Global.Unsubscribe(c)
+					ch.Unsubscribe(c)
 					return
 				}
 			}
