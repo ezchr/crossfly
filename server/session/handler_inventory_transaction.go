@@ -61,7 +61,7 @@ func (h *InventoryTransactionHandler) Handle(p packet.Packet, s *Session, tx *wo
 	case *protocol.UseItemOnEntityTransactionData:
 		if data.Hand == protocol.HandSlotOffHand {
 			if !s.offhandParity || !s.holdsInOffHand(data.HotBarSlot, data.HeldItem.Stack, c) {
-				h.resendInventories(s)
+				s.resendHands(c)
 				return nil
 			}
 			c.UseOffHand(func() { err = h.handleUseItemOnEntityTransaction(data, s, tx, c) })
@@ -77,7 +77,8 @@ func (h *InventoryTransactionHandler) Handle(p packet.Packet, s *Session, tx *wo
 	case *protocol.UseItemTransactionData:
 		if data.Hand == protocol.HandSlotOffHand && s.offhandParity && data.ActionType != protocol.UseItemActionBreakBlock {
 			if !s.holdsInOffHand(data.HotBarSlot, data.HeldItem.Stack, c) {
-				h.resendInventories(s)
+				s.resendClickedBlocks(tx, c, cube.Pos{int(data.BlockPosition[0]), int(data.BlockPosition[1]), int(data.BlockPosition[2])}, cube.Face(data.BlockFace))
+				s.resendHands(c)
 				return nil
 			}
 			if _, off := c.HeldItems(); isShield(off) {
@@ -94,7 +95,7 @@ func (h *InventoryTransactionHandler) Handle(p packet.Packet, s *Session, tx *wo
 	case *protocol.ReleaseItemTransactionData:
 		if data.Hand == protocol.HandSlotOffHand {
 			if !s.offhandParity {
-				h.resendInventories(s)
+				s.resendHands(c)
 				return nil
 			}
 			c.UseOffHand(func() { err = h.handleReleaseItemTransaction(s, c) })
@@ -248,11 +249,10 @@ func (h *InventoryTransactionHandler) handleUseItemTransaction(data *protocol.Us
 		defer s.swingingArm.Store(false)
 	}
 
-	// We reset the inventory so that we can send the held item update without the client already
-	// having done that client-side.
-	// Because of the new inventory system, the client will expect a transaction confirmation, but instead of doing that
-	// it's much easier to just resend the inventory.
-	h.resendInventories(s)
+	// The client predicts the use itself. Afterwards, only the hands are sent back, so a use the server
+	// refused or changed is corrected, without resending every inventory: a whole inventory sent on
+	// each click overwrote the client's prediction and made every hotbar slot bounce.
+	defer s.resendHands(c)
 	// Any UseItem transaction settles a shield use already handled through auth input.
 	shieldUseHandled := s.consumeShieldUsePending(c)
 

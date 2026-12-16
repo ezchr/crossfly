@@ -204,6 +204,7 @@ func (s *Session) HideEntity(e world.Entity) {
 	s.hideModel(id)
 	s.hideNameDisplay(id)
 	s.forgetCustomName(id)
+	s.pScales.forget(id)
 	w := s.packet()
 	w.VarInt(1)
 	w.VarInt(id)

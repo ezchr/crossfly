@@ -10,7 +10,7 @@ import (
 
 // swapOffhandWindow is how close together two swap requests are taken as the same key press: the
 // client may report one press both as a PlayerAuthInput flag and as a PlayerAction.
-const swapOffhandWindow = 40 * time.Millisecond
+const swapOffhandWindow = 250 * time.Millisecond
 
 // swapOffhand swaps the main hand and off hand items, as the swap key does with Bedrock's Off-hand
 // Parity experiment on. As BDS (Player swap of main hand and off hand items, 26.70.3), nothing
@@ -32,10 +32,33 @@ func (s *Session) swapOffhand(c Controllable) {
 	c.SetHeldItems(off, main)
 }
 
+// resendHands sends the held hotbar slot and the off hand slot as the server has them. An unchanged
+// stack keeps its stack network ID, so the client takes it for no change and nothing bounces.
+func (s *Session) resendHands(c Controllable) {
+	if s.heldSlot != nil && s.inv != nil {
+		slot := int(*s.heldSlot)
+		if it, err := s.inv.Item(slot); err == nil {
+			s.sendItem(it, slot, protocol.WindowIDInventory)
+		}
+	}
+	if s.offHand != nil {
+		if it, err := s.offHand.Item(0); err == nil {
+			s.sendItem(it, 0, protocol.WindowIDOffHand)
+		}
+	}
+}
+
 // holdsInOffHand reports whether a transaction the client made with its off hand item matches the
 // server: the hotbar slot is the held slot and the off hand holds the same kind of item. If not, the
 // off hand is sent again.
 func (s *Session) holdsInOffHand(hotbarSlot int32, claimed protocol.ItemStack, c Controllable) bool {
+	if hotbarSlot >= 0 && hotbarSlot <= 8 && s.heldSlot != nil && int(hotbarSlot) != int(*s.heldSlot) {
+		// The client selected another hotbar slot than the server has: take the client's, as
+		// VerifyAndSetHeldSlot does for main hand transactions.
+		s.changingSlot.Store(true)
+		_ = c.SetHeldSlot(int(hotbarSlot))
+		s.changingSlot.Store(false)
+	}
 	_, off := c.HeldItems()
 	if s.heldSlot != nil && int(hotbarSlot) == int(*s.heldSlot) {
 		it := stackToItem(s.br, claimed)

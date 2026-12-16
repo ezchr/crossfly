@@ -47,6 +47,12 @@ var javaBlockIndex = sync.OnceValue(func() map[string]*JavaBlock {
 			m[states[d].Name].Default = d
 		}
 	}
+	// A block missing from javaDefaultStates (yellow_concrete was) would index states[-1]: its first state is the default.
+	for _, b := range m {
+		if b.Default < 0 {
+			b.Default = b.first
+		}
+	}
 	return m
 })
 

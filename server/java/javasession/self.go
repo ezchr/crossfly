@@ -189,6 +189,7 @@ func (s *Session) ViewEntityState(e world.Entity) {
 	}
 	if p, ok := e.(*player.Player); ok {
 		s.viewPlayerNameTag(p)
+		s.viewPlayerScale(p, id) // player_scale.go
 	}
 	if isTextEntity(e) {
 		s.viewTextDisplay(e, id, false)

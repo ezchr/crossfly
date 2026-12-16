@@ -34,6 +34,8 @@ import (
 // Session handles incoming packets from connections and sends outgoing packets by providing a thin layer
 // of abstraction over direct packets. A Session basically 'controls' an entity.
 type Session struct {
+	// ignoreBorders leaves border columns out of the chunks sent (a world builder passes through them).
+	ignoreBorders atomic.Bool
 	// ending is set once handlePackets stopped reading: the session is closing its player itself.
 	ending atomic.Bool
 
@@ -96,8 +98,8 @@ type Session struct {
 	// should not be sent back to it.
 	heldItemPredicted atomic.Bool
 
-	// ghost tracks a hotbar slot the client keeps reporting differently from the server (slot_resync.go).
-	ghost slotGhost
+	// resync is the last resend of a hotbar slot the client reported as another item (slot_resync.go).
+	resync slotResync
 
 	inTransaction, containerOpened atomic.Bool
 	openedWindowID                 atomic.Uint32
@@ -905,4 +907,11 @@ func (s *Session) sendAvailableEntities(w *world.World) {
 	s.writePacket(&packet.AvailableActorIdentifiers{SerialisedEntityIdentifiers: serialisedEntityData})
 	// The property schemas must arrive before the first AddActor that carries property values.
 	s.sendActorPropertySchemas(w.EntityRegistry().Types())
+}
+
+// SetIgnoreBorders makes the chunks sent from now on carry no border columns (true) or the real ones (false).
+func (s *Session) SetIgnoreBorders(v bool) {
+	if s != nil {
+		s.ignoreBorders.Store(v)
+	}
 }

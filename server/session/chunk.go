@@ -159,7 +159,7 @@ func (s *Session) sendBlobHashes(pos world.ChunkPos, dim world.Dimension, c *chu
 				Position:      protocol.ChunkPos(pos),
 				SubChunkLimit: protocol.Option(s.subChunkLimit(pos, c)),
 				BlobHashes:    []uint64{hash},
-				RawPayload:    borderPayload(c),
+				RawPayload:    borderPayload(c, s.ignoreBorders.Load()),
 				CacheEnabled:  true,
 			})
 			return
@@ -191,7 +191,7 @@ func (s *Session) sendBlobHashes(pos world.ChunkPos, dim world.Dimension, c *chu
 	s.blobMu.Unlock()
 
 	// The border block count and columns.
-	raw := bytes.NewBuffer(append(make([]byte, 0, 32), borderPayload(c)...))
+	raw := bytes.NewBuffer(append(make([]byte, 0, 32), borderPayload(c, s.ignoreBorders.Load())...))
 	enc := nbt.NewEncoderWithEncoding(raw, nbt.NetworkLittleEndian)
 	for bp, b := range blockEntities {
 		if n, ok := b.(world.NBTer); ok {
@@ -222,7 +222,7 @@ func (s *Session) sendNetworkChunk(pos world.ChunkPos, dim world.Dimension, c *c
 			SubChunkCount: 0,
 			Position:      protocol.ChunkPos(pos),
 			SubChunkLimit: protocol.Option(s.subChunkLimit(pos, c)),
-			RawPayload:    append(chunk.EncodeBiomes(c, chunk.NetworkEncoding), borderPayload(c)...),
+			RawPayload:    append(chunk.EncodeBiomes(c, chunk.NetworkEncoding), borderPayload(c, s.ignoreBorders.Load())...),
 		})
 		return
 	}
@@ -235,7 +235,7 @@ func (s *Session) sendNetworkChunk(pos world.ChunkPos, dim world.Dimension, c *c
 	_, _ = chunkBuf.Write(data.Biomes)
 
 	// The border block count and columns.
-	_, _ = chunkBuf.Write(borderPayload(c))
+	_, _ = chunkBuf.Write(borderPayload(c, s.ignoreBorders.Load()))
 
 	enc := nbt.NewEncoderWithEncoding(chunkBuf, nbt.NetworkLittleEndian)
 	for bp, b := range blockEntities {
@@ -293,7 +293,10 @@ func (s *Session) subChunkLimit(pos world.ChunkPos, c *chunk.Chunk) int32 {
 // borderPayload returns the border block section of a LevelChunk payload: the number of columns of the chunk that
 // hold a border block, then one byte per column, x | z<<4 (BDS LevelChunk::serializeBorderBlocks). The client
 // makes these columns walls over the full height of the world.
-func borderPayload(c *chunk.Chunk) []byte {
+func borderPayload(c *chunk.Chunk, ignore bool) []byte {
+	if ignore {
+		return []byte{0} // a world builder walks through border columns
+	}
 	cols := world.BorderColumns(c)
 	return append([]byte{byte(len(cols))}, cols...)
 }

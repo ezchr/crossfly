@@ -31,7 +31,7 @@ var blockDescriptions = sync.OnceValue(func() []blockStateDescription {
 	return descriptions
 })
 
-// BlockStateData returns the Java BlockState codec representation of a native 26.3 state ID. Moving piston block
+// BlockStateData returns the Java BlockState codec representation of a native 26.4 state ID. Moving piston block
 // entities use this codec rather than the runtime ID in their NBT. The generated data comes from the same report
 // as blocks_gen.go, including exact block properties.
 func BlockStateData(id int32) (map[string]any, bool) {

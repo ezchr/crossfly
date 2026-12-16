@@ -313,6 +313,7 @@ func (t ticker) anyWithinDistance(pos ChunkPos, loaded []ChunkPos, r int32) bool
 // tickEntities ticks all entities in the world, making sure they are still located in the correct chunks and
 // updating where necessary.
 func (t ticker) tickEntities(tx *Tx, tick int64) {
+	now := time.Now().UnixNano()
 	for handle, lastPos := range tx.World().entities {
 		e := handle.mustEntity(tx)
 		chunkPos := chunkPosFromVec3(handle.data.Pos)
@@ -358,6 +359,12 @@ func (t ticker) tickEntities(tx *Tx, tick int64) {
 		if tx.World().conf.Synchronous || len(c.viewers) > 0 {
 			if te, ok := e.(TickerEntity); ok {
 				te.Tick(tx, tick)
+			}
+			if handle.posHist != nil || recordsPosition(e) {
+				if handle.posHist == nil {
+					handle.posHist = new(positionHistory)
+				}
+				handle.posHist.record(now, handle.data.Pos)
 			}
 		}
 	}

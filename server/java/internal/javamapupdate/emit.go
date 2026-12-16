@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
+	"encoding/json"
 	"fmt"
 	"go/format"
 	"log"
@@ -75,6 +77,28 @@ func writeJavaDefaults(dir, javaVer string, jd *javaData) {
 	}
 	b.WriteString("\n}\n")
 	writeGoFile(dir, "java_block_defaults_gen.go", b.Bytes())
+}
+
+// writeJavaStateData writes block_state_data.json.gz: the name and properties of every Java state, indexed by
+// state id. It must come from the same report as blocks_gen.go, whose state ids index it.
+func writeJavaStateData(dir string, jd *javaData) {
+	type desc struct {
+		N string            `json:"n"`
+		P map[string]string `json:"p"`
+	}
+	all := make([]desc, len(jd.states))
+	for i, s := range jd.states {
+		p := s.props
+		if p == nil {
+			p = map[string]string{}
+		}
+		all[i] = desc{N: s.block, P: p}
+	}
+	var b bytes.Buffer
+	w := must(gzip.NewWriterLevel(&b, gzip.BestCompression))
+	check(json.NewEncoder(w).Encode(all))
+	check(w.Close())
+	check(os.WriteFile(filepath.Join(dir, "block_state_data.json.gz"), b.Bytes(), 0o644))
 }
 
 func writeItems(dir, javaVer string, reg javaRegistries, ir *itemsResult) {

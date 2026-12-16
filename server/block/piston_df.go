@@ -298,7 +298,7 @@ func dfResolvePiston(tx *world.Tx, pos cube.Pos, facing cube.Face, extending boo
 		start = start.Side(facing)
 	}
 	ok := r.walk(start, facing) && len(r.attached) <= dfPistonPushLimit
-	return r, ok
+	return r, ok && pistonAllowed(tx, pos, r.attached, r.breaks, r.dir)
 }
 
 func (r *dfPistonResolver) has(pos cube.Pos) bool { return slices.Contains(r.attached, pos) }
@@ -382,6 +382,7 @@ func (r *dfPistonResolver) addBreak(pos cube.Pos) {
 // move breaks the blocks in the way and turns the moved blocks into moving blocks one block further along
 // (PistonBlockActor::_spawnMovingBlocks), the ones furthest along first.
 func (r *dfPistonResolver) move(pos cube.Pos, p Piston, tx *world.Tx) {
+	pistonMoving(tx, pos, r.attached, r.breaks, r.dir)
 	for _, at := range r.breaks {
 		b := tx.Block(at)
 		if _, liquid := b.(world.Liquid); liquid {

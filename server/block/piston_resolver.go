@@ -17,7 +17,13 @@ type pistonResolver struct {
 	push, destroy     []cube.Pos
 }
 
+// resolvePiston works out the blocks the piston at pos moves, and reports whether it can move them (PistonGuard too).
 func resolvePiston(tx *world.Tx, pos cube.Pos, facing cube.Face, extending bool) (*pistonResolver, bool) {
+	r, ok := resolvePistonBlocks(tx, pos, facing, extending)
+	return r, ok && pistonAllowed(tx, pos, r.push, r.destroy, r.direction)
+}
+
+func resolvePistonBlocks(tx *world.Tx, pos cube.Pos, facing cube.Face, extending bool) (*pistonResolver, bool) {
 	r := &pistonResolver{tx: tx, piston: pos, facing: facing, direction: facing, extending: extending, start: pos.Side(facing)}
 	if !extending {
 		r.direction = facing.Opposite()

@@ -282,12 +282,14 @@ func (p *Player) Handle(h Handler) {
 // Message sends a formatted message to the player. The message is formatted following the rules of
 // fmt.Sprintln, however the newline at the end is not written.
 func (p *Player) Message(a ...any) {
+	p.captured(format(a))
 	p.conn().SendMessage(format(a))
 }
 
 // Messagef sends a formatted message using a specific format to the player. The message is formatted
 // according to the fmt.Sprintf formatting rules.
 func (p *Player) Messagef(f string, a ...any) {
+	p.captured(fmt.Sprintf(f, a...))
 	p.conn().SendMessage(fmt.Sprintf(f, a...))
 }
 
@@ -433,6 +435,12 @@ func (p *Player) Transfer(address string) error {
 
 // SendCommandOutput sends the output of a command to the player.
 func (p *Player) SendCommandOutput(output *cmd.Output) {
+	for _, m := range output.Messages() {
+		p.captured(m.String())
+	}
+	for _, e := range output.Errors() {
+		p.captured(e.Error())
+	}
 	p.conn().SendCommandOutput(output, p.locale)
 }
 
@@ -2293,7 +2301,7 @@ func (p *Player) AttackEntity(e world.Entity) bool {
 			return p.attackWithSpear(e)
 		}
 	}
-	if !p.canReach(e.Position()) {
+	if !p.canReachEntity(e) {
 		return false
 	}
 	valid, hit := p.attackEntity(e, true)
@@ -3108,7 +3116,12 @@ func (p *Player) buildPermitted(pos cube.Pos) bool {
 
 // SetWorldBuilder sets the world builder ability of the player: a world builder may place and break blocks
 // regardless of allow, deny and border blocks, as with /wb on Bedrock Edition.
-func (p *Player) SetWorldBuilder(v bool) { p.worldBuilder = v }
+func (p *Player) SetWorldBuilder(v bool) {
+	p.worldBuilder = v
+	if s := p.session(); s != session.Nop {
+		s.SetIgnoreBorders(v)
+	}
+}
 
 // WorldBuilder reports whether the player has the world builder ability (SetWorldBuilder).
 func (p *Player) WorldBuilder() bool { return p.worldBuilder }
@@ -3157,7 +3170,9 @@ func (p *Player) BreakBlock(pos cube.Pos) {
 		// Don't do anything if the position broken is already air.
 		return
 	}
-	if !p.canReachBreaking(pos) || !p.GameMode().AllowsEditing() || !p.buildPermitted(pos) {
+	// A creative player may break the border block itself, as in Bedrock; the rest of its column stays locked.
+	_, isBorder := p.tx.Block(pos).(interface{ BorderColumn() })
+	if !p.canReachBreaking(pos) || !p.GameMode().AllowsEditing() || (!p.buildPermitted(pos) && !(isBorder && p.GameMode().CreativeInventory())) {
 		p.resendNearbyBlocks(pos)
 		return
 	}
