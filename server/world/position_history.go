@@ -7,7 +7,7 @@ import (
 )
 
 // positionHistoryLen is how many positions an entity's history holds: one a tick, so 24 cover
-// 1.2 s at 20 TPS, more than any rewind for lag compensation needs.
+// 1.2 s at 20 TPS.
 const positionHistoryLen = 24
 
 // positionSample is where an entity was at a moment (Unix nanoseconds).

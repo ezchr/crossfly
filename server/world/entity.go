@@ -66,7 +66,7 @@ type EntityHandle struct {
 
 	data EntityData
 	// posHist holds the entity's recent positions (living entities only, allocated at the first
-	// sample), for lag compensation: see PositionAt.
+	// sample), for code that needs where it was a moment ago: see PositionAt.
 	posHist *positionHistory
 
 	// TODO Handler? Handle world change here?
