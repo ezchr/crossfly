@@ -98,8 +98,8 @@ type Session struct {
 	// should not be sent back to it.
 	heldItemPredicted atomic.Bool
 
-	// ghost tracks a hotbar slot the client keeps reporting differently from the server (slot_resync.go).
-	ghost slotGhost
+	// resync is the last resend of a hotbar slot the client reported as another item (slot_resync.go).
+	resync slotResync
 
 	inTransaction, containerOpened atomic.Bool
 	openedWindowID                 atomic.Uint32
