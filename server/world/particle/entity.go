@@ -27,6 +27,10 @@ type Named struct {
 	// Java is the particle type Java clients are shown, such as "end_rod". It must be a type
 	// without options. Java clients are shown nothing if it is empty.
 	Java string
+	// JavaDust, if set, shows Java clients a dust particle of that colour instead, JavaSize times
+	// the size of redstone dust.
+	JavaDust color.RGBA
+	JavaSize float32
 }
 
 // Legacy is a Bedrock legacy particle picked by its ParticleType id (packet.ParticleType*), shown with a

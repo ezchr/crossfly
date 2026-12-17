@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/java/javamap"
 	"github.com/df-mc/dragonfly/server/world"
 	jitem "github.com/ezchr/go-mcjava/item"
@@ -32,6 +33,10 @@ type CustomItem struct {
 	Slot  int32
 	Asset string
 	Wear  bool
+	// HideRiding sets the first custom model data flag of the stack for a holder who rides
+	// something: an item model converted from a Bedrock pack whose item is not drawn in a
+	// rider's hand goes by it (javapack.Result.HiddenRiding).
+	HideRiding bool
 }
 
 type customItemJava struct {
@@ -44,6 +49,7 @@ var (
 	customMu      sync.RWMutex
 	customItems   = map[string]customItemJava{} // Bedrock item name -> how Java sees it
 	customByModel = map[string]string{}         // item model -> Bedrock item name
+	hideRiding    = map[string]bool{}           // Bedrock names of the items with HideRiding
 	customBlocks  = map[string]int32{}          // Bedrock block name -> Java 26.3 block state
 )
 
@@ -61,6 +67,9 @@ func RegisterCustomItem(name string, it CustomItem) error {
 			Dispensable: true, Swappable: true, DamageOnHurt: true}
 	}
 	customItems[name] = c
+	if delete(hideRiding, name); it.HideRiding {
+		hideRiding[name] = true
+	}
 	if it.Model != "" {
 		customByModel[it.Model] = name
 	}
@@ -98,6 +107,28 @@ func customItemFor(name string) (customItemJava, bool) {
 	defer customMu.RUnlock()
 	c, ok := customItems[name]
 	return c, ok
+}
+
+// hiddenRiding reports whether a stack's item is hidden in the hand of a rider.
+func hiddenRiding(ds item.Stack) bool {
+	it := ds.Item()
+	if it == nil {
+		return false
+	}
+	customMu.RLock()
+	defer customMu.RUnlock()
+	if len(hideRiding) == 0 {
+		return false
+	}
+	name, _ := it.EncodeItem()
+	return hideRiding[name]
+}
+
+// customHidesRiding reports whether model is the item model of an item hidden in a rider's hand.
+func customHidesRiding(model string) bool {
+	customMu.RLock()
+	defer customMu.RUnlock()
+	return model != "" && hideRiding[customByModel[model]]
 }
 
 // customItemByModel finds the Dragonfly item of a stack a creative client sent, by its item model.

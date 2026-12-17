@@ -182,6 +182,33 @@ func TestCreativeKeepsValues(t *testing.T) {
 	}
 }
 
+// TestHideRiding: an item a rider's hand hides is sent with its model data flag to a rider only, and
+// is still the same item when a creative client sends it back.
+func TestHideRiding(t *testing.T) {
+	ds := item.NewStack(item.Stick{}, 1).WithValue("kit", "pvp")
+	if err := RegisterCustomItem("minecraft:stick", CustomItem{Base: "minecraft:paper", Model: "t:stick", HideRiding: true}); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := RegisterCustomItem("minecraft:stick", CustomItem{Base: "minecraft:paper"}); err != nil || hiddenRiding(ds) {
+			t.Error("still hidden", err)
+		}
+	}()
+	s := itemsTestState().s
+	for _, riding := range []bool{false, true} {
+		var w wire.Writer
+		s.writeHeld(&w, ds, riding)
+		var js jitem.Stack
+		js.Decode(wire.NewReader(w.B))
+		if got := len(js.CustomModelData.Flags) == 1 && js.CustomModelData.Flags[0]; got != riding {
+			t.Errorf("riding %v: flag %v", riding, got)
+		}
+	}
+	if hiddenRiding(item.NewStack(item.Bone{}, 1)) {
+		t.Error("a bone is hidden")
+	}
+}
+
 // What vanilla 26.2 sent for the same /give commands (tools/capture/items-vanilla262).
 var vanilla262Stacks = []string{
 	"40010000", "01c40701000d012105", "01c407010004", "01c40701000608000548656c6c6f",

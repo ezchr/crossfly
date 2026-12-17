@@ -107,6 +107,13 @@ func (s *Session) ViewParticle(pos mgl64.Vec3, p world.Particle) {
 	case particle.Shriek:
 		s.levelEvent(levelEventSculkShriek, cube.PosFromVec3(pos), 0, false)
 	case particle.Named:
+		if pa.JavaDust != (color.RGBA{}) {
+			w := s.particleType(ptDust)
+			w.Int32(rgb(pa.JavaDust))
+			w.Float32(pa.JavaSize)
+			s.particleAt(w, false, pos, 0, 0, 0, 0, 0)
+			return
+		}
 		s.namedParticle(pa.Java, pos)
 	case particle.EggSmash:
 		w := s.particleType(ptItem)

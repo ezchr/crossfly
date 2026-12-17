@@ -38,6 +38,8 @@ type Session struct {
 	borderSent    atomic.Bool
 	// frames are the item frame entities standing in for item frame blocks (itemframe.go).
 	frames frameState
+	// riding is whether the player rides something, as its own items were last sent (writeHeld).
+	riding atomic.Bool
 	log    *slog.Logger
 	jp     *server.Player
 	id     uuid.UUID // the player's Dragonfly UUID (see Identity)
@@ -478,6 +480,7 @@ func (s *Session) tickLoop() {
 				pos := c.Position()
 				s.loader.Move(tx, pos)
 				s.sendCentre(pos)
+				s.syncRiding(c.RidingEntityHandle() != nil)
 				s.sendChunkBatch(tx)
 				s.continueBreaking(c)
 				s.continueEating(c)

@@ -5,6 +5,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/item/inventory"
 	"github.com/df-mc/dragonfly/server/java/javamap"
@@ -272,7 +273,10 @@ func (st *itemState) cursor() item.Stack {
 }
 
 // writeStack writes a Dragonfly stack as a Java slot.
-func (s *Session) writeStack(w *wire.Writer, ds item.Stack) {
+func (s *Session) writeStack(w *wire.Writer, ds item.Stack) { s.writeHeld(w, ds, s.riding.Load()) }
+
+// writeHeld is writeStack for a stack whose holder rides something or not (CustomItem.HideRiding).
+func (s *Session) writeHeld(w *wire.Writer, ds item.Stack, riding bool) {
 	if ds.Empty() {
 		jitem.WriteEmpty(w)
 		return
@@ -280,6 +284,10 @@ func (s *Session) writeStack(w *wire.Writer, ds item.Stack) {
 	st := s.items()
 	st.convMu.Lock()
 	javaStack(ds, &st.conv)
+	if riding && hiddenRiding(ds) {
+		st.conv.CustomModelData.Flags = append(st.conv.CustomModelData.Flags, true)
+		st.conv.Add(jitem.CompCustomModelData)
+	}
 	st.conv.EncodeFor(w, st.proto)
 	st.convMu.Unlock()
 }
@@ -335,6 +343,33 @@ func (s *Session) SendHeldSlot(slot int, _ session.Controllable, force bool) {
 	s.sendHeldSlot(slot)
 }
 
+// syncRiding sends the items a rider's hand hides again when the player got on or off something.
+func (s *Session) syncRiding(riding bool) {
+	if s.riding.Swap(riding) == riding {
+		return
+	}
+	st := s.items()
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if st.inv == nil {
+		return
+	}
+	for js := range playerSlots {
+		if ds := st.slotItem(js); hiddenRiding(ds) {
+			s.sendSlot(js, ds)
+		}
+	}
+}
+
+// viewRiderItems shows what a player who got on or off something holds, if riding hides it.
+func (s *Session) viewRiderItems(e world.Entity) {
+	if c, ok := e.(item.Carrier); ok {
+		if main, off := c.HeldItems(); hiddenRiding(main) || hiddenRiding(off) {
+			s.ViewEntityItems(e)
+		}
+	}
+}
+
 // ViewEntityItems shows the items another entity holds.
 func (s *Session) ViewEntityItems(e world.Entity) {
 	id, ok := s.entityID(e)
@@ -354,12 +389,16 @@ func (s *Session) ViewEntityItems(e world.Entity) {
 		// holds nothing for others: held items show even on invisible players.
 		main, off = item.Stack{}, item.Stack{}
 	}
+	riding := false
+	if r, ok := entity.RiderOf(e); ok {
+		riding = r.RidingEntityHandle() != nil
+	}
 	w := s.packet()
 	w.VarInt(id)
 	w.Byte(equipMainHand | 0x80)
-	s.writeStack(w, main)
+	s.writeHeld(w, main, riding)
 	w.Byte(equipOffHand)
-	s.writeStack(w, off)
+	s.writeHeld(w, off, riding)
 	s.queue(v778.ClientboundPlaySetEquipment, w)
 }
 

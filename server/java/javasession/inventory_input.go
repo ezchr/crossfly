@@ -288,6 +288,9 @@ func (st *itemState) creativeStack(js *jitem.Stack, target int) (item.Stack, int
 	if js.Empty() {
 		return item.Stack{}, creativeNew, true
 	}
+	if customHidesRiding(js.ItemModel) {
+		js.Added.Del(jitem.CompCustomModelData) // the rider's flag (writeHeld), not part of the item
+	}
 	count := js.Count
 	js.Count = 1
 	var want, got wire.Writer

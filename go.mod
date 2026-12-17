@@ -8,7 +8,7 @@ require (
 	github.com/df-mc/go-nethernet v1.0.27
 	github.com/df-mc/goleveldb v1.1.9
 	github.com/df-mc/worldupgrader v1.0.22
-	github.com/ezchr/delta/bedrockpack v0.1.0
+	github.com/ezchr/delta/bedrockpack v0.2.0
 	github.com/ezchr/go-mcjava v0.2.9
 	github.com/go-gl/mathgl v1.2.0
 	github.com/google/uuid v1.6.0

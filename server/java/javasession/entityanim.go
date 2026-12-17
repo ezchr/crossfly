@@ -380,6 +380,7 @@ func (a *modelAnim) inputs(tx *world.Tx, e world.Entity, pos mgl64.Vec3, dt floa
 	_, in.InWater = tx.Liquid(cube.PosFromVec3(pos))
 	body, head := entityYaws(e, e.Rotation())
 	in.BodyYaw, in.HeadYaw, in.HeadPitch = body, math.Remainder(head-body, 360), e.Rotation().Pitch()
+	in.BodyPitch = in.HeadPitch
 	if v, ok := mobAs[mobVariant](e); ok {
 		in.Variant = float64(v.Variant())
 	}

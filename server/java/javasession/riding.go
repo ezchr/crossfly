@@ -27,6 +27,7 @@ func (s *Session) ViewEntityMount(rider, rideable world.Entity, _ bool) {
 	if rider.H() == s.ent {
 		s.sendVehicleAttributes(rideable)
 	}
+	s.viewRiderItems(rider)
 }
 
 // ViewEntityDismount shows rider getting off rideable.
@@ -40,6 +41,7 @@ func (s *Session) ViewEntityDismount(rider, rideable world.Entity) {
 	}
 	s.entMu.Unlock()
 	s.sendPassengers(rideable.H())
+	s.viewRiderItems(rider)
 }
 
 // noteRiding records what a newly shown entity rides or carries, then sends the passenger lists
