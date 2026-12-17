@@ -82,6 +82,7 @@ func (s *Session) removeAllEntities() {
 	clear(s.entityIDs)
 	clear(s.tracks)
 	clear(s.modelParts)
+	clear(s.anims)
 	clear(s.nameDisplays)
 	clear(s.textModelIDs)
 	s.entMu.Unlock()

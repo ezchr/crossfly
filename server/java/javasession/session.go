@@ -91,7 +91,9 @@ type Session struct {
 	leashes      map[int32]*leashLink                          // leashed mob id -> its leash (mob_leash.go)
 	deferred     map[*world.EntityHandle]struct{}              // Bedrock players waiting for their skin (deferForSkin)
 	tracks       map[int32]*track
-	modelParts   map[int32][]int32      // entity id -> its model's part ids (entitymodel.go)
+	modelParts   map[int32][]int32    // entity id -> its model's part ids (entitymodel.go)
+	anims        map[int32]*modelAnim // entity id -> its model's animation (entityanim.go)
+	animTick     int
 	modelDrawn   map[int32]drawnModel   // entity id -> the model it is drawn as (entitymodel.go)
 	nameDisplays map[int32]*nameDisplay // player entity id -> the text display of its name (namedisplay.go)
 	textModelIDs map[int32]struct{}     // entities shown as a text model (textmodel.go)
@@ -372,6 +374,7 @@ func (s *Session) Close(tx *world.Tx, c session.Controllable) {
 		s.entMu.Lock()
 		clear(s.entityIDs)
 		clear(s.modelParts)
+		clear(s.anims)
 		clear(s.nameDisplays)
 		clear(s.textModelIDs)
 		s.entMu.Unlock()
@@ -480,6 +483,7 @@ func (s *Session) tickLoop() {
 				s.continueEating(c)
 				s.input.attack.tick(c, pos)
 				s.syncEnchantAttributes(tx, c)
+				s.tickModels(tx, pos)
 			})
 			s.tickWeather()
 			if err != nil {

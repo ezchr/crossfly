@@ -106,6 +106,9 @@ func (s *Session) sendPassengers(vehicle *world.EntityHandle) {
 	if id, ok := s.nameDisplayOf(vid); ok {
 		ids = append(ids, id) // the player's name (namedisplay.go)
 	}
+	if a := s.anims[vid]; a != nil && a.on && a.riding {
+		ids = append(ids, s.modelParts[vid]...) // the parts of its model (entityanim.go)
+	}
 	s.entMu.Unlock()
 	w := s.packet()
 	w.VarInt(vid)

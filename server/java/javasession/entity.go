@@ -230,7 +230,10 @@ func (s *Session) EntityUpdateInterval(e world.Entity) int {
 	_, model := entityModels[name]
 	entityModelsMu.RUnlock()
 	if model {
-		return 1
+		if _, ok := rides(e, entityModelFor(e)); !ok {
+			return 1
+		}
+		// Its displays move as its stand-in does: as often as any mob.
 	}
 	typ, _ := javaTypeName(e)
 	switch typ {
@@ -322,6 +325,14 @@ func (s *Session) positionSyncOver(e world.Entity, pos mgl64.Vec3, rot cube.Rota
 		return
 	}
 	body, head := entityYaws(e, rot)
+	if a := s.ridingModel(id); a != nil {
+		a.wantYaw = rot.Yaw()
+		a.to, a.ground, a.moves = pos, onGround, true
+		if ticks != 0 { // already at the pace of its type
+			s.sendStandIn(id, a, ticks)
+		}
+		return
+	}
 	if ticks == 0 {
 		if _, ok := e.(*player.Player); ok {
 			// Players move whenever their client says so, mostly every tick, but the 26.3 client
@@ -447,8 +458,8 @@ func angleByte(deg float64) byte { return byte(int32(math.Floor(deg * 256 / 360)
 // ViewEntityVelocity sets an entity's motion; for the player itself this is knockback.
 func (s *Session) ViewEntityVelocity(e world.Entity, vel mgl64.Vec3) {
 	id, ok := s.entityID(e)
-	if !ok || s.drivenBySelf(e) {
-		return
+	if !ok || s.drivenBySelf(e) || s.ridingModel(id) != nil {
+		return // the stand-in of a model only goes where it is sent
 	}
 	w := s.packet()
 	w.VarInt(id)
@@ -506,6 +517,7 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 			s.log.Info("java damage_event", "entity", id, "self", id == selfEntityID)
 		}
 		if id != selfEntityID {
+			s.flashModel(id)               // entityanim.go
 			s.viewMobData(e, id)           // its health (an iron golem's cracks, a wolf's tail)
 			s.playerHurtSound(e, a.Source) // attack_sound.go
 		}

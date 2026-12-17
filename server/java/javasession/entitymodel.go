@@ -7,6 +7,7 @@ import (
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/java/javamap"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/ezchr/delta/bedrockpack/anim"
 	jitem "github.com/ezchr/go-mcjava/item"
 	v778 "github.com/ezchr/go-mcjava/v778"
 	"github.com/go-gl/mathgl/mgl64"
@@ -30,6 +31,11 @@ type ModelPart struct {
 	// Display is which of the item model's display transforms the part is drawn with (an
 	// ItemDisplayContext id, e.g. DisplayFixed); 0: none.
 	Display byte
+	// Scale is how much bigger than its item model the part is drawn (0: 1).
+	Scale float64
+	// Rotation turns the part about its pivot, instead of the model's Yaw: a quaternion x y z w
+	// (all 0: none), as a display's left rotation.
+	Rotation [4]float32
 }
 
 // DisplayFixed draws a part with its item model's "fixed" display transform (as in item frames).
@@ -44,6 +50,12 @@ type EntityModel struct {
 	// Scale is the entity scale the parts and offsets are made for (0: 1). An entity drawn at
 	// another scale has its parts and their offsets scaled by its scale over this one.
 	Scale float64
+	// Anim animates the model with its Bedrock pack's animations (ConvertedModel): near the
+	// player, the model is drawn as Anim's parts instead of Parts.
+	Anim *anim.Model
+	// Tint says the item models take a colour from their custom model data, so the model turns
+	// red when the entity is hurt.
+	Tint bool
 }
 
 var (
@@ -79,7 +91,7 @@ const (
 // viewModel draws e (Java id id) as its model, if it has one.
 func (s *Session) viewModel(e world.Entity, id int32, pos mgl64.Vec3, rot cube.Rotation) {
 	m := entityModelFor(e)
-	if m == nil || len(m.Parts) == 0 {
+	if m == nil || len(m.Parts) == 0 && m.Anim == nil {
 		return
 	}
 	typ := s.ver.BuiltinID("minecraft:entity_type", "minecraft:item_display")
@@ -100,28 +112,25 @@ func (s *Session) viewModel(e world.Entity, id int32, pos mgl64.Vec3, rot cube.R
 	q := yawQuat(m.Yaw + 180)
 	partRot := cube.Rotation{rot.Yaw(), 0}
 	f := modelFactor(e, m)
+	s.trackAnim(e, id, m, f)
+	s.entMu.Lock()
+	a := s.anims[id]
+	s.entMu.Unlock()
 	ids := make([]int32, 0, len(m.Parts))
-	for _, p := range m.Parts {
-		pid := s.clientEntityID()
+	parts := m.Parts
+	if a != nil && a.on {
+		ids, parts = s.viewAnimated(a, typ, base, pos, partRot.Yaw()), nil
+	}
+	for _, p := range parts {
+		pid := s.spawnPart(typ, pos, partRot.Yaw())
 		ids = append(ids, pid)
-		w := s.packet()
-		w.VarInt(pid)
-		w.UUID(uuid.New())
-		w.VarInt(typ)
-		w.Float64(pos[0])
-		w.Float64(pos[1])
-		w.Float64(pos[2])
-		w.LpVec3(0, 0, 0)
-		w.Angle(0)
-		w.Angle(float32(partRot.Yaw()))
-		w.Angle(float32(partRot.Yaw()))
-		w.VarInt(0)
-		s.queue(v778.ClientboundPlayAddEntity, w)
-		s.setTrack(pid, pos, partRot)
 
 		js := jitem.Stack{Count: 1, ID: base, ItemModel: p.ItemModel}
 		js.Add(jitem.CompItemModel)
-		w = s.packet()
+		if a != nil {
+			js = a.stack(base, p.ItemModel, 0, false)
+		}
+		w := s.packet()
 		w.VarInt(pid)
 		if s.dataEntry(w, edDisplayPosRotDur) {
 			w.VarInt(3) // moves and turns are interpolated over 3 ticks, like the stand-in's
@@ -132,14 +141,21 @@ func (s *Session) viewModel(e world.Entity, id int32, pos mgl64.Vec3, rot cube.R
 			w.Float32(float32(off[1]))
 			w.Float32(float32(off[2]))
 		}
-		if f != 1 {
+		if sc := f * max(p.Scale, 0); sc != 0 && sc != 1 || p.Scale == 0 && f != 1 {
+			if p.Scale == 0 {
+				sc = f
+			}
 			// An entity drawn at another size than its model (a projectile's Scale): every part
 			// with it.
 			if s.dataEntry(w, edDisplayScale) {
-				w.Float32(float32(f))
-				w.Float32(float32(f))
-				w.Float32(float32(f))
+				w.Float32(float32(sc))
+				w.Float32(float32(sc))
+				w.Float32(float32(sc))
 			}
+		}
+		q := q
+		if r := p.Rotation; r != ([4]float32{}) {
+			q = [4]float64{float64(r[0]), float64(r[1]), float64(r[2]), float64(r[3])}
 		}
 		if s.dataEntry(w, edDisplayLeftRotation) {
 			w.Float32(float32(q[0]))
@@ -165,6 +181,29 @@ func (s *Session) viewModel(e world.Entity, id int32, pos mgl64.Vec3, rot cube.R
 	}
 	s.modelDrawn[id] = drawnModel{m, f}
 	s.entMu.Unlock()
+	if a != nil && a.on && a.riding {
+		s.sendPassengers(e.H())
+	}
+}
+
+// spawnPart adds an item display at pos for a part of a model.
+func (s *Session) spawnPart(typ int32, pos mgl64.Vec3, yaw float64) int32 {
+	pid := s.clientEntityID()
+	w := s.packet()
+	w.VarInt(pid)
+	w.UUID(uuid.New())
+	w.VarInt(typ)
+	w.Float64(pos[0])
+	w.Float64(pos[1])
+	w.Float64(pos[2])
+	w.LpVec3(0, 0, 0)
+	w.Angle(0)
+	w.Angle(float32(yaw))
+	w.Angle(float32(yaw))
+	w.VarInt(0)
+	s.queue(v778.ClientboundPlayAddEntity, w)
+	s.setTrack(pid, pos, cube.Rotation{yaw, 0})
+	return pid
 }
 
 // drawnModel is the model an entity is drawn as for a Java player, and the factor its parts
@@ -226,6 +265,9 @@ func (s *Session) clientEntityID() int32 {
 
 // moveModel moves the parts of the model of the entity with Java id id along with it.
 func (s *Session) moveModel(id int32, pos mgl64.Vec3, rot cube.Rotation, onGround bool) {
+	if s.ridingModel(id) != nil {
+		return // the client moves them; turnModel turns them
+	}
 	s.entMu.Lock()
 	ids := s.modelParts[id]
 	s.entMu.Unlock()
@@ -236,6 +278,14 @@ func (s *Session) moveModel(id int32, pos mgl64.Vec3, rot cube.Rotation, onGroun
 
 // hideModel removes the parts of the model of the entity with Java id id.
 func (s *Session) hideModel(id int32) {
+	s.entMu.Lock()
+	delete(s.anims, id)
+	s.entMu.Unlock()
+	s.hideModelParts(id)
+}
+
+// hideModelParts is hideModel for a model about to be drawn again.
+func (s *Session) hideModelParts(id int32) {
 	s.entMu.Lock()
 	ids := s.modelParts[id]
 	delete(s.modelParts, id)
