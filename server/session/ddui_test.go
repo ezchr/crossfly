@@ -63,7 +63,7 @@ func TestDDUIValueCounts(t *testing.T) {
 	}
 }
 
-// The proof screen testdata/ddui_proof (a Season 2 style sell screen): it is valid JSON whose bindings
+// The proof screen testdata/ddui_proof (a shop sell screen): it is valid JSON whose bindings
 // all read from variables the server sets, and a full show / live update / click / close round works.
 func TestDDUIProofSellScreen(t *testing.T) {
 	b, err := os.ReadFile("testdata/ddui_proof/ddui/root/sell.json")
