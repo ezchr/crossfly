@@ -25,7 +25,8 @@ type Named struct {
 	// clients are shown nothing if it is empty.
 	Bedrock string
 	// Java is the particle type Java clients are shown, such as "end_rod". It must be a type
-	// without options. Java clients are shown nothing if it is empty.
+	// without options. If it is empty, Java clients are shown the closest to an effect of a converted
+	// pack (javasession.RegisterParticles), and nothing for another name.
 	Java string
 	// JavaDust, if set, shows Java clients a dust particle of that colour instead, JavaSize times
 	// the size of redstone dust.

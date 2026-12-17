@@ -85,6 +85,12 @@ for p := range srv.Accept() {
 - Identity: a Java player gets the XUID and UUID ViaBedrock would give them, so players who
   used ViaProxy before keep their data. `Config.Identity` changes this.
 
+- Bedrock pack particles: `javasession.RegisterParticles` takes the effects of a pack converted with
+  [bedrockpack](https://github.com/ezchr/delta/tree/main/bedrockpack) (`Result.Particles`). Java players
+  then see a `particle.Named` with such a Bedrock name, and the effects that the animations of converted
+  models start, as the closest vanilla Java particles, within a limit per effect. The table of vanilla
+  effects comes from Geyser's mappings (MIT, in bedrockpack).
+
 - Optional: Bedrock's bridging help for Java players (`javasession.Config.BridgeAssist`, off by default):
   using a block while looking down past an edge at nothing places it against the block the player
   stands on, as the Bedrock client does for its players. See

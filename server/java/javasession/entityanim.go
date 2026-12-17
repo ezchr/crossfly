@@ -1,6 +1,7 @@
 package javasession
 
 import (
+	"cmp"
 	"math"
 	"sort"
 
@@ -41,6 +42,8 @@ func ConvertedModel(e javapack.Entity) *EntityModel {
 	}
 	if e.Anim.Moves() {
 		m.Anim = e.Anim
+	} else if e.Anim.Emits() {
+		m.Effects = e.Anim
 	}
 	return m
 }
@@ -104,7 +107,7 @@ type modelAnim struct {
 
 // trackAnim starts following a model that was just drawn.
 func (s *Session) trackAnim(e world.Entity, id int32, m *EntityModel, f float64) {
-	if m.Anim == nil && !m.Tint {
+	if m.Anim == nil && m.Effects == nil && !m.Tint {
 		return
 	}
 	s.entMu.Lock()
@@ -115,8 +118,11 @@ func (s *Session) trackAnim(e world.Entity, id int32, m *EntityModel, f float64)
 	a := s.anims[id]
 	if a == nil || a.m != m {
 		a = &modelAnim{h: e.H(), m: m}
-		if m.Anim != nil {
-			a.st = m.Anim.Rig().NewState(uint64(id))
+		if am := cmp.Or(m.Anim, m.Effects); am != nil {
+			a.st = am.Rig().NewState(uint64(id))
+			if am.Emits() {
+				s.emit(a)
+			}
 		}
 		s.anims[id] = a
 	}
@@ -247,6 +253,8 @@ func (s *Session) tickModels(tx *world.Tx, at mgl64.Vec3) {
 			}
 		}
 	}
+	s.lockEffects() // the animations start some
+	defer s.running.mu.Unlock()
 	for _, it := range list {
 		a := it.a
 		if a.hurt > 0 {
@@ -256,6 +264,17 @@ func (s *Session) tickModels(tx *world.Tx, at mgl64.Vec3) {
 			if a.tint--; a.tint == 0 {
 				s.sendModelItems(it.id, a)
 			}
+		}
+		if a.m.Effects != nil {
+			if e, ok := a.h.Entity(tx); ok {
+				pos := e.Position()
+				if a.dist = pos.Sub(at).Len(); a.dist <= effectRange {
+					a.inputs(tx, e, pos, 0.05)
+					a.st.Step(0.05)
+				}
+				a.pos = pos
+			}
+			continue
 		}
 		if a.m.Anim == nil || (!a.on && !a.want && !rank) {
 			continue

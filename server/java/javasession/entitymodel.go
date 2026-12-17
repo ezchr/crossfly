@@ -53,6 +53,8 @@ type EntityModel struct {
 	// Anim animates the model with its Bedrock pack's animations (ConvertedModel): near the
 	// player, the model is drawn as Anim's parts instead of Parts.
 	Anim *anim.Model
+	// Effects is a model no animation moves, but whose animations start particle effects.
+	Effects *anim.Model
 	// Tint says the item models take a colour from their custom model data, so the model turns
 	// red when the entity is hurt.
 	Tint bool
@@ -279,8 +281,12 @@ func (s *Session) moveModel(id int32, pos mgl64.Vec3, rot cube.Rotation, onGroun
 // hideModel removes the parts of the model of the entity with Java id id.
 func (s *Session) hideModel(id int32) {
 	s.entMu.Lock()
+	a := s.anims[id]
 	delete(s.anims, id)
 	s.entMu.Unlock()
+	if a != nil {
+		s.stopEffects(a)
+	}
 	s.hideModelParts(id)
 }
 

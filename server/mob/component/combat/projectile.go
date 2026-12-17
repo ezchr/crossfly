@@ -21,6 +21,7 @@ import (
 	"github.com/df-mc/dragonfly/server/mob/data"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/df-mc/dragonfly/server/world/particle"
+	"github.com/ezchr/delta/bedrockpack/particles"
 	"github.com/go-gl/mathgl/mgl64"
 )
 
@@ -531,7 +532,11 @@ func hitParticle(name string) world.Particle {
 	case "snowballpoof":
 		return particle.SnowballPoof{}
 	}
-	return particle.Named{Bedrock: "minecraft:" + name}
+	named := particle.Named{Bedrock: "minecraft:" + name}
+	if p, ok := particles.Named(named.Bedrock); ok && !particles.NeedsData(p.Java) {
+		named.Java = p.Java
+	}
+	return named
 }
 
 // shootDefined is ProjectileFactory::shootProjectileFromDefinition for a

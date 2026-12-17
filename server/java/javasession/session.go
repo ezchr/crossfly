@@ -96,6 +96,7 @@ type Session struct {
 	modelParts   map[int32][]int32    // entity id -> its model's part ids (entitymodel.go)
 	anims        map[int32]*modelAnim // entity id -> its model's animation (entityanim.go)
 	animTick     int
+	running      effects                // running particle effects (particles_pack.go)
 	modelDrawn   map[int32]drawnModel   // entity id -> the model it is drawn as (entitymodel.go)
 	nameDisplays map[int32]*nameDisplay // player entity id -> the text display of its name (namedisplay.go)
 	textModelIDs map[int32]struct{}     // entities shown as a text model (textmodel.go)
@@ -380,6 +381,7 @@ func (s *Session) Close(tx *world.Tx, c session.Controllable) {
 		clear(s.nameDisplays)
 		clear(s.textModelIDs)
 		s.entMu.Unlock()
+		s.clearEffects()
 	})
 }
 
@@ -486,6 +488,7 @@ func (s *Session) tickLoop() {
 				s.continueEating(c)
 				s.input.attack.tick(c, pos)
 				s.syncEnchantAttributes(tx, c)
+				s.tickEffects()
 				s.tickModels(tx, pos)
 			})
 			s.tickWeather()

@@ -114,6 +114,10 @@ func (s *Session) ViewParticle(pos mgl64.Vec3, p world.Particle) {
 			s.particleAt(w, false, pos, 0, 0, 0, 0, 0)
 			return
 		}
+		if pa.Java == "" {
+			s.packEffect(pa.Bedrock, pos)
+			return
+		}
 		s.namedParticle(pa.Java, pos)
 	case particle.EggSmash:
 		w := s.particleType(ptItem)

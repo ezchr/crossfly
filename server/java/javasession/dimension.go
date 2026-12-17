@@ -86,6 +86,7 @@ func (s *Session) removeAllEntities() {
 	clear(s.nameDisplays)
 	clear(s.textModelIDs)
 	s.entMu.Unlock()
+	s.clearEffects()
 	if len(ids) == 0 {
 		return
 	}
