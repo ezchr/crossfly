@@ -1,0 +1,35 @@
+{
+  "format_version": "beta",
+  "minecraft:ui-root": {
+    "description": { "identifier": "crossfly:sell" },
+    "attribs": { "root_point": "minecraft:screen" },
+    "layout": [
+      {
+        "component": "minecraft:context",
+        "attribs": { "data": { "$path": "$.crossfly.sell" } },
+        "children": [
+          {
+            "component": "minecraft:form_panel",
+            "attribs": { "stacked": false },
+            "children": [
+              { "component": "minecraft:form_text", "attribs": { "type": "header", "text": { "$relativePath": "$.title.getString" } } },
+              { "component": "minecraft:form_close_button", "attribs": { "onClick": { "$relativePath": "$.close.closeAction" } } },
+              { "component": "minecraft:form_spacing" },
+              { "component": "minecraft:form_text", "attribs": { "multiline": true, "text": { "$relativePath": "$.worth.getString" } } },
+              { "component": "minecraft:form_text", "attribs": { "multiline": true, "text": { "$relativePath": "$.backpack.getString" } } },
+              { "component": "minecraft:form_switch", "attribs": {
+                  "title": { "$relativePath": "$.materials_label.getString" },
+                  "value": { "$relativePath": "$.materials.getBoolean" },
+                  "onChange": { "$relativePath": "$.materials.setBoolean" } } },
+              { "component": "minecraft:form_divider" },
+              { "component": "minecraft:form_button", "attribs": {
+                  "label": { "$relativePath": "$.sell_label.getString" },
+                  "disabled": { "$relativePath": "$.sell_disabled.getBoolean" },
+                  "onClick": { "$relativePath": "$.sell.action" } } }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
