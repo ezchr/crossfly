@@ -32,6 +32,22 @@ func (s *Session) swapOffhand(c Controllable) {
 	c.SetHeldItems(off, main)
 }
 
+// swapByEquipment handles the swap key as a 1.26.70 client with the Off-hand Parity experiment sends it: a
+// MobEquipment for the held slot that now holds the off hand item, followed by one for the off hand (window
+// 119) that holds the main hand item, without a swap flag or PlayerAction. It reports whether the packet was
+// such a swap.
+func (s *Session) swapByEquipment(slot int, claimed item.Stack, c Controllable) bool {
+	if !s.offhandParity || s.heldSlot == nil || slot != int(*s.heldSlot) {
+		return false
+	}
+	main, off := c.HeldItems()
+	if main.Equal(claimed) || !claimed.Equal(off) || (main.Empty() && off.Empty()) {
+		return false
+	}
+	s.swapOffhand(c)
+	return true
+}
+
 // resendHands sends the held hotbar slot and the off hand slot as the server has them. An unchanged
 // stack keeps its stack network ID, so the client takes it for no change and nothing bounces.
 func (s *Session) resendHands(c Controllable) {

@@ -171,6 +171,10 @@ func (c *Boat) BedrockMetadata(m protocol.EntityMetadata) {
 	m[protocol.EntityDataKeyIsBuoyant] = byte(1)
 	m[protocol.EntityDataKeyBuoyancyData] = boatBuoyancyData
 	m.SetFlag(protocol.EntityDataKeyFlags, protocol.EntityDataFlagStackable)
+	// A boat collides with blocks and can be stood on, as BDS's boat actor (and Geyser) has it. Without
+	// HasCollision the boat a Bedrock client steers (it predicts the boat itself) falls through the ground.
+	m.SetFlag(protocol.EntityDataKeyFlags, protocol.EntityDataFlagHasCollision)
+	m.SetFlag(protocol.EntityDataKeyFlags, protocol.EntityDataFlagCollidable)
 	if b.inv != nil {
 		m[protocol.EntityDataKeyContainerType] = byte(protocol.ContainerTypeChestBoat)
 		m[protocol.EntityDataKeyContainerSize] = int32(27)

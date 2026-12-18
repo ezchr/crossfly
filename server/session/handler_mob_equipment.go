@@ -19,9 +19,12 @@ func (*MobEquipmentHandler) Handle(p packet.Packet, s *Session, tx *world.Tx, c 
 	}
 	switch pk.WindowID {
 	case protocol.WindowIDOffHand:
-		// This window ID is expected, but we don't handle it.
+		// This window ID is expected, but we don't handle it: a swap is taken from the main hand packet.
 		return nil
 	case protocol.WindowIDInventory:
+		if s.swapByEquipment(int(pk.InventorySlot), stackToItem(s.br, pk.NewItem.Stack), c) {
+			return nil
+		}
 		return s.VerifyAndSetHeldSlot(int(pk.InventorySlot), stackToItem(s.br, pk.NewItem.Stack), c)
 	default:
 		return fmt.Errorf("only main inventory should be involved in slot change, got window ID %v", pk.WindowID)

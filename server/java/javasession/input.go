@@ -171,7 +171,19 @@ func (s *Session) handleInput(id int32, body []byte) (bool, error) {
 		}
 		s.input.swingOwed = true
 		s.input.lastUseOn = time.Now()
-		if hand == 0 {
+		if hand == 1 {
+			// The off hand: a Java client sends it after the main hand did nothing, as vanilla's
+			// ServerPlayerGameMode.useItemOn with the off hand item. No block is activated with it.
+			pos := cube.Pos{x, y, z}
+			click := mgl64.Vec3{clamp01(cx), clamp01(cy), clamp01(cz)}
+			s.do(func(tx *world.Tx, c session.Controllable) {
+				if _, off := c.HeldItems(); off.Empty() {
+					return
+				}
+				c.UseOffHand(func() { c.UseItemOnBlock(pos, face, click) })
+				s.resendHeldItem()
+			})
+		} else if hand == 0 {
 			pos := cube.Pos{x, y, z}
 			// The click position is within the block; clamp what a hostile client sends (NaN too).
 			click := mgl64.Vec3{clamp01(cx), clamp01(cy), clamp01(cz)}
