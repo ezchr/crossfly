@@ -257,3 +257,29 @@ type countBreaks struct {
 }
 
 func (u *countBreaks) BreakBlock(cube.Pos) { u.breaks++ }
+
+// The 1.26.70 client places its off hand block with an empty selected slot 8 in two transactions: a main
+// hand one (slot 8, air) and an off hand one (hand 1, slot 0, the block). The block is placed once, from
+// the off hand, and the selection stays on slot 8.
+func TestOffhandPlaceFromEmptySlot8(t *testing.T) {
+	heldUseTest(t, item.Stack{}, func(tx *world.Tx, s *Session, uu *useUser) {
+		s.offhandParity = true
+		u := &offUseRecorder{handsUser: &handsUser{useUser: uu}}
+		*s.heldSlot = 8
+		_ = s.inv.SetItem(0, item.NewStack(block.Grass{}, 1))
+		concrete := item.NewStack(block.Concrete{Colour: item.ColourRed()}, 1)
+		_ = s.offHand.SetItem(0, concrete)
+		for _, d := range []*protocol.UseItemTransactionData{
+			{ActionType: protocol.UseItemActionClickBlock, TriggerType: 1, Hand: protocol.HandSlotMainHand, HotBarSlot: 8},
+			{ActionType: protocol.UseItemActionClickBlock, TriggerType: 1, Hand: protocol.HandSlotOffHand, HotBarSlot: 0, HeldItem: protocol.ItemInstance{Stack: stackFromItem(s.br, concrete)}},
+		} {
+			d.BlockPosition, d.BlockFace, d.ClickedPosition = protocol.BlockPos{0, 10, 0}, int32(cube.FaceUp), [3]float32{0.5, 1, 0.5}
+			if err := (&InventoryTransactionHandler{}).Handle(&packet.InventoryTransaction{TransactionData: d}, s, tx, u); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if u.offUses != 1 || *s.heldSlot != 8 {
+			t.Fatalf("off hand uses %d, selected %d; want one off hand placement and slot 8", u.offUses, *s.heldSlot)
+		}
+	})
+}
