@@ -70,12 +70,13 @@ func (h *InventoryTransactionHandler) Handle(p packet.Packet, s *Session, tx *wo
 		if data.Hand != protocol.HandSlotMainHand {
 			return fmt.Errorf("invalid hand %d in entity interaction", data.Hand)
 		}
-		if err = s.VerifyAndSetHeldSlot(int(data.HotBarSlot), stackToItem(s.br, data.HeldItem.Stack), c); err != nil {
+		if err = s.verifyUseSlot(int(data.HotBarSlot), stackToItem(s.br, data.HeldItem.Stack), c); err != nil {
 			return
 		}
 		return h.handleUseItemOnEntityTransaction(data, s, tx, c)
 	case *protocol.UseItemTransactionData:
-		if data.Hand == protocol.HandSlotOffHand && s.offhandParity && data.ActionType != protocol.UseItemActionBreakBlock {
+		if s.offhandParity && data.ActionType != protocol.UseItemActionBreakBlock &&
+			(data.Hand == protocol.HandSlotOffHand || s.usesOffHandItem(data.HotBarSlot, data.HeldItem.Stack, c)) {
 			if !s.holdsInOffHand(data.HotBarSlot, data.HeldItem.Stack, c) {
 				s.resendClickedBlocks(tx, c, cube.Pos{int(data.BlockPosition[0]), int(data.BlockPosition[1]), int(data.BlockPosition[2])}, cube.Face(data.BlockFace))
 				s.resendHands(c)
@@ -88,7 +89,7 @@ func (h *InventoryTransactionHandler) Handle(p packet.Packet, s *Session, tx *wo
 			c.UseOffHand(func() { err = h.handleUseItemTransaction(data, s, tx, c) })
 			return
 		}
-		if err = s.VerifyAndSetHeldSlot(int(data.HotBarSlot), stackToItem(s.br, data.HeldItem.Stack), c); err != nil {
+		if err = s.verifyUseSlot(int(data.HotBarSlot), stackToItem(s.br, data.HeldItem.Stack), c); err != nil {
 			return
 		}
 		return h.handleUseItemTransaction(data, s, tx, c)
@@ -104,7 +105,7 @@ func (h *InventoryTransactionHandler) Handle(p packet.Packet, s *Session, tx *wo
 		if data.Hand != protocol.HandSlotMainHand {
 			return fmt.Errorf("invalid hand %d in item release", data.Hand)
 		}
-		if err = s.VerifyAndSetHeldSlot(int(data.HotBarSlot), stackToItem(s.br, data.HeldItem.Stack), c); err != nil {
+		if err = s.verifyUseSlot(int(data.HotBarSlot), stackToItem(s.br, data.HeldItem.Stack), c); err != nil {
 			return
 		}
 		return h.handleReleaseItemTransaction(s, c)

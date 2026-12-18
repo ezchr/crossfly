@@ -65,26 +65,42 @@ func (s *Session) resendHands(c Controllable) {
 }
 
 // holdsInOffHand reports whether a transaction the client made with its off hand item matches the
-// server: the hotbar slot is the held slot and the off hand holds the same kind of item. If not, the
-// off hand is sent again.
-func (s *Session) holdsInOffHand(hotbarSlot int32, claimed protocol.ItemStack, c Controllable) bool {
-	if hotbarSlot >= 0 && hotbarSlot <= 8 && s.heldSlot != nil && int(hotbarSlot) != int(*s.heldSlot) {
-		// The client selected another hotbar slot than the server has: take the client's, as
-		// VerifyAndSetHeldSlot does for main hand transactions.
-		s.changingSlot.Store(true)
-		_ = c.SetHeldSlot(int(hotbarSlot))
-		s.changingSlot.Store(false)
-	}
+// server: the off hand holds the same kind of item. The transaction's hotbar slot is not taken as a slot
+// change: a client with Off-hand Parity may send slot 0 there while another hotbar slot is selected, and
+// the selected slot only changes through MobEquipment. If the item does not match, the off hand is sent
+// again.
+func (s *Session) holdsInOffHand(_ int32, claimed protocol.ItemStack, c Controllable) bool {
 	_, off := c.HeldItems()
-	if s.heldSlot != nil && int(hotbarSlot) == int(*s.heldSlot) {
-		it := stackToItem(s.br, claimed)
-		if (it.Empty() && claimed.NetworkID != 0) || sameItemKind(it, off) {
-			return true
-		}
+	it := stackToItem(s.br, claimed)
+	if (it.Empty() && claimed.NetworkID != 0) || sameItemKind(it, off) {
+		return true
 	}
-	s.conf.Log.Debug("use item: client used an off hand item the server does not have", "client-held", stackToItem(s.br, claimed).String(), "server-held", off.String())
+	s.conf.Log.Debug("use item: client used an off hand item the server does not have", "client-held", it.String(), "server-held", off.String())
 	s.sendInv(s.offHand, protocol.WindowIDOffHand)
 	return false
+}
+
+// usesOffHandItem reports whether a main hand use transaction is really a use of the off hand item: the
+// claimed item is not what the main hand holds in that hotbar slot, but is the off hand item. A Bedrock
+// client with Off-hand Parity sends such a transaction when it places the off hand block (the main hand
+// item has no use on the block) with Hand left at the main hand.
+func (s *Session) usesOffHandItem(hotbarSlot int32, claimed protocol.ItemStack, c Controllable) bool {
+	if hotbarSlot < 0 || hotbarSlot > 8 {
+		return false
+	}
+	it := stackToItem(s.br, claimed)
+	if it.Empty() {
+		return false
+	}
+	main, off := c.HeldItems()
+	if sameItemKind(it, main) {
+		return false
+	}
+	if inHotbar, err := s.inv.Item(int(hotbarSlot)); err != nil || sameItemKind(it, inHotbar) {
+		// The item is in the named hotbar slot: a main hand use from a slot the server has not selected yet.
+		return false
+	}
+	return sameItemKind(it, off)
 }
 
 // isShield reports whether the stack holds a shield.

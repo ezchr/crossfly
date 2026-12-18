@@ -8,6 +8,7 @@ import (
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/go-gl/mathgl/mgl64"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
@@ -98,4 +99,122 @@ func TestOffhandPlaceUsesTheBlock(t *testing.T) {
 			}
 		}
 	})
+}
+
+// offUseRecorder records whether each block use came through the off hand.
+type offUseRecorder struct {
+	*handsUser
+	offUses int
+}
+
+func (u *offUseRecorder) UseItemOnBlock(pos cube.Pos, face cube.Face, clickPos mgl64.Vec3) {
+	if u.offUse {
+		u.offUses++
+	}
+	u.handsUser.UseItemOnBlock(pos, face, clickPos)
+}
+
+// A Bedrock client with Off-hand Parity places the off hand block, while the main hand holds an item
+// with no use on the block, in a transaction with Hand at the main hand and the off hand item as the
+// held item. The block is placed from the off hand and the hotbar slot is not sent back.
+func TestOffhandPlaceClaimedAsMainHand(t *testing.T) {
+	ingots := item.NewStack(item.NetheriteIngot{}, 64)
+	heldUseTest(t, ingots, func(tx *world.Tx, s *Session, uu *useUser) {
+		s.offhandParity = true
+		u := &offUseRecorder{handsUser: &handsUser{useUser: uu}}
+		carpet := item.NewStack(block.Carpet{Colour: item.ColourWhite()}, 1)
+		_ = s.offHand.SetItem(0, carpet)
+		ingotsID := stackFromItemWithID(s, 0)
+		written(s)
+		pk := &packet.InventoryTransaction{TransactionData: &protocol.UseItemTransactionData{
+			ActionType:       protocol.UseItemActionClickBlock,
+			Hand:             protocol.HandSlotMainHand,
+			BlockPosition:    protocol.BlockPos{0, 10, 0},
+			BlockFace:        int32(cube.FaceUp),
+			HotBarSlot:       0,
+			HeldItem:         protocol.ItemInstance{Stack: stackFromItem(s.br, carpet)},
+			ClickedPosition:  [3]float32{0.5, 1, 0.5},
+			ClientPrediction: protocol.ClientPredictionSuccess,
+		}}
+		if err := (&InventoryTransactionHandler{}).Handle(pk, s, tx, u); err != nil {
+			t.Fatal(err)
+		}
+		if u.usedOnBlock != 1 || u.offUses != 1 {
+			t.Fatalf("used %d times, %d through the off hand; want one off hand use", u.usedOnBlock, u.offUses)
+		}
+		for _, pk := range written(s) {
+			switch pk := pk.(type) {
+			case *packet.InventorySlot:
+				if pk.WindowID == protocol.WindowIDInventory && pk.Slot == 0 && pk.NewItem.StackNetworkID != ingotsID {
+					t.Fatalf("hotbar slot 0 sent back as a new stack for an off hand placement")
+				}
+			case *packet.MobEquipment, *packet.PlayerHotBar:
+				t.Fatalf("held slot sent for an off hand placement: %#v", pk)
+			}
+		}
+
+		// Without Off-hand Parity the claim is a main hand mismatch: nothing is used.
+		s.offhandParity = false
+		u.usedOnBlock, u.offUses = 0, 0
+		if err := (&InventoryTransactionHandler{}).Handle(pk, s, tx, u); err != nil {
+			t.Fatal(err)
+		}
+		if u.usedOnBlock != 0 {
+			t.Fatalf("used %d times without Off-hand Parity, want 0", u.usedOnBlock)
+		}
+	})
+}
+
+// With the last hotbar slot selected (empty), a block in the first and grass in the off hand, use and
+// break transactions that name slot 0 and the off hand grass must not move the selection to slot 0.
+func TestUseKeepsSelectedSlot(t *testing.T) {
+	ingots := item.NewStack(item.NetheriteIngot{}, 64)
+	heldUseTest(t, ingots, func(tx *world.Tx, s *Session, uu *useUser) {
+		s.offhandParity = true
+		u := &breakUser{handsUser: &handsUser{useUser: uu}}
+		*s.heldSlot = 8
+		grass := item.NewStack(block.Grass{}, 1)
+		_ = s.offHand.SetItem(0, grass)
+		written(s)
+		for _, action := range []uint32{protocol.UseItemActionClickBlock, protocol.UseItemActionClickAir, protocol.UseItemActionBreakBlock} {
+			pk := &packet.InventoryTransaction{TransactionData: &protocol.UseItemTransactionData{
+				ActionType:      action,
+				Hand:            protocol.HandSlotMainHand,
+				BlockPosition:   protocol.BlockPos{0, 10, 0},
+				BlockFace:       int32(cube.FaceUp),
+				HotBarSlot:      0,
+				HeldItem:        protocol.ItemInstance{Stack: stackFromItem(s.br, grass)},
+				ClickedPosition: [3]float32{0.5, 1, 0.5},
+			}}
+			if err := (&InventoryTransactionHandler{}).Handle(pk, s, tx, u); err != nil {
+				t.Fatal(err)
+			}
+			if *s.heldSlot != 8 {
+				t.Fatalf("action %d: selected slot moved to %d, want 8", action, *s.heldSlot)
+			}
+		}
+		for _, pk := range written(s) {
+			switch pk := pk.(type) {
+			case *packet.MobEquipment:
+				if pk.HotBarSlot != 8 {
+					t.Fatalf("client told to select slot %d", pk.HotBarSlot)
+				}
+			case *packet.PlayerHotBar:
+				if pk.SelectedHotBarSlot != 8 {
+					t.Fatalf("client told to select slot %d", pk.SelectedHotBarSlot)
+				}
+			}
+		}
+	})
+}
+
+// breakUser is a handsUser that can break blocks.
+type breakUser struct{ *handsUser }
+
+func (*breakUser) BreakBlock(cube.Pos) {}
+
+// stackFromItemWithID returns the stack network ID the session gave hotbar slot.
+func stackFromItemWithID(s *Session, slot int) int32 {
+	it, _ := s.inv.Item(slot)
+	return instanceFromItem(s.br, it).StackNetworkID
 }

@@ -856,6 +856,20 @@ func (s *Session) VerifyAndSetHeldSlot(slot int, expected item.Stack, c Controll
 	return c.SetHeldSlot(slot)
 }
 
+// verifyUseSlot is VerifyAndSetHeldSlot for an item use transaction. If the client names another hotbar
+// slot than the selected one and that slot does not hold the claimed item, the selected slot is kept:
+// a client with Off-hand Parity may name slot 0 while another slot is selected, and taking it moved the
+// player's selection to the first slot. The use is then checked against the selected slot's item.
+func (s *Session) verifyUseSlot(slot int, expected item.Stack, c Controllable) error {
+	if s.heldSlot != nil && slot != int(*s.heldSlot) && slot >= 0 && slot <= 8 {
+		if actual, err := s.inv.Item(slot); err == nil && !sameItemKind(expected, actual) {
+			s.conf.Log.Debug("verify slot: use names an unselected hotbar slot that does not hold its item; selection kept", "slot", slot, "selected", *s.heldSlot, "client-held", expected.String(), "server-held", actual.String())
+			return nil
+		}
+	}
+	return s.VerifyAndSetHeldSlot(slot, expected, c)
+}
+
 // VerifySlot verifies if the slot passed is a valid hotbar slot and if the
 // expected item.Stack is in it.
 func (s *Session) VerifySlot(slot int, expected item.Stack) error {
