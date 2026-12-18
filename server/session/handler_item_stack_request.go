@@ -68,6 +68,14 @@ func (h *ItemStackRequestHandler) Handle(p packet.Packet, s *Session, tx *world.
 func (h *ItemStackRequestHandler) handleRequest(req protocol.ItemStackRequest, s *Session, tx *world.Tx, c Controllable) (err error) {
 	h.currentRequest = req.RequestID
 	defer func() {
+		// The created output slot only holds a result for the request that made it, as in BDS: what the
+		// request did not take is gone. Left there, a creative item taken one at a time (64 created, 1
+		// taken) went into the inventory as 63 more when the inventory closed.
+		if s.ui != nil {
+			if it, err := s.ui.Item(craftingResult); err == nil && !it.Empty() {
+				_ = s.ui.SetItem(craftingResult, item.Stack{})
+			}
+		}
 		if s.anvilResync.Load() > 0 {
 			// The client was shown an anvil item differently (anvil_rules.go): the slots this request
 			// changed are sent as they really are, after the response, so the client has the stack
