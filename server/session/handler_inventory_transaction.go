@@ -75,6 +75,13 @@ func (h *InventoryTransactionHandler) Handle(p packet.Packet, s *Session, tx *wo
 		}
 		return h.handleUseItemOnEntityTransaction(data, s, tx, c)
 	case *protocol.UseItemTransactionData:
+		s.conf.Log.Debug("use item transaction", "action", data.ActionType, "trigger", data.TriggerType, "hand", data.Hand, "hotbar-slot", data.HotBarSlot, "selected", s.selectedSlot(), "client-held", stackToItem(s.br, data.HeldItem.Stack).String(), "prediction", data.ClientPrediction)
+		if data.Hand == protocol.HandSlotOffHand && s.offhandParity && data.ActionType == protocol.UseItemActionBreakBlock {
+			// A 1.26.70 client names the off hand (slot 0, the off hand item) for some block breaks. The
+			// slot is the off hand's own slot, not a hotbar selection: the block is broken, the selected
+			// hotbar slot stays.
+			return h.handleUseItemTransaction(data, s, tx, c)
+		}
 		if s.offhandParity && data.ActionType != protocol.UseItemActionBreakBlock &&
 			(data.Hand == protocol.HandSlotOffHand || s.usesOffHandItem(data.HotBarSlot, data.HeldItem.Stack, c)) {
 			if !s.holdsInOffHand(data.HotBarSlot, data.HeldItem.Stack, c) {

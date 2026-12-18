@@ -103,6 +103,14 @@ func (s *Session) usesOffHandItem(hotbarSlot int32, claimed protocol.ItemStack, 
 	return sameItemKind(it, off)
 }
 
+// selectedSlot returns the selected hotbar slot, or -1 if there is none yet.
+func (s *Session) selectedSlot() int {
+	if s.heldSlot == nil {
+		return -1
+	}
+	return int(*s.heldSlot)
+}
+
 // isShield reports whether the stack holds a shield.
 func isShield(s item.Stack) bool {
 	_, ok := s.Item().(item.Shield)

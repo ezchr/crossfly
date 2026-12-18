@@ -218,3 +218,42 @@ func stackFromItemWithID(s *Session, slot int) int32 {
 	it, _ := s.inv.Item(slot)
 	return instanceFromItem(s.br, it).StackNetworkID
 }
+
+// A 1.26.70 client breaks a block with Hand at the off hand, slot 0 (the off hand's own slot) and the off
+// hand item, while hotbar slot 8 is selected: the block is broken and the selection stays on slot 8.
+func TestOffhandBreakKeepsSelectedSlot(t *testing.T) {
+	skull := item.NewStack(block.Stone{}, 1)
+	heldUseTest(t, skull, func(tx *world.Tx, s *Session, uu *useUser) {
+		s.offhandParity = true
+		u := &countBreaks{breakUser: &breakUser{handsUser: &handsUser{useUser: uu}}}
+		*s.heldSlot = 8
+		grass := item.NewStack(block.Grass{}, 1)
+		_ = s.offHand.SetItem(0, grass)
+		written(s)
+		pk := &packet.InventoryTransaction{TransactionData: &protocol.UseItemTransactionData{
+			ActionType:    protocol.UseItemActionBreakBlock,
+			Hand:          protocol.HandSlotOffHand,
+			BlockPosition: protocol.BlockPos{0, 10, 0},
+			HotBarSlot:    0,
+			HeldItem:      protocol.ItemInstance{Stack: stackFromItem(s.br, grass)},
+		}}
+		if err := (&InventoryTransactionHandler{}).Handle(pk, s, tx, u); err != nil {
+			t.Fatal(err)
+		}
+		if *s.heldSlot != 8 || u.breaks != 1 {
+			t.Fatalf("selected %d, breaks %d; want slot 8 kept and one break", *s.heldSlot, u.breaks)
+		}
+		for _, pk := range written(s) {
+			if pk, ok := pk.(*packet.InventorySlot); ok && pk.WindowID == protocol.WindowIDInventory && pk.Slot == 0 {
+				t.Fatalf("hotbar slot 0 resent for an off hand break")
+			}
+		}
+	})
+}
+
+type countBreaks struct {
+	*breakUser
+	breaks int
+}
+
+func (u *countBreaks) BreakBlock(cube.Pos) { u.breaks++ }
