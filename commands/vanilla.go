@@ -512,7 +512,23 @@ type difficultyName string
 
 func (difficultyName) Type() string { return "Difficulty" }
 func (difficultyName) Options(cmd.Source) []string {
-	return []string{"peaceful", "easy", "normal", "hard", "p", "e", "n", "h"}
+	return []string{"peaceful", "easy", "normal", "hard", "p", "e", "n", "h", "0", "1", "2", "3"}
+}
+
+// parseDifficulty returns the difficulty a /difficulty argument names: a name, its first letter or 0-3,
+// as Bedrock takes it.
+func parseDifficulty(name difficultyName) (world.Difficulty, bool) {
+	switch strings.ToLower(string(name)) {
+	case "peaceful", "p", "0":
+		return world.DifficultyPeaceful, true
+	case "easy", "e", "1":
+		return world.DifficultyEasy, true
+	case "normal", "n", "2":
+		return world.DifficultyNormal, true
+	case "hard", "h", "3":
+		return world.DifficultyHard, true
+	}
+	return nil, false
 }
 
 type difficultyCmd struct {
@@ -521,17 +537,8 @@ type difficultyCmd struct {
 }
 
 func (c difficultyCmd) Run(src cmd.Source, o *cmd.Output, tx *world.Tx) {
-	var d world.Difficulty
-	switch c.Difficulty {
-	case "peaceful", "p":
-		d = world.DifficultyPeaceful
-	case "easy", "e":
-		d = world.DifficultyEasy
-	case "normal", "n":
-		d = world.DifficultyNormal
-	case "hard", "h":
-		d = world.DifficultyHard
-	default:
+	d, ok := parseDifficulty(c.Difficulty)
+	if !ok {
 		o.Errorf("Unknown difficulty: %v", c.Difficulty)
 		return
 	}
