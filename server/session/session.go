@@ -40,6 +40,8 @@ type Session struct {
 	ignoreBorders atomic.Bool
 	// ending is set once handlePackets stopped reading: the session is closing its player itself.
 	ending atomic.Bool
+	// suppressCommandOutput drops command output while a settings command that asked for no output runs.
+	suppressCommandOutput atomic.Bool
 
 	// packetErrors counts packets that failed to be handled (see handlePackets).
 	packetErrors   packetErrors
@@ -888,6 +890,7 @@ func (s *Session) registerHandlers() {
 		packet.IDSetPlayerFurnaceOptions:           nil,
 		packet.IDSetPlayerInventoryOptions:         nil,
 		packet.IDSetPlayerGameType:                 &SetPlayerGameTypeHandler{},
+		packet.IDSettingsCommand:                   &SettingsCommandHandler{},
 		packet.IDSetDefaultGameType:                &SetDefaultGameTypeHandler{},
 		packet.IDSubChunkRequest:                   &SubChunkRequestHandler{},
 		packet.IDText:                              &TextHandler{},
