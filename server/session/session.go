@@ -887,6 +887,8 @@ func (s *Session) registerHandlers() {
 		packet.IDRespawn:                           &RespawnHandler{},
 		packet.IDSetPlayerFurnaceOptions:           nil,
 		packet.IDSetPlayerInventoryOptions:         nil,
+		packet.IDSetPlayerGameType:                 &SetPlayerGameTypeHandler{},
+		packet.IDSetDefaultGameType:                &SetDefaultGameTypeHandler{},
 		packet.IDSubChunkRequest:                   &SubChunkRequestHandler{},
 		packet.IDText:                              &TextHandler{},
 		packet.IDServerBoundLoadingScreen:          &ServerBoundLoadingScreenHandler{},
