@@ -1355,11 +1355,17 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 		if s.drivenBySelf(e) {
 			return // the driver's client turns its own paddles
 		}
-		// As BDS's BoatPaddleAnimationSystem: Animate 128 (row right) and 129 (row left) with the row times.
+		// The paddles turn from the boat's row-time actor data. Animate 128/129 (row right/left) are not in the
+		// Animate action enum since 1.26.70 (NoAction, Swing, WakeUp, CriticalHit, MagicCriticalHit), and a
+		// 1.26.71 client drops the connection on them ("invalid enum value", packet 44).
 		left, right := act.BoatRowTimes()
-		id := s.entityRuntimeID(e)
-		s.writePacket(&packet.Animate{ActionType: 128, EntityRuntimeID: id, Data: right})
-		s.writePacket(&packet.Animate{ActionType: 129, EntityRuntimeID: id, Data: left})
+		s.writePacket(&packet.SetActorData{
+			EntityRuntimeID: s.entityRuntimeID(e),
+			EntityMetadata: protocol.EntityMetadata{
+				protocol.EntityDataKeyRowTimeLeft:  left,
+				protocol.EntityDataKeyRowTimeRight: right,
+			},
+		})
 	case entity.SwingArmAction:
 		if _, ok := e.(Controllable); ok {
 			if s.entityRuntimeID(e) == selfEntityRuntimeID && s.swingingArm.Load() {
