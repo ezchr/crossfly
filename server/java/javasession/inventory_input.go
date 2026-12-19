@@ -228,6 +228,7 @@ func (s *Session) creativeSlot(c session.Controllable, slot int, js *jitem.Stack
 	case !old.Empty():
 		st.remember(old)
 	}
+	s.log.Debug("creative slot", "slot", slot, "old", old.String(), "new", ds.String(), "src", src, "moved", moved)
 	_ = ref.inv.SetItem(ref.idx, ds)
 	if src == creativeCopy {
 		st.clone.target, st.clone.stripped = slot, ds
@@ -358,6 +359,7 @@ func (d *dropThrottle) allow(now time.Time) bool {
 // containerClick handles a container_click in window, which the client sent with state id stateID
 // and its prediction of the slots that changed.
 func (s *Session) containerClick(tx *world.Tx, c session.Controllable, window, stateID int32, k click, changed []int16) {
+	s.log.Debug("container click", "window", window, "state", stateID, "slot", k.slot, "button", k.button, "mode", k.mode, "changed", changed)
 	st := s.items()
 	m := st.menu()
 	if window != m.id {
