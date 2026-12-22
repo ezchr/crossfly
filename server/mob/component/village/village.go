@@ -392,6 +392,10 @@ func (v *Village) removeActor(h *world.EntityHandle) {
 	for r := range v.dwellers {
 		delete(v.dwellers[r], h)
 	}
+	// Before the claims go: calcBounds below reads the claims of every actor in order.
+	if i := slices.Index(v.order, h); i >= 0 {
+		v.order = slices.Delete(v.order, i, i+1)
+	}
 	if c, ok := v.claimed[h]; ok {
 		for t, p := range c {
 			if p.Valid() {
@@ -401,9 +405,6 @@ func (v *Village) removeActor(h *world.EntityHandle) {
 		}
 		delete(v.claimed, h)
 		v.calcBounds()
-	}
-	if i := slices.Index(v.order, h); i >= 0 {
-		v.order = slices.Delete(v.order, i, i+1)
 	}
 	delete(v.workStamps, h)
 	if v.raid != nil {
@@ -437,7 +438,11 @@ func (v *Village) addPOI(p *POI) bool {
 func (v *Village) claimedPOIs() []*POI {
 	var out []*POI
 	for _, h := range v.order {
-		for _, p := range v.claimed[h] {
+		c := v.claimed[h]
+		if c == nil {
+			continue
+		}
+		for _, p := range c {
 			if p.Valid() {
 				out = append(out, p)
 			}
