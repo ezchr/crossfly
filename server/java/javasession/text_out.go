@@ -73,6 +73,12 @@ func (s *Session) SendJukeboxPopup(message string) { s.SendActionBarMessage(mess
 
 // SendActionBarMessage sets the action bar text.
 func (s *Session) SendActionBarMessage(message string) {
+	if s.noteHUD(hudBar, message) {
+		return
+	}
+	if s.hudActionBar(message) {
+		return
+	}
 	w := s.packet()
 	writeText(w, message)
 	s.queue(v778.ClientboundPlaySetActionBarText, w)
@@ -104,6 +110,9 @@ func ticks(d time.Duration) int32 {
 
 // SendTitle shows a title.
 func (s *Session) SendTitle(t string) {
+	if s.noteHUD(hudTitle, t) {
+		return
+	}
 	w := s.packet()
 	writeText(w, t)
 	s.queue(v778.ClientboundPlaySetTitleText, w)
@@ -111,6 +120,9 @@ func (s *Session) SendTitle(t string) {
 
 // SendSubtitle sets the subtitle shown with the title.
 func (s *Session) SendSubtitle(t string) {
+	if s.noteHUD(hudSubtitle, t) {
+		return
+	}
 	w := s.packet()
 	writeText(w, t)
 	s.queue(v778.ClientboundPlaySetSubtitleText, w)

@@ -25,6 +25,8 @@ github.com/ezchr/delta/bedrockpack v0.2.0 h1:b9RFUD+raxzjGg7Z/aYOnpaFpX1a+Ws7zgL
 github.com/ezchr/delta/bedrockpack v0.2.0/go.mod h1:dm5zCCVw0YBVh7BO7ALe6EoJn3GJC1sYNgkkPPW7ykM=
 github.com/ezchr/delta/bedrockpack v0.3.0 h1:Aza5gdHU7TusOqctKPSX3usYjYzeNbCgrFHMxZcq2dQ=
 github.com/ezchr/delta/bedrockpack v0.3.0/go.mod h1:dm5zCCVw0YBVh7BO7ALe6EoJn3GJC1sYNgkkPPW7ykM=
+github.com/ezchr/delta/bedrockpack v0.3.1-0.20261222100909-6fb3a1953732 h1:nPsr1RCJfXTnfeGXYTZkEsvtKPeojtJJPi3lhWgHXmc=
+github.com/ezchr/delta/bedrockpack v0.3.1-0.20261222100909-6fb3a1953732/go.mod h1:dm5zCCVw0YBVh7BO7ALe6EoJn3GJC1sYNgkkPPW7ykM=
 github.com/ezchr/go-mcjava v0.2.9 h1:/TT1E/YwZp6+/yvVs10CDz0DywdXYqEYKO0k0BoxOws=
 github.com/ezchr/go-mcjava v0.2.9/go.mod h1:HOaSPx0QM+jt5w6VgvlYxgZu1PpyQX0h6BR+bZ/XES0=
 github.com/ezchr/gophertunnel v1.63.1-0.20261210020142-2c5a5c97451b h1:6zjuDQXAuqJCrSP1HOlyduyqWcdhMdNGkHGfegLEN4g=

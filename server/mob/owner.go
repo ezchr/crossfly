@@ -14,6 +14,10 @@ import (
 
 type ownerKey struct{}
 
+// OwnerRenamed, if set, returns the UUID a player whose UUID was old has now: a server that gave its
+// players other UUIDs keeps their tamed mobs theirs with it. Set it before the world loads.
+var OwnerRenamed func(old uuid.UUID) (uuid.UUID, bool)
+
 // SetOwner makes e the mob's owner (nil forgets the owner) and shows it.
 func (m *Mob) SetOwner(e world.Entity) {
 	if e == nil {
@@ -92,6 +96,11 @@ func (s *state) decodeOwner(d map[string]any) {
 		return
 	}
 	if id, err := uuid.Parse(str); err == nil {
+		if OwnerRenamed != nil {
+			if now, ok := OwnerRenamed(id); ok {
+				id = now
+			}
+		}
 		if s.scratch == nil {
 			s.scratch = map[any]any{}
 		}

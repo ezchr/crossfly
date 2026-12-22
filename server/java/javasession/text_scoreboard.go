@@ -9,6 +9,7 @@ import (
 	"github.com/df-mc/dragonfly/server/player/scoreboard"
 	"github.com/df-mc/dragonfly/server/textcolour"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/ezchr/delta/bedrockpack/javapack"
 	"github.com/ezchr/go-mcjava/text"
 	v778 "github.com/ezchr/go-mcjava/v778"
 	"github.com/ezchr/go-mcjava/wire"
@@ -47,18 +48,15 @@ func (s *Session) SendScoreboard(sb *scoreboard.Scoreboard) {
 		w := s.packet()
 		w.String(sidebarObjective)
 		w.Byte(objectiveAdd)
-		writeObjectiveInfo(w, sb.Name())
+		writeObjectiveInfo(w, s.plainSide(sb.Name()))
 		s.queue(v778.ClientboundPlaySetObjective, w)
-		w = s.packet()
-		w.VarInt(slotSidebar)
-		w.String(sidebarObjective)
-		s.queue(v778.ClientboundPlaySetDisplayObjective, w)
+		s.displaySidebar(sidebarObjective)
 		ts.sbShown, ts.sbName, ts.sbLines = true, sb.Name(), ts.sbLines[:0]
 	} else if ts.sbName != sb.Name() {
 		w := s.packet()
 		w.String(sidebarObjective)
 		w.Byte(objectiveUpdate)
-		writeObjectiveInfo(w, sb.Name())
+		writeObjectiveInfo(w, s.plainSide(sb.Name()))
 		s.queue(v778.ClientboundPlaySetObjective, w)
 		ts.sbName = sb.Name()
 	}
@@ -67,6 +65,7 @@ func (s *Session) SendScoreboard(sb *scoreboard.Scoreboard) {
 	desc := sb.Descending()
 	n := len(lines)
 	shown := make([]int32, n)
+	side := &javapack.SideData{Title: sb.Name()}
 	for i, line := range lines {
 		score := int32(len(lineOwners) - i)
 		if desc {
@@ -77,6 +76,7 @@ func (s *Session) SendScoreboard(sb *scoreboard.Scoreboard) {
 		if own {
 			score, shown[i] = int32(v), int32(v)
 		}
+		side.Lines = append(side.Lines, javapack.SideLine{Name: line, Score: strconv.Itoa(int(score))})
 		if i < len(ts.sbLines) && ts.sbLines[i] == line && desc == ts.sbDesc && i < len(ts.sbScores) && ts.sbScores[i] == shown[i] {
 			continue
 		}
@@ -85,7 +85,7 @@ func (s *Session) SendScoreboard(sb *scoreboard.Scoreboard) {
 		w.String(sidebarObjective)
 		w.VarInt(score)
 		w.Bool(true)
-		writeText(w, line)
+		writeText(w, s.plainSide(line))
 		if own {
 			// A line with its own number (Scoreboard.SetScore) shows it, red as the game draws
 			// scores; the objective's blank format hides the numbers of the rest.
@@ -105,6 +105,7 @@ func (s *Session) SendScoreboard(sb *scoreboard.Scoreboard) {
 		s.queue(v778.ClientboundPlayResetScore, w)
 	}
 	ts.sbLines, ts.sbDesc, ts.sbScores = append(ts.sbLines[:0], lines...), desc, shown
+	ts.noteSidebar(side)
 }
 
 // writeObjectiveInfo writes the add/update part of set_objective: title, integer render type and
@@ -129,6 +130,7 @@ func (s *Session) RemoveScoreboard() {
 	w.Byte(objectiveRemove)
 	s.queue(v778.ClientboundPlaySetObjective, w)
 	ts.sbShown, ts.sbName, ts.sbLines = false, "", ts.sbLines[:0]
+	ts.noteSidebar(nil)
 }
 
 // Name tags. A Java client draws a player's name from its profile name, decorated by the

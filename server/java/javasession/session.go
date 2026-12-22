@@ -490,8 +490,10 @@ func (s *Session) tickLoop() {
 				s.syncEnchantAttributes(tx, c)
 				s.tickEffects()
 				s.tickModels(tx, pos)
+				s.watchHUD(tx, c)
 			})
 			s.tickWeather()
+			s.tickScreens()
 			if err != nil {
 				if !stopped(err) {
 					s.log.Debug("tick", "err", err)

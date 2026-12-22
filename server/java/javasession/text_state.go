@@ -37,6 +37,9 @@ type textState struct {
 	forms     map[int32]form.Form
 	dialogues map[int32]dialogue.Dialogue
 	nextForm  int32
+	drawn     drawnScreen // the form drawn as the pack's screen (screens_form.go)
+	side      drawnSide   // screens_side.go
+	hud       hudState    // screens_hud.go
 
 	// Name and score tags of other players. The overrides are per entity handle, like Dragonfly's
 	// ViewLayer; what was sent is per UUID, since that is what the client keys teams and scores

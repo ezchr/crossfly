@@ -12,6 +12,7 @@ import (
 	"github.com/df-mc/dragonfly/server/player/form"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/ezchr/delta/bedrockpack/javapack"
 	"github.com/ezchr/go-mcjava/text"
 	v778 "github.com/ezchr/go-mcjava/v778"
 	"github.com/ezchr/go-mcjava/wire"
@@ -121,7 +122,16 @@ func (s *Session) SendForm(f form.Form) {
 	id := ts.nextForm
 	ts.forms[id] = f
 	ts.mu.Unlock()
+	seq := ts.drawn.seq.Add(1)
+	if d := drawData(&bf); d != nil {
+		s.sendDrawn(id, seq, d, false, func() { s.sendPlainForm(id, &bf) })
+		return
+	}
+	s.sendPlainForm(id, &bf)
+}
 
+// sendPlainForm shows a form as a dialog of the client's own controls.
+func (s *Session) sendPlainForm(id int32, bf *bedrockForm) {
 	w := s.packet()
 	w.VarInt(0) // a dialog given inline, not a registry entry
 	w.Byte(text.TagCompound)
@@ -359,6 +369,7 @@ func writeButtonBody(w *wire.Writer, label text.Component, action string, id, bu
 
 // CloseForm closes an open dialog.
 func (s *Session) CloseForm() {
+	s.txt().drawn.seq.Add(1) // one still being drawn is not shown any more
 	s.queue(v778.ClientboundPlayClearDialog, s.packet())
 }
 
@@ -375,7 +386,14 @@ func (s *Session) SendDialogue(d dialogue.Dialogue, _ world.Entity) {
 	id := ts.nextForm
 	ts.dialogues[id] = d
 	ts.mu.Unlock()
+	data := &javapack.DrawData{Title: d.Title(), Body: d.Body()}
+	for _, b := range d.Buttons() {
+		data.Buttons = append(data.Buttons, javapack.FormButtonIn{Text: b.Text})
+	}
+	s.sendDrawn(id, ts.drawn.seq.Add(1), data, true, func() { s.sendPlainDialogue(id, d) })
+}
 
+func (s *Session) sendPlainDialogue(id int32, d dialogue.Dialogue) {
 	w := s.packet()
 	w.VarInt(0)
 	w.Byte(text.TagCompound)
@@ -415,7 +433,7 @@ func (s *Session) CloseDialogue() {
 
 // handleClickAction handles a custom_click_action: a form or dialogue button.
 func (s *Session) handleClickAction(id string, payload []byte) {
-	if id != formAction && id != dialogueAction {
+	if s.drawnClicked(id) || id != formAction && id != dialogueAction {
 		return
 	}
 	vals, err := readClickPayload(payload)
@@ -425,9 +443,19 @@ func (s *Session) handleClickAction(id string, payload []byte) {
 	}
 	fid, _ := vals["f"].(int32)
 	button, _ := vals["b"].(int32)
+	if button == drawnTextDone || button == drawnTextCancel {
+		s.drawnTextAnswered(fid, button, vals)
+		return
+	}
+	s.drawnClosed(fid)
+	s.answer(fid, button, vals, id == dialogueAction)
+}
+
+// answer answers the form or NPC dialogue fid with a button (-1: a custom form's values, -2: closed).
+func (s *Session) answer(fid, button int32, vals map[string]any, npc bool) {
 	ts := s.txt()
 	ts.mu.Lock()
-	if id == dialogueAction {
+	if npc {
 		d, ok := ts.dialogues[fid]
 		delete(ts.dialogues, fid)
 		ts.mu.Unlock()
