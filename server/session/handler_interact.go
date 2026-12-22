@@ -42,6 +42,14 @@ func (h *InteractHandler) Handle(p packet.Packet, s *Session, tx *world.Tx, c Co
 			if at := s.invOpenedAt.Load(); at == 0 || time.Since(time.Unix(0, at)) < time.Second {
 				return nil
 			}
+			s.answerClose(0)
+		}
+		if s.containerOpened.Load() && time.Since(time.Unix(0, s.windowOpenedAt.Load())) > time.Second {
+			// A client with a window open cannot ask for its inventory: it never opened the window, or
+			// closed it without the server seeing that.
+			window := byte(s.openedWindowID.Load())
+			s.closeCurrentContainer(tx, true)
+			s.answerClose(window)
 		}
 		s.invOpenedAt.Store(time.Now().UnixNano())
 		s.writePacket(&packet.ContainerOpen{
@@ -70,4 +78,10 @@ func (h *InteractHandler) Handle(p packet.Packet, s *Session, tx *world.Tx, c Co
 		return fmt.Errorf("unexpected interact packet action %v", pk.ActionType)
 	}
 	return nil
+}
+
+// answerClose answers a ContainerClose of the client's that the server may have missed. A client
+// waiting for that answer opens no window until it comes; one that is not waiting ignores it.
+func (s *Session) answerClose(window byte) {
+	s.writePacket(&packet.ContainerClose{WindowID: window})
 }

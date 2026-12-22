@@ -2,15 +2,21 @@ package session
 
 import (
 	"testing"
+	"time"
 
+	"github.com/df-mc/dragonfly/server/block/cube"
+	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/go-gl/mathgl/mgl64"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
 // closeUser is a Controllable whose temporary slots are empty.
 type closeUser struct{ Controllable }
 
-func (closeUser) MoveItemsToInventory() {}
+func (closeUser) MoveItemsToInventory()                             {}
+func (closeUser) Position() mgl64.Vec3                              { return mgl64.Vec3{} }
+func (closeUser) RidingEntity(tx *world.Tx) (entity.Rideable, bool) { return nil, false }
 
 // closesWritten counts the ContainerClose packets in pks and returns the last one.
 func closesWritten(pks []packet.Packet) (n int, last *packet.ContainerClose) {
@@ -22,46 +28,49 @@ func closesWritten(pks []packet.Packet) (n int, last *packet.ContainerClose) {
 	return
 }
 
-// The client's confirmation of a close the server made gets no reply; a close the client asks for
-// gets its reply, as before.
-func TestContainerCloseConfirmNoReply(t *testing.T) {
+// Every close of the client's gets a reply, also one for a window the server just closed itself: a
+// client that closed it at the same moment waits for the reply and opens nothing until it comes.
+func TestContainerCloseAlwaysReplied(t *testing.T) {
 	anvilSessionTest(t, func(tx *world.Tx, s *Session, _ *ItemStackRequestHandler) {
 		h := &ContainerCloseHandler{}
 		u := closeUser{}
-		s.openedWindowID.Store(5)
-		written(s)
-
-		// The server closes window 5 (as a menu library does), then the client confirms it.
-		s.writePacket(&packet.ContainerClose{WindowID: 5, ServerSide: true})
-		written(s)
-		if err := h.Handle(&packet.ContainerClose{WindowID: 5}, s, tx, u); err != nil {
-			t.Fatal(err)
+		for _, serverClosed := range []bool{false, true} {
+			s.openedWindowID.Store(5)
+			s.containerOpened.Store(!serverClosed)
+			if serverClosed {
+				s.writePacket(&packet.ContainerClose{WindowID: 5, ServerSide: true})
+			}
+			written(s)
+			if err := h.Handle(&packet.ContainerClose{WindowID: 5}, s, tx, u); err != nil {
+				t.Fatal(err)
+			}
+			n, last := closesWritten(written(s))
+			if n != 1 || last.WindowID != 5 || last.ServerSide {
+				t.Fatalf("closed by the server first: %v: answered with %d packets, last %+v", serverClosed, n, last)
+			}
 		}
-		if n, _ := closesWritten(written(s)); n != 0 {
-			t.Fatalf("%d ContainerClose replies to the confirmation of a server close, want 0", n)
-		}
+	})
+}
 
-		// The client closes window 5 itself: it gets its reply.
-		s.openedWindowID.Store(5)
+// A client asking for its inventory while the server has a window open for it never opened that
+// window: the server drops it, answers the close it may have missed and opens the inventory.
+func TestInventoryRequestDropsUnopenedWindow(t *testing.T) {
+	anvilSessionTest(t, func(tx *world.Tx, s *Session, _ *ItemStackRequestHandler) {
+		s.writePacket(&packet.ContainerOpen{WindowID: 7})
+		s.openedWindowID.Store(7)
 		s.containerOpened.Store(true)
-		if err := h.Handle(&packet.ContainerClose{WindowID: 5}, s, tx, u); err != nil {
-			t.Fatal(err)
-		}
-		n, last := closesWritten(written(s))
-		if n != 1 || last.WindowID != 5 || last.ServerSide {
-			t.Fatalf("client close answered with %d packets, last %+v", n, last)
-		}
-
-		// A server close the client never confirmed does not swallow the reply to a later client
-		// close once a new window opened.
-		s.writePacket(&packet.ContainerClose{WindowID: 0, ServerSide: true})
-		s.writePacket(&packet.ContainerOpen{WindowID: 0})
+		s.openedPos.Store(&cube.Pos{0, 100, 0})
+		s.windowOpenedAt.Store(time.Now().Add(-2 * time.Second).UnixNano())
 		written(s)
-		if err := h.Handle(&packet.ContainerClose{WindowID: 0}, s, tx, u); err != nil {
+		if err := (&InteractHandler{}).Handle(&packet.Interact{ActionType: packet.InteractActionOpenInventory}, s, tx, closeUser{}); err != nil {
 			t.Fatal(err)
 		}
-		if n, _ := closesWritten(written(s)); n != 1 {
-			t.Fatalf("client inventory close after a new open answered with %d packets, want 1", n)
+		pks := written(s)
+		if n, last := closesWritten(pks); n != 1 || last.WindowID != 7 || last.ServerSide || s.containerOpened.Load() {
+			t.Fatalf("%d closes, last %+v, window still open: %v", n, last, s.containerOpened.Load())
+		}
+		if o, ok := pks[len(pks)-1].(*packet.ContainerOpen); !ok || o.WindowID != 0 {
+			t.Fatalf("the inventory did not open: %+v", pks)
 		}
 	})
 }
