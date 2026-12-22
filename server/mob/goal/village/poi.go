@@ -290,6 +290,7 @@ type sleep struct {
 	pos                    mgl64.Vec3
 	yaw                    float64
 	interrupted            bool
+	removed                bool
 	oldW, oldH             float64
 }
 
@@ -357,7 +358,19 @@ func (g *sleep) CanContinueToUse(m *mob.Mob) bool {
 	return !m.Navigation().Done() || g.repath < 70
 }
 
+// Removed wakes the mob: the schedule of the morning takes the goal away while it sleeps, which left it
+// lying down for good, in the small box and too asleep to trade.
+func (g *sleep) Removed(m *mob.Mob) {
+	g.removed = true
+	if g.sleeping {
+		g.Stop(m)
+	}
+}
+
 func (g *sleep) Tick(m *mob.Mob) {
+	if g.removed {
+		return
+	}
 	if !g.sleeping && g.tick(m, 1.5) {
 		g.sleeping = true
 		meta := m.Meta()

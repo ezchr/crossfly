@@ -324,6 +324,7 @@ func (s *Session) positionSyncOver(e world.Entity, pos mgl64.Vec3, rot cube.Rota
 	if !ok {
 		return
 	}
+	pos = sleeperPos(e, pos)
 	body, head := entityYaws(e, rot)
 	if a := s.ridingModel(id); a != nil {
 		a.wantYaw = rot.Yaw()

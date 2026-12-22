@@ -9,6 +9,7 @@ import (
 	v778 "github.com/ezchr/go-mcjava/v778"
 	"github.com/ezchr/go-mcjava/version"
 	"github.com/ezchr/go-mcjava/wire"
+	"github.com/go-gl/mathgl/mgl64"
 )
 
 // update_mob_effect flags.
@@ -150,8 +151,7 @@ func (s *Session) writeLivingFxData(w *wire.Writer, e world.Entity) {
 			w.Bool(n > 0 && ambient)
 		}
 	}
-	if sl, ok := e.(interface{ Sleeping() (cube.Pos, bool) }); ok {
-		pos, sleeping := sl.Sleeping()
+	if pos, sleeping, ok := sleepingIn(e); ok {
 		if s.dataEntry(w, edLivingSleepingPos) {
 			w.Bool(sleeping)
 			if sleeping {
@@ -165,4 +165,34 @@ func (s *Session) writeLivingFxData(w *wire.Writer, e world.Entity) {
 			}
 		}
 	}
+}
+
+// sleepingIn is the bed e sleeps in; ok is false for an entity that never sleeps in one.
+func sleepingIn(e world.Entity) (pos cube.Pos, sleeping, ok bool) {
+	if sl, is := e.(interface{ Sleeping() (cube.Pos, bool) }); is {
+		pos, sleeping = sl.Sleeping()
+		return pos, sleeping, true
+	}
+	if m, is := mobAs[mobSleeper](e); is {
+		pos, sleeping = m.SleepingBed()
+		return pos, sleeping, true
+	}
+	return pos, false, false
+}
+
+// mobSleeper is a mob that sleeps in beds (a villager).
+type mobSleeper interface {
+	SleepingBed() (cube.Pos, bool)
+}
+
+// sleeperPos is where a Java client is told a mob is: a sleeping one in the middle of its bed's head
+// (LivingEntity.setPosToBed), from which the client moves the body towards the foot itself. Bedrock
+// mobs lie further down the bed.
+func sleeperPos(e world.Entity, pos mgl64.Vec3) mgl64.Vec3 {
+	if m, ok := mobAs[mobSleeper](e); ok {
+		if bed, ok := m.SleepingBed(); ok {
+			return mgl64.Vec3{float64(bed[0]) + 0.5, float64(bed[1]) + 0.6875, float64(bed[2]) + 0.5}
+		}
+	}
+	return pos
 }

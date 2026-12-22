@@ -237,8 +237,20 @@ func (m *Mob) ComponentsApplied() bool {
 	return ok && g.Generation() == s.appliedGen
 }
 
+// GoalRemover is an optional goal hook: Removed is called when an event takes the goal's component away
+// from the mob. The goal is not stopped then (as in BDS), so one that leaves the mob in a state of its
+// own (asleep, in a smaller box) undoes it here. It may still be ticked until the end of the pass.
+type GoalRemover interface {
+	Removed(m *Mob)
+}
+
 func (m *Mob) detach(c attachedComponent) {
 	if c.goal {
+		if g, ok := m.s.goals.Goal(c.key); ok {
+			if r, ok := g.(GoalRemover); ok {
+				r.Removed(m)
+			}
+		}
 		m.s.goals.Remove(c.key)
 		return
 	}

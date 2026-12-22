@@ -63,7 +63,10 @@ func SetSleeping(m *mob.Mob, v bool, bed cube.Pos) {
 	} else {
 		m.SetData(sleepKey{}, nil)
 	}
-	m.SetActorFlag(FlagSleeping, v)
+	m.UpdateMeta(func(meta *mob.Meta) {
+		meta.Bed = bed
+		meta.ActorFlags.Set(FlagSleeping, v)
+	})
 }
 
 // IsSleeping reports whether m sleeps.

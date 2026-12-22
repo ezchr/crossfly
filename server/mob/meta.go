@@ -5,11 +5,13 @@ package mob
 import (
 	"time"
 
+	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/item/inventory"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/go-gl/mathgl/mgl64"
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
 
 // Meta is the client-visible state of a mob that components set and the
@@ -72,6 +74,8 @@ type Meta struct {
 	// ActorFlags are extra Bedrock actor flags set by goals/components
 	// (actor_flags.go, Mob.SetActorFlag).
 	ActorFlags ActorFlags
+	// Bed is the bed (its head) the mob sleeps in, while the sleeping flag is set.
+	Bed cube.Pos
 }
 
 // Meta returns a copy of the mob's client-visible state.
@@ -187,6 +191,12 @@ func (m *Mob) BodyYaw() float64                  { return m.s.BodyYaw() }
 func (m *Mob) TargetEntity() *world.EntityHandle { return m.s.TargetEntity() }
 func (m *Mob) BodyArmour() item.Stack            { return m.s.BodyArmour() }
 func (m *Mob) Absorption() float64               { return m.s.Absorption() }
+
+// SleepingBed returns the bed the mob sleeps in: a Java client draws a sleeper from its bed.
+func (s *state) SleepingBed() (cube.Pos, bool) {
+	return s.meta.Bed, s.meta.ActorFlags.Has(protocol.EntityDataFlagSleeping) && s.meta.Bed != cube.Pos{}
+}
+func (m *Mob) SleepingBed() (cube.Pos, bool) { return m.s.SleepingBed() }
 
 // FuseLength is the fuse shown while Ignited (FuseTicks, 1.5s when unset).
 func (s *state) FuseLength() time.Duration {

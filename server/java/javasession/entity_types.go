@@ -187,7 +187,7 @@ func (s *Session) viewOtherEntity(e world.Entity) {
 		}
 		return
 	}
-	pos, rot, vel := e.Position(), e.Rotation(), velocity(e)
+	pos, rot, vel := sleeperPos(e, e.Position()), e.Rotation(), velocity(e)
 	switch typ {
 	case s.ver.BuiltinID("minecraft:entity_type", "minecraft:fishing_bobber"):
 		// FishingHook.recreateFromPacket: the data is the id of the player that cast it, else the

@@ -214,6 +214,22 @@ func TestVillagerSleeps(t *testing.T) {
 		}
 	})
 	t.Logf("asleep after %d ticks", n)
+
+	// The morning's schedule takes the sleep goal away: the villager is awake, at its full size.
+	w.W.SetTime(1000)
+	w.TickUntil(200, func(tx *world.Tx) bool {
+		m, ok := v.Mob(tx)
+		return ok && !m.HasComponent("minecraft:behavior.sleep")
+	})
+	w.Tick(3)
+	v.With(func(m *mob.Mob) {
+		if m.HasComponent("minecraft:behavior.sleep") {
+			t.Fatal("the bed schedule is still on in the morning")
+		}
+		if meta := m.Meta(); vc.IsSleeping(m) || m.ActorFlag(vc.FlagSleeping) || meta.Height < 1.5 {
+			t.Errorf("in the morning: asleep %v, flag %v, box %vx%v", vc.IsSleeping(m), m.ActorFlag(vc.FlagSleeping), meta.Width, meta.Height)
+		}
+	})
 }
 
 // TestFarmerHarvests: at work time a farmer reaps ripe wheat on farmland and
