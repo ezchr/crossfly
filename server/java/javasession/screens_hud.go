@@ -93,7 +93,7 @@ func (s *Session) hudActionBar(t string) bool {
 
 // watchHUD keeps what the HUD's clock and compasses need, in the player's transaction.
 func (s *Session) watchHUD(tx *world.Tx, c session.Controllable) {
-	if !s.hasHUD() || !packScreens.Load().HUD.Moving() {
+	if !s.hasHUD() || !s.packScreens.HUD.Moving() {
 		return
 	}
 	h := &s.txt().hud

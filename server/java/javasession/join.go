@@ -48,6 +48,9 @@ type Config struct {
 	// towards (bridge_assist.go). Bedrock clients always have it. Off by default. The environment
 	// variable CF_JAVA_BRIDGE_ASSIST (1 or 0) overrides it.
 	BridgeAssist bool
+	// Screens, if set, are the screens of the server's Bedrock pack: Java players who loaded the server's
+	// packs see their forms, sidebar and HUD drawn from them.
+	Screens *Screens
 }
 
 // Run adds every Java client the listener accepts to the server. It returns when the listener is
@@ -124,7 +127,7 @@ func join(conf Config, tabs *tabList, jp *jserver.Player) {
 	s.selfID = jp.Profile.UUID
 	s.joinMessage, s.quitMessage = conf.JoinMessage, conf.QuitMessage
 	s.list, s.chat, s.cmds = conf.Server.SessionList(), conf.Server.Chat(), conf.Server.Commands()
-	s.bridgeAssist = conf.BridgeAssist
+	s.bridgeAssist, s.packScreens = conf.BridgeAssist, conf.Screens
 	s.xuid, s.skin = xuid, pc.Skin
 	registerProfile(id, jp.Profile.Properties)
 	registerProfile(jp.Profile.UUID, jp.Profile.Properties) // for the client's own tab entry

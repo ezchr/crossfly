@@ -32,7 +32,7 @@ func (ts *textState) noteSidebar(d *javapack.SideData) { ts.side.data, ts.side.d
 
 // plainSide is a text of the plain sidebar without the pack's markers.
 func (s *Session) plainSide(t string) string {
-	if sc := packScreens.Load(); sc != nil {
+	if sc := s.packScreens; sc != nil {
 		for _, m := range sc.SideMarkers {
 			t = strings.Replace(t, m, "", 1)
 		}

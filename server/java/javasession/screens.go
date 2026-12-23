@@ -1,7 +1,6 @@
 package javasession
 
 import (
-	"sync/atomic"
 
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/player"
@@ -29,14 +28,9 @@ type Screens struct {
 	Wants func(icons, pics []string)
 }
 
-var packScreens atomic.Pointer[Screens]
-
-// RegisterScreens has every Java player who loaded the server's packs see v's screens; nil: none.
-func RegisterScreens(v *Screens) { packScreens.Store(v) }
-
 // screens are the pack screens the client can show, nil if there are none.
 func (s *Session) screens() *Screens {
-	v := packScreens.Load()
+	v := s.packScreens
 	if v == nil || s.jp == nil || !s.jp.Info.PacksLoaded {
 		return nil
 	}
@@ -44,7 +38,7 @@ func (s *Session) screens() *Screens {
 }
 
 // DrawsScreens reports whether p is a Java player who sees forms as the server's Bedrock pack draws
-// them (RegisterScreens).
+// them (Config.Screens).
 func DrawsScreens(p *player.Player) bool {
 	v, ok := javaSessions.Load(p.UUID())
 	if !ok {

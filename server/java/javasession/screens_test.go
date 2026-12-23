@@ -50,8 +50,6 @@ func testScreens(t *testing.T) *Screens {
 	t.Logf("converted in %v, %d bytes", time.Since(start), len(res.Zip))
 	markers, _ := javapack.HudOf([]*javapack.Source{pack})
 	sc := &Screens{Draw: res.Draw, Side: res.Side, HUD: res.HudOverlay, HUDMarkers: markers, SideMarkers: res.SideMarkers}
-	RegisterScreens(sc)
-	t.Cleanup(func() { RegisterScreens(nil) })
 	return sc
 }
 
@@ -83,9 +81,9 @@ func body(ps []outPacket, id int32) string {
 // A menu made for the pack is drawn; a click on a button runs it and closes the screen, and a client
 // without the pack gets the plain dialog.
 func TestDrawnMenu(t *testing.T) {
-	testScreens(t)
+	sc := testScreens(t)
 	_, _, s := testWorld(t)
-	s.jp = &server.Player{}
+	s.jp, s.packScreens = &server.Player{}, sc
 	m := screenMenu{clicked: make(chan string, 1)}
 	title := os.Getenv("CF_TEST_TITLE")
 	f := form.NewMenu(m, title).WithBody("Body").WithButtons(form.NewButton("One", ""), form.NewButton("Two", ""), form.NewButton("Three", ""))
@@ -150,7 +148,7 @@ func TestDrawnSidebar(t *testing.T) {
 	s := fxTestSession()
 	_, _, w := testWorld(t)
 	s.log, s.ent = w.log, w.ent
-	s.jp = &server.Player{Info: server.ClientInfo{PacksLoaded: true}}
+	s.jp, s.packScreens = &server.Player{Info: server.ClientInfo{PacksLoaded: true}}, sc
 	board := func(lines ...string) *scoreboard.Scoreboard {
 		sb := scoreboard.New(os.Getenv("CF_TEST_SIDE_MARK") + "Title")
 		for i, l := range lines {

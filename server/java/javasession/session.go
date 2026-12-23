@@ -66,6 +66,8 @@ type Session struct {
 	quitMessage chat.Translation
 	// bridgeAssist: Config.BridgeAssist (bridge_assist.go).
 	bridgeAssist bool
+	// packScreens: Config.Screens; use screens(), which knows whether the client can show them.
+	packScreens *Screens
 
 	tabs        *tabList
 	tab         tabState

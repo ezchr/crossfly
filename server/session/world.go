@@ -76,6 +76,11 @@ func (s *Session) ViewEntity(e world.Entity) {
 	}
 	s.entityMutex.Unlock()
 
+	if t, ok := textEntity(e); ok {
+		s.viewText(t, runtimeID, t.Position())
+		return
+	}
+
 	yaw, pitch := e.Rotation().Elem()
 	metadata := s.entityMetadata(e)
 
@@ -146,8 +151,6 @@ func (s *Session) ViewEntity(e world.Entity) {
 				EntityMetadata:  metadata,
 			})
 			return
-		case entity.TextType:
-			metadata[protocol.EntityDataKeyVariant] = int32(s.br.BlockRuntimeID(block.Air{}))
 		case entity.FallingBlockType:
 			metadata[protocol.EntityDataKeyVariant] = int32(s.br.BlockRuntimeID(v.Behaviour().(*entity.FallingBlockBehaviour).Block()))
 		}
@@ -228,6 +231,10 @@ func (s *Session) HideEntity(e world.Entity) {
 		// The entity was already removed some other way. We don't need to send a packet.
 		return
 	}
+	if _, ok := textEntity(e); ok {
+		s.hideText(id)
+		return
+	}
 	s.dropMove(id, true)
 	s.writePacket(&packet.RemoveActor{EntityUniqueID: int64(id)})
 }
@@ -236,6 +243,10 @@ func (s *Session) HideEntity(e world.Entity) {
 func (s *Session) ViewEntityMovement(e world.Entity, pos mgl64.Vec3, rot cube.Rotation, onGround bool) {
 	id := s.entityRuntimeID(e)
 	if (id == selfEntityRuntimeID && s.moving) || s.entityHidden(e) || s.drivenBySelf(e) {
+		return
+	}
+	if t, ok := textEntity(e); ok {
+		s.viewText(t, id, pos)
 		return
 	}
 	s.viewEntityAbsoluteMovement(id, e, pos, rot, onGround, false)
@@ -247,6 +258,10 @@ func (s *Session) ViewEntityDisplacement(e world.Entity, pos mgl64.Vec3, rot cub
 		return
 	}
 	id := s.entityRuntimeID(e)
+	if t, ok := textEntity(e); ok {
+		s.viewText(t, id, pos)
+		return
+	}
 	s.viewEntityAbsoluteMovement(id, e, pos, rot, onGround, true)
 }
 
@@ -280,6 +295,9 @@ func (s *Session) ViewEntityVelocity(e world.Entity, velocity mgl64.Vec3) {
 	if s.entityHidden(e) || s.drivenBySelf(e) {
 		return
 	}
+	if _, ok := textEntity(e); ok {
+		return
+	}
 	s.writePacket(&packet.SetActorMotion{
 		EntityRuntimeID: s.entityRuntimeID(e),
 		Velocity:        vec64To32(velocity),
@@ -308,6 +326,11 @@ func (s *Session) ViewTimeCycle(doDayLightCycle bool) {
 func (s *Session) ViewEntityTeleport(e world.Entity, position mgl64.Vec3) {
 	id := s.entityRuntimeID(e)
 	if s.entityHidden(e) {
+		return
+	}
+
+	if t, ok := textEntity(e); ok {
+		s.viewText(t, id, position)
 		return
 	}
 
@@ -1483,6 +1506,12 @@ func (s *Session) ViewEntityAction(e world.Entity, a world.EntityAction) {
 
 // ViewEntityState ...
 func (s *Session) ViewEntityState(e world.Entity) {
+	if t, ok := textEntity(e); ok {
+		if id := s.entityRuntimeID(e); id != 0 && !s.entityHidden(e) {
+			s.viewText(t, id, t.Position())
+		}
+		return
+	}
 	// Unlike BDS, which sends only changed properties, all synced property
 	// values go out every time: the client keeps the last value of each.
 	s.writePacket(&packet.SetActorData{
