@@ -287,6 +287,12 @@ func (s *Session) viewEntityAbsoluteMovement(id uint64, e world.Entity, pos mgl6
 		s.writePacket(pk)
 		return
 	}
+	if r, ok := entity.RideableOf(e); ok && r.ControllingRider() == s.ent && s.ent != nil {
+		// What this client steers itself goes at once: kept for the next tick, it would answer the keys late.
+		s.dropMove(id, false)
+		s.writePacket(pk)
+		return
+	}
 	s.queueMove(pk)
 }
 
