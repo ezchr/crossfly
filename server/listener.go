@@ -292,7 +292,7 @@ func (nc NetherNetConfig) Listener(conf Config) (Listener, error) {
 	}
 
 	var deferred closeFuncs
-	settingEngine := webrtc.SettingEngine{}
+	settingEngine := nethernet.NewSettingEngine()
 	if ports := nc.UDPPorts; ports.Min != 0 && ports.Min == ports.Max {
 		mux, err := ice.NewMultiUDPMuxFromPort(int(ports.Min))
 		if err != nil {
