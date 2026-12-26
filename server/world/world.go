@@ -717,7 +717,7 @@ func (tx *Tx) buildStructure(pos cube.Pos, s Structure) {
 					}
 				}
 			}
-			c.SetBlock(0, 0, 0, 0, c.Block(0, 0, 0, 0)) // Make sure the heightmap is recalculated.
+			c.InvalidateHeightMap()
 			c.modified = true
 			w.everyBlockChanged()
 			if fullBuild {

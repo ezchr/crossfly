@@ -16,8 +16,7 @@ type Chunk struct {
 	br BlockRegistry
 	// air is the runtime ID of air.
 	air uint32
-	// recalculateHeightMap is true if the chunk's height map should be recalculated on the next call to the HeightMap
-	// function.
+	// recalculateHeightMap is true if at least one column of the height map is stale.
 	recalculateHeightMap bool
 	// legacyStates is true if the Chunk was decoded holding a block entry older
 	// than CurrentBlockVersion or lacking properties that were filled in while
@@ -25,6 +24,8 @@ type Chunk struct {
 	legacyStates bool
 	// heightMap is the height map of the chunk.
 	heightMap HeightMap
+	// heightMapValid holds a bit for every column of heightMap that is current.
+	heightMapValid [4]uint64
 	// sub holds all sub chunks part of the chunk. The pointers held by the array are nil if no sub chunk is
 	// allocated at the indices.
 	sub []*SubChunk
@@ -62,6 +63,7 @@ func (chunk *Chunk) Clone() *Chunk {
 		recalculateHeightMap: chunk.recalculateHeightMap,
 		legacyStates:         chunk.legacyStates,
 		heightMap:            slices.Clone(chunk.heightMap),
+		heightMapValid:       chunk.heightMapValid,
 		sub:                  make([]*SubChunk, len(chunk.sub)),
 		biomes:               make([]*PalettedStorage, len(chunk.biomes)),
 	}
@@ -121,6 +123,14 @@ func (chunk *Chunk) Sub() []*SubChunk {
 	return chunk.sub
 }
 
+// InvalidateHeightMap makes the next call to HeightMap recalculate every
+// column. It must be called after changing blocks through a SubChunk directly:
+// SetBlock only invalidates the column it changes.
+func (chunk *Chunk) InvalidateHeightMap() {
+	chunk.heightMapValid = [4]uint64{}
+	chunk.recalculateHeightMap = true
+}
+
 // Block returns the runtime ID of the block at a given x, y and z in a chunk at the given layer. If no
 // sub chunk exists at the given y, the block is assumed to be air.
 func (chunk *Chunk) Block(x uint8, y int16, z uint8, layer uint8) uint32 {
@@ -141,7 +151,12 @@ func (chunk *Chunk) SetBlock(x uint8, y int16, z uint8, layer uint8, block uint3
 		return
 	}
 	sub.Layer(layer).Set(x, uint8(y), z, block)
-	chunk.recalculateHeightMap = true
+	if layer == 0 {
+		// Only blocks in the first layer count for the height map.
+		word, bit := columnBit(x, z)
+		chunk.heightMapValid[word] &^= bit
+		chunk.recalculateHeightMap = true
+	}
 }
 
 // Biome returns the biome ID at a specific column in the chunk.
@@ -262,18 +277,27 @@ func (chunk *Chunk) HighestBlock(x, z uint8) int16 {
 	return int16(chunk.r[0])
 }
 
-// HeightMap returns the height map of the chunk. If the chunk is edited, the height map will be recalculated on the
+// HeightMap returns the height map of the chunk. If the chunk is edited, the columns edited are recalculated on the
 // next call to this function.
 func (chunk *Chunk) HeightMap() HeightMap {
 	if chunk.recalculateHeightMap {
 		for x := uint8(0); x < 16; x++ {
 			for z := uint8(0); z < 16; z++ {
-				chunk.heightMap.Set(x, z, chunk.highestLightBlocker(x, z, true))
+				if word, bit := columnBit(x, z); chunk.heightMapValid[word]&bit == 0 {
+					chunk.heightMap.Set(x, z, chunk.highestLightBlocker(x, z, true))
+					chunk.heightMapValid[word] |= bit
+				}
 			}
 		}
 		chunk.recalculateHeightMap = false
 	}
 	return chunk.heightMap
+}
+
+// columnBit returns the word and bit of heightMapValid that belong to a column.
+func columnBit(x, z uint8) (word int, bit uint64) {
+	i := int(x&15)<<4 | int(z&15)
+	return i >> 6, 1 << (i & 63)
 }
 
 // Compact compacts the chunk as much as possible, getting rid of any sub chunks that are empty, and compacts
