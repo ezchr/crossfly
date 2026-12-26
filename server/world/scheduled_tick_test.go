@@ -166,6 +166,41 @@ func TestScheduledTickQueueSharedOrder(t *testing.T) {
 	})
 }
 
+// TestScheduledTickQueueAddDuplicate verifies that a loaded update is not added if the same block at the same position
+// was scheduled while its chunk was not loaded, and that other updates are.
+func TestScheduledTickQueueAddDuplicate(t *testing.T) {
+	registry := tickFuncTestRegistry()
+	registry.Finalize()
+	b, pos := tickFuncTestBlock{}, cube.Pos{8, 64, 8}
+	loaded := func(pos cube.Pos, tick int64) scheduledTick {
+		return scheduledTick{pos: pos, b: b, bhash: registry.BlockHash(b), t: tick}
+	}
+	later := 2
+	if javaRedstone {
+		// Nothing is added while a tick of the block waits, whenever it is due.
+		later = 1
+	}
+	for _, test := range []struct {
+		name string
+		add  scheduledTick
+		want int
+	}{
+		{name: "same tick", add: loaded(pos, 110), want: 1},
+		{name: "earlier tick", add: loaded(pos, 105), want: 1},
+		{name: "later tick", add: loaded(pos, 115), want: later},
+		{name: "other position", add: loaded(pos.Side(cube.FaceUp), 110), want: 2},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			queue := newScheduledTickQueue(100)
+			queue.schedule(registry, pos, b, time.Second/2)
+			queue.add([]scheduledTick{test.add})
+			if got := len(queue.ticks); got != test.want {
+				t.Fatalf("queue holds %d scheduled ticks, want %d", got, test.want)
+			}
+		})
+	}
+}
+
 // TestScheduledTickQueueRemoveChunkKeepsOrder verifies that updates left after removing a chunk, on its own or detached
 // with others, all run at their exact tick, including those retargeted in the meantime.
 func TestScheduledTickQueueRemoveChunkKeepsOrder(t *testing.T) {

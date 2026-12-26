@@ -829,8 +829,8 @@ func (queue *scheduledTickQueue) attachChunks() {
 	queue.detached = nil
 }
 
-// add adds a slice of scheduled ticks to the queue. It assumes no duplicate
-// ticks are present in the slice.
+// add adds a slice of scheduled ticks, loaded with a chunk, to the queue. Ticks that schedule would not have added are
+// skipped: a block may have been scheduled while its chunk was not loaded, and would otherwise be ticked twice.
 func (queue *scheduledTickQueue) add(ticks []scheduledTick) {
 	for i := range ticks {
 		if ticks[i].order == 0 {
@@ -840,16 +840,23 @@ func (queue *scheduledTickQueue) add(ticks []scheduledTick) {
 			queue.nextOrder = max(queue.nextOrder, ticks[i].order)
 		}
 	}
+	if javaRedstone {
+		// Only the ticks that waited before count: the ticks of one save do not replace each other, as in Java
+		// (LevelChunkTicks.unpack).
+		ticks = slices.DeleteFunc(ticks, func(t scheduledTick) bool {
+			return queue.pending[scheduledTickType{pos: t.pos, kind: scheduledTickKind(t.b)}] > 0
+		})
+	}
 	for _, t := range ticks {
+		index := scheduledTickIndex{pos: t.pos, hash: t.bhash}
+		existing, ok := queue.furthestTicks[index]
+		if !javaRedstone && ok && existing >= t.t && existing > queue.currentTick {
+			continue
+		}
+		queue.furthestTicks[index] = max(existing, t.t)
 		queue.push(t)
 		if javaRedstone && t.t > queue.currentTick {
 			queue.pend(t)
-		}
-		index := scheduledTickIndex{pos: t.pos, hash: t.bhash}
-		if existing, ok := queue.furthestTicks[index]; ok {
-			queue.furthestTicks[index] = max(existing, t.t)
-		} else {
-			queue.furthestTicks[index] = t.t
 		}
 	}
 }
