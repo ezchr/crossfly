@@ -1,6 +1,9 @@
 package session
 
 import (
+	"fmt"
+
+	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
@@ -32,19 +35,23 @@ type RequestChunkRadiusHandler struct {
 }
 
 // Handle ...
-func (h *RequestChunkRadiusHandler) Handle(p packet.Packet, s *Session, tx *world.Tx, _ Controllable) error {
+func (h *RequestChunkRadiusHandler) Handle(p packet.Packet, s *Session, tx *world.Tx, c Controllable) error {
 	pk := p.(*packet.RequestChunkRadius)
 	if h.toolCheck(pk, s) {
 		return nil
 	}
 
-	if m := s.maxRadius(); pk.ChunkRadius > m {
-		pk.ChunkRadius = m
+	if pk.ChunkRadius < 0 {
+		return fmt.Errorf("chunk radius must not be negative, but got %v", pk.ChunkRadius)
 	}
-	s.chunkRadius = pk.ChunkRadius
 
-	s.chunkLoader.ChangeRadius(tx, int(pk.ChunkRadius))
-
-	s.writePacket(&packet.ChunkRadiusUpdated{ChunkRadius: s.chunkRadius})
+	radius := min(pk.ChunkRadius, s.maxRadius())
+	s.writePacket(&packet.ChunkRadiusUpdated{ChunkRadius: radius})
+	if radius == s.chunkRadius {
+		return nil
+	}
+	s.chunkRadius = radius
+	s.chunkLoader.ChangeRadius(tx, int(radius))
+	s.sendChunkPublisher(cube.PosFromVec3(c.Position()))
 	return nil
 }
