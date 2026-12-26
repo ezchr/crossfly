@@ -165,7 +165,7 @@ func (queue *scheduledTickQueue) scheduled(br BlockRegistry, pos cube.Pos, b Blo
 func (queue *scheduledTickQueue) cancel(br BlockRegistry, pos cube.Pos, b Block) {
 	index := scheduledTickIndex{pos: pos, hash: br.BlockHash(b)}
 	kind := scheduledTickKind(b)
-	queue.ticks = slices.DeleteFunc(queue.ticks, func(t scheduledTick) bool {
+	match := func(t scheduledTick) bool {
 		if t.pos != index.pos || scheduledTickKind(t.b) != kind {
 			return false
 		}
@@ -173,7 +173,17 @@ func (queue *scheduledTickQueue) cancel(br BlockRegistry, pos cube.Pos, b Block)
 			queue.unpend(t)
 		}
 		return true
-	})
+	}
+	queue.deleteFunc(match)
+	for i := range queue.due {
+		// Only without Java redstone: there, ticks already due run even if cancelled.
+		if match(queue.due[i]) {
+			queue.due[i].cancelled = true
+		}
+	}
+	if ticks, ok := queue.detached[chunkPosFromBlockPos(pos)]; ok {
+		queue.detached[chunkPosFromBlockPos(pos)] = slices.DeleteFunc(ticks, match)
+	}
 	delete(queue.furthestTicks, index)
 }
 

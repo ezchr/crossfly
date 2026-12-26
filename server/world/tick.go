@@ -394,10 +394,16 @@ func (g *randUint4) uint4(r *rand.Rand) uint8 {
 // scheduledTickQueue implements a queue for scheduled block updates. Scheduled
 // block updates are both position and block type specific.
 type scheduledTickQueue struct {
-	ticks         []scheduledTick
+	ticks scheduledTickHeap
+	// due holds the ticks being run by tick.
+	due []scheduledTick
+	// detached holds the ticks taken out of the heap by detachChunks.
+	detached      map[ChunkPos][]scheduledTick
 	furthestTicks map[scheduledTickIndex]int64
 	currentTick   int64
 	nextOrder     int64
+	// nextSeq is the seq of the next tick added to the queue.
+	nextSeq uint64
 	// pending counts the ticks not yet due per position and tick type, for Java redstone: Java keeps one scheduled
 	// tick per position and block (or fluid) type (LevelChunkTicks.schedule drops a tick while one is pending).
 	pending map[scheduledTickType]int
@@ -430,6 +436,64 @@ type scheduledTick struct {
 	t        int64
 	priority TickPriority
 	order    int64
+	// seq numbers ticks as they are added to the queue. Unlike order, which is saved and may be shared by ticks of
+	// chunks loaded later, it is unique.
+	seq uint64
+	// cancelled is set for a due tick cancelled before it ran.
+	cancelled bool
+}
+
+// scheduledTickHeap is a binary min-heap with the earliest scheduled tick at index 0. Unlike container/heap, it does
+// not allocate for every push and pop.
+type scheduledTickHeap []scheduledTick
+
+// push adds a scheduled tick to the heap.
+func (h *scheduledTickHeap) push(t scheduledTick) {
+	*h = append(*h, t)
+	s := *h
+	for i := len(s) - 1; i > 0; {
+		parent := (i - 1) / 2
+		if s[parent].t <= s[i].t {
+			return
+		}
+		s[parent], s[i] = s[i], s[parent]
+		i = parent
+	}
+}
+
+// pop removes the earliest scheduled tick from the heap and returns it.
+func (h *scheduledTickHeap) pop() scheduledTick {
+	s, last := *h, len(*h)-1
+	t := s[0]
+	s[0], s[last] = s[last], scheduledTick{}
+	*h = s[:last]
+	h.down(0)
+	return t
+}
+
+// init restores the heap order after arbitrary changes.
+func (h scheduledTickHeap) init() {
+	for i := len(h)/2 - 1; i >= 0; i-- {
+		h.down(i)
+	}
+}
+
+// down moves the scheduled tick at index i down to its place in the heap.
+func (h scheduledTickHeap) down(i int) {
+	for {
+		child := 2*i + 1
+		if child >= len(h) {
+			return
+		}
+		if right := child + 1; right < len(h) && h[right].t < h[child].t {
+			child = right
+		}
+		if h[i].t <= h[child].t {
+			return
+		}
+		h[i], h[child] = h[child], h[i]
+		i = child
+	}
 }
 
 type scheduledTickIndex struct {
@@ -452,24 +516,23 @@ func (queue *scheduledTickQueue) tick(tx *Tx, tick int64) {
 		return
 	}
 
-	// Collect before invoking callbacks: they may schedule, cancel or retarget future work.
-	due := make([]scheduledTick, 0)
-	future := queue.ticks[:0]
-	for _, t := range queue.ticks {
-		if t.t <= tick {
-			due = append(due, t)
-			queue.unpend(t)
-		} else {
-			future = append(future, t)
-		}
+	// Collect before invoking callbacks: they may schedule, cancel or retarget future work. queue.due stays empty
+	// meanwhile, as that does not affect the ticks already due.
+	due := queue.popDue(queue.due[:0], tick)
+	queue.due = nil
+	for _, t := range due {
+		queue.unpend(t)
 	}
-	queue.ticks = future
-	maps.DeleteFunc(queue.furthestTicks, func(_ scheduledTickIndex, t int64) bool { return t <= tick })
+	queue.forgetFurthest(due, tick)
+	if len(due) == 0 {
+		queue.due = due
+		return
+	}
 	// Java Edition keeps fluid ticks in a queue of their own and runs it after all block ticks of the tick
 	// (ServerLevel.tick: blockTicks, then fluidTicks). Run in between, the updates of flowing water reach observers
 	// and pistons before their own ticks do, a flying machine's pistons fire in another order, and a flooder ends
 	// up moving its waterlogged block with a full push, which places it dry: the flooder loses its water.
-	slices.SortStableFunc(due, func(a, b scheduledTick) int {
+	slices.SortFunc(due, func(a, b scheduledTick) int {
 		if d := cmp.Compare(fluidTick(a), fluidTick(b)); d != 0 {
 			return d
 		}
@@ -479,7 +542,10 @@ func (queue *scheduledTickQueue) tick(tx *Tx, tick int64) {
 		if d := cmp.Compare(a.priority, b.priority); d != 0 {
 			return d
 		}
-		return cmp.Compare(a.order, b.order)
+		if d := cmp.Compare(a.order, b.order); d != 0 {
+			return d
+		}
+		return cmp.Compare(a.seq, b.seq)
 	})
 	w := tx.World()
 	// Java Edition keeps one scheduled tick per block type and position. Ticks here are kept per state, so blocks
@@ -513,6 +579,30 @@ func (queue *scheduledTickQueue) tick(tx *Tx, tick int64) {
 			}
 		}
 	}
+	clear(due)
+	queue.due = due[:0]
+}
+
+// popDue moves the ticks due at the tick passed from the heap to due, in no particular order.
+func (queue *scheduledTickQueue) popDue(due []scheduledTick, tick int64) []scheduledTick {
+	for len(queue.ticks) > 0 && queue.ticks[0].t <= tick {
+		due = append(due, queue.ticks.pop())
+	}
+	return due
+}
+
+// forgetFurthest removes the furthest ticks that have passed, being those of the due ticks passed.
+func (queue *scheduledTickQueue) forgetFurthest(due []scheduledTick, tick int64) {
+	for _, t := range due {
+		index := scheduledTickIndex{pos: t.pos, hash: t.bhash}
+		if furthest, ok := queue.furthestTicks[index]; ok && furthest <= tick {
+			delete(queue.furthestTicks, index)
+		}
+	}
+	if len(queue.furthestTicks) > len(queue.ticks) {
+		// Cancelling the ticks of a block may leave entries of its other states without a tick.
+		maps.DeleteFunc(queue.furthestTicks, func(_ scheduledTickIndex, t int64) bool { return t <= tick })
+	}
 }
 
 // unpend notes that the tick t is no longer waiting.
@@ -543,9 +633,12 @@ func fluidTick(t scheduledTick) int {
 
 // tickInOrder runs the due ticks in the order they were scheduled, without Java Edition's priorities.
 func (queue *scheduledTickQueue) tickInOrder(tx *Tx, tick int64) {
+	queue.due = queue.popDue(queue.due, tick)
+	sortScheduledTicks(queue.due)
+
 	w := tx.World()
-	for _, t := range queue.ticks {
-		if t.t > tick {
+	for _, t := range queue.due {
+		if t.cancelled {
 			continue
 		}
 		b := tx.Block(t.pos)
@@ -559,12 +652,9 @@ func (queue *scheduledTickQueue) tickInOrder(tx *Tx, tick int64) {
 	}
 
 	// Clear scheduled ticks that were processed from the queue.
-	queue.ticks = slices.DeleteFunc(queue.ticks, func(t scheduledTick) bool {
-		return t.t <= tick
-	})
-	maps.DeleteFunc(queue.furthestTicks, func(index scheduledTickIndex, t int64) bool {
-		return t <= tick
-	})
+	queue.forgetFurthest(queue.due, tick)
+	clear(queue.due)
+	queue.due = queue.due[:0]
 }
 
 // schedule schedules a block update at the position passed for the block type
@@ -589,10 +679,24 @@ func (queue *scheduledTickQueue) schedulePriority(br BlockRegistry, pos cube.Pos
 	}
 	queue.furthestTicks[index] = resTick
 	queue.nextOrder++
-	queue.ticks = append(queue.ticks, scheduledTick{pos: pos, t: resTick, b: b, bhash: index.hash, priority: priority, order: queue.nextOrder})
+	t := scheduledTick{pos: pos, t: resTick, b: b, bhash: index.hash, priority: priority, order: queue.nextOrder}
+	queue.push(t)
 	if javaRedstone {
-		queue.pend(queue.ticks[len(queue.ticks)-1])
+		queue.pend(t)
 	}
+}
+
+// push adds a scheduled tick to the queue, after all ticks added before it.
+func (queue *scheduledTickQueue) push(t scheduledTick) {
+	t.seq = queue.nextSeq
+	queue.nextSeq++
+
+	pos := chunkPosFromBlockPos(t.pos)
+	if ticks, ok := queue.detached[pos]; ok {
+		queue.detached[pos] = append(ticks, t)
+		return
+	}
+	queue.ticks.push(t)
 }
 
 // retarget moves the ticks scheduled at pos for from over to to, for a block whose state changed
@@ -604,44 +708,125 @@ func (queue *scheduledTickQueue) retarget(br BlockRegistry, pos cube.Pos, from, 
 		return
 	}
 	index := scheduledTickIndex{pos: pos, hash: br.BlockHash(to)}
-	for i, t := range queue.ticks {
-		if t.pos == pos && t.bhash == old.hash {
-			if javaRedstone && t.t > queue.currentTick {
-				queue.unpend(t)
-				queue.pend(scheduledTick{pos: pos, b: to})
+	// Loading a chunk while ticks run may retarget those still due (queue.due is empty with Java redstone).
+	for _, ticks := range [...][]scheduledTick{queue.ticks, queue.due, queue.detached[chunkPosFromBlockPos(pos)]} {
+		for i, t := range ticks {
+			if t.pos == pos && t.bhash == old.hash {
+				if javaRedstone && t.t > queue.currentTick {
+					queue.unpend(t)
+					queue.pend(scheduledTick{pos: pos, b: to})
+				}
+				ticks[i].b, ticks[i].bhash = to, index.hash
 			}
-			queue.ticks[i].b, queue.ticks[i].bhash = to, index.hash
 		}
 	}
 	delete(queue.furthestTicks, old)
 	queue.furthestTicks[index] = max(queue.furthestTicks[index], furthest)
 }
 
-// fromChunk returns all scheduled ticks positioned within a ChunkPos.
+// fromChunk returns all scheduled ticks positioned within a ChunkPos, in the order in which they were added.
 func (queue *scheduledTickQueue) fromChunk(pos ChunkPos) []scheduledTick {
-	m := make([]scheduledTick, 0, 8)
+	if ticks, ok := queue.detached[pos]; ok {
+		return ticks
+	}
+	var m []scheduledTick
 	for _, t := range queue.ticks {
 		if pos == chunkPosFromBlockPos(t.pos) {
 			m = append(m, t)
 		}
 	}
+	sortScheduledTicks(m)
 	return m
+}
+
+// fromChunks returns the result of fromChunk for every ChunkPos passed, while searching the queue only once.
+func (queue *scheduledTickQueue) fromChunks(positions []ChunkPos) map[ChunkPos][]scheduledTick {
+	if len(queue.ticks) == 0 || len(positions) == 0 {
+		return nil
+	}
+	if len(positions) == 1 {
+		return map[ChunkPos][]scheduledTick{positions[0]: queue.fromChunk(positions[0])}
+	}
+	m := make(map[ChunkPos][]scheduledTick, len(positions))
+	for _, pos := range positions {
+		m[pos] = nil
+	}
+	for _, t := range queue.ticks {
+		pos := chunkPosFromBlockPos(t.pos)
+		if ticks, ok := m[pos]; ok {
+			m[pos] = append(ticks, t)
+		}
+	}
+	for _, ticks := range m {
+		sortScheduledTicks(ticks)
+	}
+	return m
+}
+
+// sortScheduledTicks sorts ticks by the order in which they were added to the queue.
+func sortScheduledTicks(ticks []scheduledTick) {
+	slices.SortFunc(ticks, func(a, b scheduledTick) int {
+		return cmp.Compare(a.seq, b.seq)
+	})
 }
 
 // removeChunk removes all scheduled ticks positioned within a ChunkPos.
 func (queue *scheduledTickQueue) removeChunk(pos ChunkPos) {
-	queue.ticks = slices.DeleteFunc(queue.ticks, func(tick scheduledTick) bool {
-		if chunkPosFromBlockPos(tick.pos) != pos {
+	remove := func(t scheduledTick) {
+		if javaRedstone && t.t > queue.currentTick {
+			queue.unpend(t)
+		}
+		delete(queue.furthestTicks, scheduledTickIndex{pos: t.pos, hash: t.bhash})
+	}
+	if ticks, ok := queue.detached[pos]; ok {
+		for _, t := range ticks {
+			remove(t)
+		}
+		delete(queue.detached, pos)
+		return
+	}
+	queue.deleteFunc(func(t scheduledTick) bool {
+		if chunkPosFromBlockPos(t.pos) != pos {
 			return false
 		}
-		if javaRedstone && tick.t > queue.currentTick {
-			queue.unpend(tick)
-		}
+		remove(t)
 		return true
 	})
-	maps.DeleteFunc(queue.furthestTicks, func(index scheduledTickIndex, _ int64) bool {
-		return chunkPosFromBlockPos(index.pos) == pos
+}
+
+// deleteFunc deletes all scheduled ticks from the heap for which f returns true.
+func (queue *scheduledTickQueue) deleteFunc(f func(t scheduledTick) bool) {
+	n := len(queue.ticks)
+	if queue.ticks = slices.DeleteFunc(queue.ticks, f); len(queue.ticks) != n {
+		queue.ticks.init()
+	}
+}
+
+// detachChunks moves the scheduled ticks of the chunks passed out of the heap, so that removing these chunks one by
+// one does not search it every time. The ticks otherwise remain part of the queue. attachChunks must be called before
+// the queue is next ticked.
+func (queue *scheduledTickQueue) detachChunks(positions []ChunkPos) {
+	if len(positions) < 2 {
+		return
+	}
+	queue.detached = queue.fromChunks(positions)
+	if len(queue.detached) == 0 {
+		return
+	}
+	queue.deleteFunc(func(t scheduledTick) bool {
+		_, ok := queue.detached[chunkPosFromBlockPos(t.pos)]
+		return ok
 	})
+}
+
+// attachChunks moves scheduled ticks of detached chunks that were not removed back to the heap.
+func (queue *scheduledTickQueue) attachChunks() {
+	for _, ticks := range queue.detached {
+		for _, t := range ticks {
+			queue.ticks.push(t)
+		}
+	}
+	queue.detached = nil
 }
 
 // add adds a slice of scheduled ticks to the queue. It assumes no duplicate
@@ -655,8 +840,8 @@ func (queue *scheduledTickQueue) add(ticks []scheduledTick) {
 			queue.nextOrder = max(queue.nextOrder, ticks[i].order)
 		}
 	}
-	queue.ticks = append(queue.ticks, ticks...)
 	for _, t := range ticks {
+		queue.push(t)
 		if javaRedstone && t.t > queue.currentTick {
 			queue.pend(t)
 		}

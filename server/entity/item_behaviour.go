@@ -154,8 +154,14 @@ func (i *ItemBehaviour) checkNearby(e *Ent, tx *world.Tx, collect bool) {
 		mergeBox = bbox.Grow(ItemMergeRadius).Translate(pos)
 	}
 
-	for other := range tx.EntitiesWithin(bbox.Translate(pos).Grow(max(2, ItemMergeRadius+1))) {
-		if e.H() == other.H() {
+	full := i.i.Count() == i.i.MaxCount()
+	for handle := range tx.EntityHandlesWithin(bbox.Translate(pos).Grow(max(2, ItemMergeRadius+1))) {
+		if handle == e.H() || (full && handle.Type() == ItemType) {
+			// Full stacks can't merge, so there is no need to open other items.
+			continue
+		}
+		other, ok := handle.Entity(tx)
+		if !ok {
 			continue
 		}
 		otherBox := other.H().Type().BBox(other).Translate(other.Position())

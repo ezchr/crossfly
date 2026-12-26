@@ -123,9 +123,17 @@ func (i *ItemBehaviour) javaTick(e *Ent, tx *world.Tx) *Movement {
 // Dragonfly's collectors are looked for by the item. It reports whether the item is gone.
 func (i *ItemBehaviour) javaCollect(e *Ent, tx *world.Tx) bool {
 	grown := e.H().Type().BBox(e).GrowVec3(mgl64.Vec3{1, 0.5, 1}).Translate(e.data.Pos)
-	for other := range tx.EntitiesWithin(grown.Grow(2)) {
+	for handle := range tx.EntityHandlesWithin(grown.Grow(2)) {
+		if handle.Type() == ItemType {
+			// Items never collect, so there is no need to open them.
+			continue
+		}
+		other, ok := handle.Entity(tx)
+		if !ok {
+			continue
+		}
 		collector, ok := other.(Collector)
-		if !ok || other.H() == e.H() || !other.H().Type().BBox(other).Translate(other.Position()).IntersectsWith(grown) {
+		if !ok || !other.H().Type().BBox(other).Translate(other.Position()).IntersectsWith(grown) {
 			continue
 		}
 		i.collect(e, collector, tx)

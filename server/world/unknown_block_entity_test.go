@@ -26,7 +26,7 @@ func TestUnknownEntityKeptAcrossSave(t *testing.T) {
 	if len(col.Entities) != 0 {
 		t.Fatalf("unknown entity loaded as %v", col.Entities)
 	}
-	out := w.columnTo(col, ChunkPos{})
+	out := w.columnTo(col, nil)
 	if len(out.Entities) != 1 || out.Entities[0].ID != 42 || out.Entities[0].Data["Custom"] != int32(7) {
 		t.Fatalf("unknown entity not saved again: %+v", out.Entities)
 	}
