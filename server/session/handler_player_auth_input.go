@@ -75,6 +75,12 @@ func (h PlayerAuthInputHandler) handleMovement(pk *packet.PlayerAuthInput, s *Se
 		}
 	}
 
+	if tx.World() != s.chunkLoader.World() {
+		// The player was moved to another world, which the next tick tells the client (handleWorldSwitch). Until then its
+		// movement is that of the world it left, and would take it from the position it was given in the new one.
+		return nil
+	}
+
 	pk.Position = pk.Position.Sub(mgl32.Vec3{0, 1.62}) // Sub the base offset of players from the pos.
 
 	newPos := vec32To64(pk.Position)
