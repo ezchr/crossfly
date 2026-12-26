@@ -265,7 +265,7 @@ func (b *testTickerBlock) Tick(int64, cube.Pos, *Tx) {
 func TestLoaderLoadOrder(t *testing.T) {
 	centre, pending := ChunkPos{-3, 5}, ChunkPos{-2, 5}
 	for _, r := range []int{math.MinInt, math.MinInt + 2, -1, 0, 1, 16, maxCachedRadius, maxCachedRadius + 1} {
-		l := &Loader{r: r, pos: centre, loaded: map[ChunkPos]*Column{centre: nil}, pending: map[ChunkPos]struct{}{pending: {}}}
+		l := &Loader{r: r, pos: centre, loaded: map[ChunkPos]*Column{centre: nil}, pending: map[ChunkPos]*atomic.Bool{pending: nil}}
 		l.populateLoadQueue()
 
 		var want []ChunkPos
@@ -306,5 +306,34 @@ func TestLoaderRequeue(t *testing.T) {
 	}
 	if len(l.loaded) != n || len(l.loadQueue) != 0 || l.loadHead != 0 {
 		t.Fatalf("expected all %v chunks to be loaded, got %v", n, len(l.loaded))
+	}
+}
+
+// TestLoaderQueueFull verifies that a chunk the workers cannot accept stays first in the load queue,
+// that at most two batches wait, and that a request no Loader wants any more is skipped.
+func TestLoaderQueueFull(t *testing.T) {
+	w := &World{chunks: map[ChunkPos]*Column{}, chunkRequests: map[ChunkPos]*chunkRequest{}, viewers: map[*Loader]Viewer{}}
+	w.chunkWorkers = newChunkWorkerPool(w)
+	l := &Loader{r: 2, w: w, viewer: NopViewer{}, loaded: map[ChunkPos]*Column{}, pending: map[ChunkPos]*atomic.Bool{}, queued: &atomic.Int32{}}
+	l.populateLoadQueue()
+	want := slices.Clone(l.loadQueue)
+
+	tx := &Tx{w: w}
+	for range 3 {
+		l.Load(tx, 2)
+	}
+	if got := l.loadQueue[l.loadHead:]; !slices.Equal(got, want[4:]) || len(l.pending) != 4 || l.queued.Load() != 4 {
+		t.Fatalf("expected 4 requests waiting and %v queued, got %v waiting and %v queued", want[4:], len(l.pending), got)
+	}
+	req := <-w.chunkWorkers.queue
+	if req.pos != want[0] {
+		t.Fatalf("expected %v to be requested first, got %v", want[0], req.pos)
+	}
+	l.clearPending()
+	if owned, needed := req.begin(); !owned || needed {
+		t.Fatalf("expected the request to be skipped, got owned %v, needed %v", owned, needed)
+	}
+	if req.attach(chunkCallback{}) || l.queued.Load() != 3 {
+		t.Fatalf("expected a skipped request to refuse callers and free its place, %v waiting", l.queued.Load())
 	}
 }

@@ -2,6 +2,7 @@ package world
 
 import (
 	"sync"
+	"sync/atomic"
 
 	"github.com/df-mc/dragonfly/server/world/chunk"
 )
@@ -13,18 +14,38 @@ type chunkRequest struct {
 	callbacks []chunkCallback
 	signalled bool
 
+	// mu guards state, and callbacks while a worker may read them.
+	mu    sync.Mutex
+	state chunkRequestState
+	// queued counts the unstarted requests of the Loader that made this one.
+	queued *atomic.Int32
+
 	done   chan struct{}
 	col    *chunk.Column
 	err    error
 	result *Column
 }
 
+// chunkRequestState distinguishes unclaimed requests from loads and skipped requests.
+type chunkRequestState uint8
+
+const (
+	chunkRequestQueued chunkRequestState = iota
+	chunkRequestLoading
+	chunkRequestSkipped
+)
+
 // defaultChunkLoadWorkers is the number of chunk load workers started when
 // Config.ChunkLoadWorkers is not set.
 const defaultChunkLoadWorkers = 1
 
-// chunkCallback is called with a chunk once it has been added to the world.
-type chunkCallback = func(tx *Tx, col *Column)
+// chunkCallback is a caller waiting for a chunk.
+type chunkCallback struct {
+	// wanted is set to false once the caller no longer needs the chunk.
+	wanted *atomic.Bool
+	// receive is called with the chunk once it has been added to the world, or with nil if it was not loaded.
+	receive func(tx *Tx, col *Column)
+}
 
 // chunkWorkerPool runs chunk requests on a fixed number of background workers.
 type chunkWorkerPool struct {
@@ -40,8 +61,16 @@ func newChunkWorkerPool(w *World) *chunkWorkerPool {
 	return &chunkWorkerPool{w: w, queue: make(chan *chunkRequest, 4096)}
 }
 
-// doImmediate blocks until the chunk is ready and returns it.
+// doImmediate loads the chunk on the calling goroutine if no worker started on
+// it yet, or waits for the worker otherwise, and returns the chunk.
 func (r *chunkRequest) doImmediate(tx *Tx) *Column {
+	if r.take(chunkRequestLoading) {
+		func() {
+			// Closed on a panic too, so that no later caller waits for this request forever.
+			defer close(r.done)
+			r.col, r.err = tx.World().loadChunk(r.pos)
+		}()
+	}
 	<-r.done
 	r.signal(tx)
 	return r.result
@@ -50,30 +79,96 @@ func (r *chunkRequest) doImmediate(tx *Tx) *Column {
 // load loads or generates the chunk and hands it back to the world to be
 // added.
 func (r *chunkRequest) load(w *World) {
-	r.col, r.err = w.loadChunk(r.pos)
+	owned, needed := r.begin()
+	if !owned {
+		return
+	}
+	if needed {
+		r.col, r.err = w.loadChunk(r.pos)
+	}
 	close(r.done)
 	w.Do(r.signal)
 }
 
-// abort cancels a request that will never be carried out because the world is
-// closing, releasing any callers waiting on it.
+// leave moves an unstarted request to the state passed. r.mu must be held.
+func (r *chunkRequest) leave(state chunkRequestState) {
+	r.state = state
+	if r.queued != nil {
+		r.queued.Add(-1)
+	}
+}
+
+// take claims an unstarted request for an immediate load or cancellation.
+func (r *chunkRequest) take(state chunkRequestState) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.state != chunkRequestQueued {
+		return false
+	}
+	r.leave(state)
+	return true
+}
+
+// begin claims a request for a worker. needed is false if no caller wants the
+// chunk any more.
+func (r *chunkRequest) begin() (owned, needed bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.state != chunkRequestQueued {
+		return false, false
+	}
+	for _, callback := range r.callbacks {
+		if callback.wanted == nil || callback.wanted.Load() {
+			r.leave(chunkRequestLoading)
+			return true, true
+		}
+	}
+	r.leave(chunkRequestSkipped)
+	return true, false
+}
+
+// attach adds a caller to the request, unless the request was already skipped.
+func (r *chunkRequest) attach(callback chunkCallback) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.state == chunkRequestSkipped {
+		return false
+	}
+	r.callbacks = append(r.callbacks, callback)
+	return true
+}
+
+// abort cancels an unstarted request because the world is closing, releasing
+// any callers waiting on it.
 func (r *chunkRequest) abort() {
-	close(r.done)
+	if r.take(chunkRequestSkipped) {
+		close(r.done)
+	}
 }
 
 // schedule hands r to the workers without blocking. It returns false if the
-// request cannot be accepted, e.g. when the world is closing.
-func (p *chunkWorkerPool) schedule(r *chunkRequest) bool {
+// queue is full, the loader has two batches waiting, or the world is closing.
+func (p *chunkWorkerPool) schedule(r *chunkRequest, batchSize int) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.closed || p.w.closed.Load() {
 		p.closed = true
 		return false
 	}
+	if r.queued != nil {
+		// Leave room for a full batch while the previous batch is still waiting.
+		if int(r.queued.Load()) >= 2*min(batchSize, cap(p.queue)) {
+			return false
+		}
+		r.queued.Add(1)
+	}
 	select {
 	case p.queue <- r:
 		return true
 	default:
+		if r.queued != nil {
+			r.queued.Add(-1)
+		}
 		return false
 	}
 }
@@ -122,14 +217,19 @@ func (r *chunkRequest) signal(tx *Tx) {
 	w := tx.World()
 	pos := r.pos
 
-	delete(w.chunkRequests, pos)
+	if w.chunkRequests[pos] == r {
+		// A skipped request may have been replaced by a new one.
+		delete(w.chunkRequests, pos)
+	}
 	if w.closed.Load() {
 		return
 	}
-	if r.err != nil {
-		w.conf.Log.Error("load chunk: "+r.err.Error(), "X", pos[0], "Z", pos[1])
+	if r.err != nil || r.col == nil {
+		if r.err != nil {
+			w.conf.Log.Error("load chunk: "+r.err.Error(), "X", pos[0], "Z", pos[1])
+		}
 		for _, recv := range r.callbacks {
-			recv(tx, nil)
+			recv.receive(tx, nil)
 		}
 		return
 	}
@@ -138,6 +238,6 @@ func (r *chunkRequest) signal(tx *Tx) {
 		return
 	}
 	for _, recv := range r.callbacks {
-		recv(tx, r.result)
+		recv.receive(tx, r.result)
 	}
 }

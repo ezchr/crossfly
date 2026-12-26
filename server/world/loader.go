@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"github.com/go-gl/mathgl/mgl64"
 )
@@ -22,7 +23,10 @@ type Loader struct {
 	loadQueue []ChunkPos
 	loadHead  int // Index of the next chunk to load in loadQueue.
 	loaded    map[ChunkPos]*Column
-	pending   map[ChunkPos]struct{}
+	// pending holds the chunks requested. The value is set to false once the Loader no longer wants the chunk.
+	pending map[ChunkPos]*atomic.Bool
+	// queued is the number of chunk requests of this Loader that were not started on yet.
+	queued *atomic.Int32
 
 	closed bool
 }
@@ -32,7 +36,7 @@ type Loader struct {
 // The Viewer passed will handle the loading of chunks, including the viewing of entities that were loaded in
 // those chunks.
 func NewLoader(chunkRadius int, world *World, v Viewer) *Loader {
-	l := &Loader{r: chunkRadius, loaded: make(map[ChunkPos]*Column), pending: make(map[ChunkPos]struct{}), viewer: v}
+	l := &Loader{r: chunkRadius, loaded: make(map[ChunkPos]*Column), pending: make(map[ChunkPos]*atomic.Bool), queued: &atomic.Int32{}, viewer: v}
 	l.world(world)
 	return l
 }
@@ -50,7 +54,8 @@ func (l *Loader) ChangeWorld(tx *Tx, new *World) {
 	l.mu.Lock()
 	old, left := l.w, l.loaded
 	l.loaded = make(map[ChunkPos]*Column)
-	clear(l.pending)
+	l.clearPending()
+	l.queued = &atomic.Int32{}
 	old.viewerMu.Lock()
 	delete(old.viewers, l)
 	old.viewerMu.Unlock()
@@ -114,7 +119,10 @@ func (l *Loader) Load(tx *Tx, n int) {
 		}
 		pos := l.loadQueue[l.loadHead]
 		w := tx.World()
-		l.pending[pos] = struct{}{}
+		wanted := new(atomic.Bool)
+		wanted.Store(true)
+		l.pending[pos] = wanted
+		queued := l.queued
 
 		// Advance the head instead of reslicing the load queue, so that its full capacity can be reused.
 		if l.loadHead++; l.loadHead == len(l.loadQueue) {
@@ -122,21 +130,25 @@ func (l *Loader) Load(tx *Tx, n int) {
 		}
 		l.mu.Unlock()
 
-		if !w.loadChunkAsync(tx, pos, func(tx2 *Tx, col *Column) {
-			l.viewChunk(tx2, pos, col)
-		}) {
+		if !w.loadChunkAsync(tx, pos, chunkCallback{wanted: wanted, receive: func(tx2 *Tx, col *Column) {
+			l.viewChunk(tx2, pos, wanted, col)
+		}}, queued, n) {
 			l.mu.Lock()
-			delete(l.pending, pos)
-			l.queueLoad(pos)
+			if l.pending[pos] == wanted {
+				delete(l.pending, pos)
+				// Keep the nearest chunk first until the workers can accept it.
+				l.queueFirst(pos)
+			}
 			l.mu.Unlock()
+			break
 		}
 	}
 }
 
 // viewChunk passes a loaded chunk to the Loader's Viewer. If the chunk failed
 // to load, it is queued to be loaded again.
-func (l *Loader) viewChunk(tx *Tx, pos ChunkPos, c *Column) {
-	viewer, w, ok := l.recordChunk(tx, pos, c)
+func (l *Loader) viewChunk(tx *Tx, pos ChunkPos, wanted *atomic.Bool, c *Column) {
+	viewer, w, ok := l.recordChunk(tx, pos, wanted, c)
 	if !ok {
 		return
 	}
@@ -158,12 +170,12 @@ func (l *Loader) viewChunk(tx *Tx, pos ChunkPos, c *Column) {
 // value is false if the chunk should not be viewed at all.
 //
 // The chunk is recorded before the Viewer is called rather than after it, so that a re-entrant call for the same
-// position returns at the loaded check below instead of blocking on a lock this goroutine already holds.
-func (l *Loader) recordChunk(tx *Tx, pos ChunkPos, c *Column) (Viewer, *World, bool) {
+// position returns at the pending check below instead of blocking on a lock this goroutine already holds.
+func (l *Loader) recordChunk(tx *Tx, pos ChunkPos, wanted *atomic.Bool, c *Column) (Viewer, *World, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	if l.closed || l.viewer == nil || l.w == nil || l.w != tx.World() {
+	if l.closed || l.viewer == nil || l.w == nil || l.w != tx.World() || l.pending[pos] != wanted {
 		return nil, nil, false
 	}
 	delete(l.pending, pos)
@@ -213,7 +225,7 @@ func (l *Loader) Close(tx *Tx) {
 		tx.World().removeViewer(tx, pos, l)
 	}
 	l.loaded = map[ChunkPos]*Column{}
-	clear(l.pending)
+	l.clearPending()
 
 	l.w.viewerMu.Lock()
 	delete(l.w.viewers, l)
@@ -221,6 +233,14 @@ func (l *Loader) Close(tx *Tx) {
 
 	l.closed = true
 	l.viewer = nil
+}
+
+// clearPending forgets all chunks requested, so that requests no one else needs are skipped. l.mu must be held.
+func (l *Loader) clearPending() {
+	for _, wanted := range l.pending {
+		wanted.Store(false)
+	}
+	clear(l.pending)
 }
 
 // world sets the loader's world, adds them to the world's viewer list, then starts populating the load queue.
@@ -234,6 +254,12 @@ func (l *Loader) world(new *World) {
 // evictUnused gets rid of chunks in the loaded map which are no longer within the chunk radius of the loader,
 // and should therefore be removed.
 func (l *Loader) evictUnused(tx *Tx) {
+	for pos, wanted := range l.pending {
+		if !l.withinLoadRadius(pos) {
+			wanted.Store(false)
+			delete(l.pending, pos)
+		}
+	}
 	for pos := range l.loaded {
 		if !l.withinLoadRadius(pos) {
 			delete(l.loaded, pos)
@@ -253,22 +279,38 @@ func chunkDistance(a, b ChunkPos) int32 {
 	return int32(math.Round(math.Sqrt(diffX*diffX + diffZ*diffZ)))
 }
 
-// queueLoad adds pos back to the load queue, unless it is already loaded,
-// queued, or no longer within the radius of the Loader.
-func (l *Loader) queueLoad(pos ChunkPos) {
+// shouldQueue reports whether pos may be added back to the load queue: it is
+// within the radius of the Loader and not already loaded, requested or queued.
+func (l *Loader) shouldQueue(pos ChunkPos) bool {
 	if l.closed || l.w == nil || !l.withinLoadRadius(pos) {
-		return
+		return false
 	}
 	if _, ok := l.loaded[pos]; ok {
-		return
+		return false
 	}
 	if _, ok := l.pending[pos]; ok {
+		return false
+	}
+	return !slices.Contains(l.loadQueue[l.loadHead:], pos)
+}
+
+// queueFirst puts pos back at the front of the load queue, if shouldQueue.
+func (l *Loader) queueFirst(pos ChunkPos) {
+	if !l.shouldQueue(pos) {
 		return
 	}
-	for _, queued := range l.loadQueue[l.loadHead:] {
-		if queued == pos {
-			return
-		}
+	if l.loadHead == 0 {
+		l.loadQueue = slices.Insert(l.loadQueue, 0, pos)
+		return
+	}
+	l.loadHead--
+	l.loadQueue[l.loadHead] = pos
+}
+
+// queueLoad adds pos back to the end of the load queue, if shouldQueue.
+func (l *Loader) queueLoad(pos ChunkPos) {
+	if !l.shouldQueue(pos) {
+		return
 	}
 	if l.loadHead > 0 && len(l.loadQueue) == cap(l.loadQueue) {
 		// Reclaim the space in front of the head instead of growing the queue.
