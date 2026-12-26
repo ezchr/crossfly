@@ -569,7 +569,7 @@ func TestRedstoneUpdatesFromNearbyChange(t *testing.T) {
 
 				var b Block = solid
 				if test.remove {
-					b = nil
+					b = w.conf.Blocks.Air()
 				}
 				tx.SetBlock(test.pos, b, nil)
 				w.redstone.tick(tx, 1)
