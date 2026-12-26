@@ -245,7 +245,8 @@ func javaMergeItems(to *Ent, tb *ItemBehaviour, from *Ent, fb *ItemBehaviour, tx
 
 // insideCollision reports whether a block's collision box overlaps box (Level.noCollision, negated).
 func insideCollision(tx *world.Tx, box cube.BBox) bool {
-	for _, b := range blockBBoxsAround(tx, box) {
+	var buf [16]cube.BBox
+	for _, b := range blockBBoxsAround(buf[:0], tx, box) {
 		if b.IntersectsWith(box) {
 			return true
 		}

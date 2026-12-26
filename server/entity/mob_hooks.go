@@ -14,7 +14,7 @@ import (
 // around box (box grown by 0.25), the boxes MovementComputer.CheckCollision
 // collides with. It is exported for the mob physics in server/mob.
 func BlockBBoxesAround(tx *world.Tx, box cube.BBox) []cube.BBox {
-	return blockBBoxsAround(tx, box)
+	return blockBBoxsAround(nil, tx, box)
 }
 
 // AppendBlockBBoxesAround is BlockBBoxesAround appending to dst, so that a
