@@ -286,6 +286,47 @@ const redstoneReach = 3
 // redstoneNearby reports whether a redstone-relevant block, or a chunk that is not loaded, is within redstoneReach of
 // pos. If not, the positions a change at pos marks dirty compile an empty graph, so the change can be skipped.
 func (e *redstoneEngine) redstoneNearby(w *World, pos cube.Pos) bool {
+	return !e.palettesWithoutRedstone(w, pos) && e.redstoneInReach(w, pos)
+}
+
+// redstonePaletteScan is the most palette entries palettesWithoutRedstone looks at. Past that, reading the blocks
+// within reach (63 at most) is about as fast.
+const redstonePaletteScan = 32
+
+// palettesWithoutRedstone reports whether the palettes of all chunk sections within redstoneReach of pos are free of
+// redstone-relevant blocks, so that redstoneInReach would find nothing. False does not mean there is redstone: a
+// palette may hold blocks that are further away or were removed, and long palettes are not looked through.
+func (e *redstoneEngine) palettesWithoutRedstone(w *World, pos cube.Pos) bool {
+	r := w.Range()
+	minY, maxY := int16(max(pos[1]-redstoneReach, r[0])), int16(min(pos[1]+redstoneReach, r[1]))
+	left := redstonePaletteScan
+	for x := (pos[0] - redstoneReach) >> 4; x <= (pos[0]+redstoneReach)>>4; x++ {
+		for z := (pos[2] - redstoneReach) >> 4; z <= (pos[2]+redstoneReach)>>4; z++ {
+			col, ok := w.chunks[ChunkPos{int32(x), int32(z)}]
+			if !ok {
+				return false
+			}
+			for _, sub := range col.Sub()[col.SubIndex(minY) : col.SubIndex(maxY)+1] {
+				if sub.Empty() {
+					continue
+				}
+				palette := sub.Layers()[0].Palette()
+				if left -= palette.Len(); left < 0 {
+					return false
+				}
+				for i := range palette.Len() {
+					if e.relevantRuntimeID(w, palette.Value(uint16(i))) {
+						return false
+					}
+				}
+			}
+		}
+	}
+	return true
+}
+
+// redstoneInReach is redstoneNearby, reading every block within reach.
+func (e *redstoneEngine) redstoneInReach(w *World, pos cube.Pos) bool {
 	r := w.Range()
 	var (
 		col      *Column

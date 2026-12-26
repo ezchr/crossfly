@@ -534,6 +534,111 @@ func TestRedstoneConsumerUpdatesBehindPoweredConductor(t *testing.T) {
 	}
 }
 
+// TestRedstoneUpdatesFromNearbyChange places or breaks a block near a powered consumer that was not updated yet. Only
+// changes within reach may update it, also from a chunk or chunk section without redstone.
+func TestRedstoneUpdatesFromNearbyChange(t *testing.T) {
+	solid := redstoneSolidBlock{}
+	tests := []struct {
+		name                string
+		pos                 cube.Pos
+		remove              bool
+		conductor, consumer cube.Pos
+		want                bool
+	}{
+		{name: "place beside", pos: cube.Pos{15, 64, 8}, conductor: cube.Pos{15, 90, 8}, consumer: cube.Pos{16, 64, 8}, want: true},
+		{name: "break beside", pos: cube.Pos{15, 64, 8}, remove: true, conductor: cube.Pos{15, 64, 8}, consumer: cube.Pos{16, 64, 8}, want: true},
+		{name: "two away", pos: cube.Pos{14, 64, 8}, conductor: cube.Pos{15, 90, 8}, consumer: cube.Pos{16, 64, 8}, want: true},
+		{name: "three away", pos: cube.Pos{13, 64, 8}, conductor: cube.Pos{15, 64, 8}, consumer: cube.Pos{16, 64, 8}, want: true},
+		{name: "four away", pos: cube.Pos{12, 64, 8}, conductor: cube.Pos{15, 64, 8}, consumer: cube.Pos{16, 64, 8}},
+		{name: "chunk corner", pos: cube.Pos{15, 64, 15}, conductor: cube.Pos{15, 90, 8}, consumer: cube.Pos{16, 64, 16}, want: true},
+		{name: "negative border", pos: cube.Pos{2, 64, 8}, conductor: cube.Pos{0, 64, 8}, consumer: cube.Pos{-1, 64, 8}, want: true},
+		{name: "section above", pos: cube.Pos{8, 61, 8}, conductor: cube.Pos{8, 63, 8}, consumer: cube.Pos{8, 64, 8}, want: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			w := Config{Synchronous: true, Blocks: redstonePoweredConductorTestRegistry()}.New()
+			defer w.Close()
+
+			var powered bool
+			runWorld(w, func(tx *Tx) {
+				loadRedstoneTestChunks(tx)
+				quiet := &SetOpts{DisableRedstoneUpdates: true}
+				tx.SetBlock(test.conductor, solid, quiet)
+				tx.SetBlock(test.consumer, redstoneCancellationConsumer{}, quiet)
+				tx.SetBlock(test.consumer.Side(cube.FaceUp), redstoneStrongSource{}, quiet)
+
+				var b Block = solid
+				if test.remove {
+					b = nil
+				}
+				tx.SetBlock(test.pos, b, nil)
+				w.redstone.tick(tx, 1)
+				powered = tx.Block(test.consumer).(redstoneCancellationConsumer).Powered
+			})
+			if powered != test.want {
+				t.Fatalf("consumer powered = %t, want %t", powered, test.want)
+			}
+		})
+	}
+}
+
+// TestRedstonePaletteCheckMatchesBlocks compares the palette check with reading every block within reach, around
+// chunk and chunk section borders, the height limits and chunks that are not loaded.
+func TestRedstonePaletteCheckMatchesBlocks(t *testing.T) {
+	w := Config{Synchronous: true, Blocks: redstonePoweredConductorTestRegistry()}.New()
+	defer w.Close()
+
+	r := rand.New(rand.NewPCG(1, 2))
+	runWorld(w, func(tx *Tx) {
+		loadRedstoneTestChunks(tx)
+		e, minY, maxY := w.redstone, w.Range()[0], w.Range()[1]
+		randomPos := func(margin int) cube.Pos {
+			y := 48 + r.IntN(48)
+			switch r.IntN(4) {
+			case 0:
+				y = minY + r.IntN(8)
+			case 1:
+				y = maxY - r.IntN(8)
+			}
+			return cube.Pos{r.IntN(48+2*margin) - 16 - margin, y, r.IntN(48+2*margin) - 16 - margin}
+		}
+		skipped := 0
+		check := func() {
+			for range 500 {
+				pos := randomPos(5)
+				if !e.palettesWithoutRedstone(w, pos) {
+					continue
+				}
+				skipped++
+				if e.redstoneInReach(w, pos) {
+					t.Fatalf("palettes around %v have no redstone, but a block within reach does", pos)
+				}
+			}
+		}
+		check()
+		for i := range 40 {
+			var b Block = redstoneSolidBlock{}
+			if i%4 == 0 {
+				b = redstoneStrongSource{}
+			}
+			tx.SetBlock(randomPos(0), b, &SetOpts{DisableRedstoneUpdates: true})
+			check()
+		}
+		if skipped == 0 {
+			t.Fatal("the palette check never applied")
+		}
+	})
+}
+
+// loadRedstoneTestChunks loads the chunks from -1, -1 to 1, 1.
+func loadRedstoneTestChunks(tx *Tx) {
+	for x := -1; x <= 1; x++ {
+		for z := -1; z <= 1; z++ {
+			tx.Block(cube.Pos{x << 4, 64, z << 4})
+		}
+	}
+}
+
 func TestWeaklyPoweredConductorActivatesConsumerButNotDust(t *testing.T) {
 	w := Config{Synchronous: true, Blocks: redstoneWeakConductorTestRegistry()}.New()
 	defer w.Close()
