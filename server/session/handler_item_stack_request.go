@@ -10,7 +10,6 @@ import (
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
-	"math"
 	"time"
 )
 
@@ -30,14 +29,20 @@ const (
 type ItemStackRequestHandler struct {
 	currentRequest int32
 
-	changes         map[byte]map[byte]changeInfo
-	responseChanges map[int32]map[*inventory.Inventory]map[byte]responseChange
+	changes         map[inventorySlot]changeInfo
+	responseChanges map[int32]map[inventorySlot]responseChange
 
 	pendingResults []item.Stack
+	// pendingEffects holds changes outside of inventories, such as dropping items. They cannot be reverted, so they only
+	// run once the request is resolved.
+	pendingEffects []func()
+	// pendingDrops holds the slots that pendingEffects drops an item from. Nothing may be moved into these, so that the
+	// item still fits if dropping it is cancelled.
+	pendingDrops map[inventorySlot]struct{}
+	levelsSpent  int // Experience levels to deduct once the request is resolved.
 
-	current         time.Time
-	ignoreDestroy   bool
-	heldItemChanged bool
+	current       time.Time
+	ignoreDestroy bool
 }
 
 // responseChange represents a change in a specific item stack response. It holds the timestamp of the
@@ -47,11 +52,12 @@ type responseChange struct {
 	timestamp time.Time
 }
 
-// changeInfo holds information on a slot change initiated by an item stack request. It holds both the new and the old
-// item information and is used for reverting and verifying.
+// changeInfo holds information on a slot changed by an item stack request, used for reverting and responding to it.
 type changeInfo struct {
-	after  protocol.StackResponseSlotInfo
+	// before is the item that was in the slot before the request.
 	before item.Stack
+	// slots holds the slot as the client knows it for every container ID that the request referred to it with.
+	slots map[byte]byte
 }
 
 // Handle ...
@@ -93,6 +99,30 @@ func verifyStackRequests(requests ...protocol.ItemStackRequest) error {
 func (h *ItemStackRequestHandler) handleRequest(req protocol.ItemStackRequest, s *Session, tx *world.Tx, c Controllable) (err error) {
 	h.currentRequest, h.current = req.RequestID, time.Now()
 	defer func() {
+		held := false
+		for changed := range h.changes {
+			held = held || s.heldItemSlot(changed.inv, changed.slot)
+		}
+		if s.anvilResync.Load() > 0 {
+			// The client was shown an anvil item differently (anvil_rules.go): the slots this request
+			// changed are sent as they really are, after the response, so the client has the stack
+			// network IDs they are sent with.
+			changed := make(map[byte][]byte, len(h.changes))
+			for _, change := range h.changes {
+				for container, slot := range change.slots {
+					changed[container] = append(changed[container], slot)
+				}
+			}
+			defer s.resyncAnvilSlots(changed, tx)
+		}
+		if err == nil {
+			err = h.resolve(req.RequestID, s, c)
+		}
+		if err != nil {
+			h.reject(req.RequestID, s)
+		} else if held {
+			s.updateHeldItemState(tx)
+		}
 		// The created output slot only holds a result for the request that made it, as in BDS: what the
 		// request did not take is gone. Left there, a creative item taken one at a time (64 created, 1
 		// taken) went into the inventory as 63 more when the inventory closed.
@@ -101,31 +131,9 @@ func (h *ItemStackRequestHandler) handleRequest(req protocol.ItemStackRequest, s
 				_ = s.ui.SetItem(craftingResult, item.Stack{})
 			}
 		}
-		if s.anvilResync.Load() > 0 {
-			// The client was shown an anvil item differently (anvil_rules.go): the slots this request
-			// changed are sent as they really are, after the response, so the client has the stack
-			// network IDs they are sent with.
-			changed := make(map[byte][]byte, len(h.changes))
-			for container, slots := range h.changes {
-				for slot := range slots {
-					changed[container] = append(changed[container], slot)
-				}
-			}
-			defer s.resyncAnvilSlots(changed, tx)
-		}
-		if err != nil {
-			h.reject(req.RequestID, s, tx)
-			h.heldItemChanged = false
-			return
-		}
-		h.resolve(req.RequestID, s)
-		if h.heldItemChanged {
-			s.updateHeldItemState(tx)
-			h.heldItemChanged = false
-		}
-		h.ignoreDestroy = false
 	}()
 
+	s.CloseInvalidContainer(tx, c)
 	if err = h.verifyResponseChanges(req, s, tx); err != nil {
 		return err
 	}
@@ -218,8 +226,15 @@ func (h *ItemStackRequestHandler) handlePlace(a *protocol.PlaceStackRequestActio
 
 // handleTransfer handles the transferring of x count from a source slot to a destination slot.
 func (h *ItemStackRequestHandler) handleTransfer(from, to protocol.StackRequestSlotInfo, count byte, s *Session, tx *world.Tx, c Controllable) error {
+	if count == 0 {
+		return fmt.Errorf("client tried transferring 0 items")
+	}
 	if err := h.verifySlots(s, tx, from, to); err != nil {
 		return fmt.Errorf("source slot out of sync: %w", err)
+	}
+	source, destination, err := s.resolveDistinctSlots(from, to, tx)
+	if err != nil {
+		return err
 	}
 	i, _ := h.itemInSlot(from, s, tx)
 	dest, _ := h.itemInSlot(to, s, tx)
@@ -232,23 +247,27 @@ func (h *ItemStackRequestHandler) handleTransfer(from, to protocol.StackRequestS
 	if (dest.Count()+int(count) > dest.MaxCount()) && !dest.Empty() {
 		return fmt.Errorf("client tried adding %v to item count %v, but max is %v", count, dest.Count(), dest.MaxCount())
 	}
+	remaining, result := i.Grow(-int(count)), dest.Grow(int(count))
 	if dest.Empty() {
-		dest = i.Grow(-math.MaxInt32)
+		result = i.Grow(int(count) - i.Count())
+	}
+	if !source.canSet(remaining) || !destination.canSet(result) {
+		return fmt.Errorf("client tried transferring %v to %v, but a slot does not accept its new item", i, dest)
+	}
+	if err := h.verifyNoPendingDrop(destination); err != nil {
+		return err
 	}
 
-	invA, _ := s.invByID(int32(from.Container.ContainerID), tx)
-	invB, _ := s.invByID(int32(to.Container.ContainerID), tx)
-
 	ctx := event.C(inventory.Holder(c))
-	_ = call(ctx, int(from.Slot), i.Grow(int(count)-i.Count()), invA.Handler().HandleTake)
-	err := call(ctx, int(to.Slot), i.Grow(int(count)-i.Count()), invB.Handler().HandlePlace)
+	_ = call(ctx, source.slot, i.Grow(int(count)-i.Count()), source.inv.Handler().HandleTake)
+	err = call(ctx, destination.slot, i.Grow(int(count)-i.Count()), destination.inv.Handler().HandlePlace)
 	if err != nil {
 		return err
 	}
 
-	h.setItemInSlot(from, i.Grow(-int(count)), s, tx)
-	h.setItemInSlot(to, dest.Grow(int(count)), s, tx)
-	h.collectRewards(s, invA, int(from.Slot), tx, c)
+	h.setItem(source, from, remaining)
+	h.setItem(destination, to, result)
+	h.collectRewards(s, source, tx, c)
 	return nil
 }
 
@@ -257,38 +276,50 @@ func (h *ItemStackRequestHandler) handleSwap(a *protocol.SwapStackRequestAction,
 	if err := h.verifySlots(s, tx, a.Source, a.Destination); err != nil {
 		return fmt.Errorf("slot out of sync: %w", err)
 	}
+	source, destination, err := s.resolveDistinctSlots(a.Source, a.Destination, tx)
+	if err != nil {
+		return err
+	}
 	i, _ := h.itemInSlot(a.Source, s, tx)
 	dest, _ := h.itemInSlot(a.Destination, s, tx)
-
-	invA, _ := s.invByID(int32(a.Source.Container.ContainerID), tx)
-	invB, _ := s.invByID(int32(a.Destination.Container.ContainerID), tx)
+	if !source.canSet(dest) || !destination.canSet(i) {
+		return fmt.Errorf("client tried swapping %v and %v, but a slot does not accept its new item", i, dest)
+	}
+	if err := h.verifyNoPendingDrop(source, destination); err != nil {
+		return err
+	}
 
 	ctx := event.C(inventory.Holder(c))
-	_ = call(ctx, int(a.Source.Slot), i, invA.Handler().HandleTake)
-	_ = call(ctx, int(a.Source.Slot), dest, invA.Handler().HandlePlace)
-	_ = call(ctx, int(a.Destination.Slot), dest, invB.Handler().HandleTake)
-	err := call(ctx, int(a.Destination.Slot), i, invB.Handler().HandlePlace)
+	_ = call(ctx, source.slot, i, source.inv.Handler().HandleTake)
+	_ = call(ctx, source.slot, dest, source.inv.Handler().HandlePlace)
+	_ = call(ctx, destination.slot, dest, destination.inv.Handler().HandleTake)
+	err = call(ctx, destination.slot, i, destination.inv.Handler().HandlePlace)
 	if err != nil {
 		return err
 	}
 
-	h.setItemInSlot(a.Source, dest, s, tx)
-	h.setItemInSlot(a.Destination, i, s, tx)
-	h.collectRewards(s, invA, int(a.Source.Slot), tx, c)
-	h.collectRewards(s, invA, int(a.Destination.Slot), tx, c)
+	h.setItem(source, a.Source, dest)
+	h.setItem(destination, a.Destination, i)
+	h.collectRewards(s, source, tx, c)
+	h.collectRewards(s, destination, tx, c)
 	return nil
 }
 
-// collectRewards checks if the source inventory has rewards for the player, for example, experience rewards when
-// smelting. If it does, it will drop the rewards at the player's location.
-func (h *ItemStackRequestHandler) collectRewards(s *Session, inv *inventory.Inventory, slot int, tx *world.Tx, c Controllable) {
-	if inv == s.openedWindow.Load() && s.containerOpened.Load() && slot == inv.Size()-1 {
-		if f, ok := tx.Block(*s.openedPos.Load()).(smelter); ok {
-			for _, o := range entity.NewExperienceOrbs(entity.EyePosition(c), f.ResetExperience()) {
-				tx.AddEntity(o)
-			}
-		}
+// collectRewards checks if the slot has rewards for the player, for example, experience rewards when smelting. If it
+// does, it will drop the rewards at the player's location once the request is resolved.
+func (h *ItemStackRequestHandler) collectRewards(s *Session, slot inventorySlot, tx *world.Tx, c Controllable) {
+	if slot.inv != s.openedWindow.Load() || !s.containerOpened.Load() || slot.slot != slot.inv.Size()-1 {
+		return
 	}
+	f, ok := tx.Block(*s.openedPos.Load()).(smelter)
+	if !ok {
+		return
+	}
+	h.onResolve(func() {
+		for _, o := range entity.NewExperienceOrbs(entity.EyePosition(c), f.ResetExperience()) {
+			tx.AddEntity(o)
+		}
+	})
 }
 
 // handleDestroy handles the destroying of an item by moving it into the creative inventory.
@@ -314,22 +345,55 @@ func (h *ItemStackRequestHandler) handleDestroy(a *protocol.DestroyStackRequestA
 // handleDrop handles the dropping of an item by moving it outside the inventory while having the
 // inventory opened.
 func (h *ItemStackRequestHandler) handleDrop(a *protocol.DropStackRequestAction, s *Session, tx *world.Tx, c Controllable) error {
+	if a.Count == 0 {
+		return fmt.Errorf("client attempted to drop 0 items")
+	}
 	if err := h.verifySlot(a.Source, s, tx); err != nil {
 		return fmt.Errorf("source slot out of sync: %w", err)
+	}
+	source, err := s.resolveSlot(a.Source, tx)
+	if err != nil {
+		return err
 	}
 	i, _ := h.itemInSlot(a.Source, s, tx)
 	if i.Count() < int(a.Count) {
 		return fmt.Errorf("client attempted to drop %v items, but only %v present", a.Count, i.Count())
 	}
 	i = item.RestoreAnvilHeld(i) // dropped from the anvil: with the enchantments it took off
+	remaining, dropped := i.Grow(-int(a.Count)), i.Grow(int(a.Count)-i.Count())
+	if !source.canSet(remaining) {
+		return fmt.Errorf("client attempted to drop %v from a slot that cannot be changed", dropped)
+	}
 
-	inv, _ := s.invByID(int32(a.Source.Container.ContainerID), tx)
-	if err := call(event.C(inventory.Holder(c)), int(a.Source.Slot), i.Grow(int(a.Count)-i.Count()), inv.Handler().HandleDrop); err != nil {
+	if err := call(event.C(inventory.Holder(c)), source.slot, dropped, source.inv.Handler().HandleDrop); err != nil {
 		return err
 	}
 
-	n := c.Drop(i.Grow(int(a.Count) - i.Count()))
-	h.setItemInSlot(a.Source, i.Grow(-n), s, tx)
+	h.setItem(source, a.Source, remaining)
+	h.pendingDrops[source] = struct{}{}
+	h.onResolve(func() {
+		// Handlers expect the item to still be in its slot while it is dropped, which also keeps it there if they cancel.
+		current, _ := source.inv.Item(source.slot)
+		if current.Empty() || current.Comparable(dropped) {
+			h.setItem(source, a.Source, dropped.Grow(current.Count()))
+			n := c.Drop(dropped)
+			if current, _ = source.inv.Item(source.slot); n > 0 && current.Comparable(dropped) {
+				h.setItem(source, a.Source, current.Grow(-n))
+			}
+		} else {
+			c.Drop(dropped)
+		}
+	})
+	return nil
+}
+
+// verifyNoPendingDrop returns an error if an earlier action in the request drops an item from any of the slots passed.
+func (h *ItemStackRequestHandler) verifyNoPendingDrop(slots ...inventorySlot) error {
+	for _, slot := range slots {
+		if _, ok := h.pendingDrops[slot]; ok {
+			return fmt.Errorf("client tried moving an item to slot %v after dropping from it", slot.slot)
+		}
+	}
 	return nil
 }
 
@@ -359,6 +423,9 @@ func (h *ItemStackRequestHandler) handleCreate(a *protocol.CreateStackRequestAct
 	res := h.pendingResults[slot]
 	if res.Empty() {
 		return fmt.Errorf("tried duplicating created result: %v", slot)
+	}
+	if err := h.verifyNoPendingDrop(inventorySlot{inv: s.ui, slot: craftingResult}); err != nil {
+		return err
 	}
 	h.pendingResults[slot] = item.Stack{}
 
@@ -397,13 +464,11 @@ func (h *ItemStackRequestHandler) verifySlot(slot protocol.StackRequestSlotInfo,
 	if err := h.tryAcknowledgeChanges(s, tx, slot); err != nil {
 		return err
 	}
-	inv, _ := s.invByID(int32(slot.Container.ContainerID), tx)
-
 	i, err := h.itemInSlot(slot, s, tx)
 	if err != nil {
 		return err
 	}
-	clientID, err := h.resolveID(inv, slot)
+	clientID, err := h.resolveID(slot, s, tx)
 	if err != nil {
 		return err
 	}
@@ -418,19 +483,19 @@ func (h *ItemStackRequestHandler) verifySlot(slot protocol.StackRequestSlotInfo,
 // resolveID resolves the stack network ID in the slot passed. If it is negative, it points to an earlier
 // request, in which case it will look it up in the changes of an earlier response to a request to find the
 // actual stack network ID in the slot. If it is positive, the ID will be returned again.
-func (h *ItemStackRequestHandler) resolveID(inv *inventory.Inventory, slot protocol.StackRequestSlotInfo) (int32, error) {
+func (h *ItemStackRequestHandler) resolveID(slot protocol.StackRequestSlotInfo, s *Session, tx *world.Tx) (int32, error) {
 	if slot.StackNetworkID >= 0 {
 		return slot.StackNetworkID, nil
 	}
-	containerChanges, ok := h.responseChanges[slot.StackNetworkID]
+	changes, ok := h.responseChanges[slot.StackNetworkID]
 	if !ok {
 		return 0, fmt.Errorf("slot pointed to stack request %v, but request could not be found", slot.StackNetworkID)
 	}
-	changes, ok := containerChanges[inv]
-	if !ok {
-		return 0, fmt.Errorf("slot pointed to stack request %v with container %v, but that container was not changed in the request", slot.StackNetworkID, slot.Container.ContainerID)
+	resolved, err := s.resolveSlot(slot, tx)
+	if err != nil {
+		return 0, err
 	}
-	actual, ok := changes[slot.Slot]
+	actual, ok := changes[resolved]
 	if !ok {
 		return 0, fmt.Errorf("slot pointed to stack request %v with container %v and slot %v, but that slot was not changed in the request", slot.StackNetworkID, slot.Container.ContainerID, slot.Slot)
 	}
@@ -441,12 +506,12 @@ func (h *ItemStackRequestHandler) resolveID(inv *inventory.Inventory, slot proto
 // info passed from the client has the right stack network ID in any of the stored slots. If this is the case,
 // that entry is removed, so that the maps are cleaned up eventually.
 func (h *ItemStackRequestHandler) tryAcknowledgeChanges(s *Session, tx *world.Tx, slot protocol.StackRequestSlotInfo) error {
-	inv, ok := s.invByID(int32(slot.Container.ContainerID), tx)
-	if !ok {
-		return fmt.Errorf("could not find container with id %v", slot.Container.ContainerID)
+	resolved, err := s.resolveSlot(slot, tx)
+	if err != nil {
+		return err
 	}
-	h.removeResponseChanges(func(changed *inventory.Inventory, index byte) bool {
-		return index == slot.Slot && slot.StackNetworkID >= 0 && changed == inv
+	h.removeResponseChanges(func(changed inventorySlot) bool {
+		return changed == resolved && slot.StackNetworkID >= 0
 	})
 	return nil
 }
@@ -458,27 +523,20 @@ func (h *ItemStackRequestHandler) verifyResponseChanges(req protocol.ItemStackRe
 		return nil
 	}
 
-	type changedSlot struct {
-		inv  *inventory.Inventory
-		slot byte
-	}
-	acknowledged := make(map[changedSlot]bool)
+	acknowledged := make(map[inventorySlot]bool)
 	for _, action := range req.Actions {
 		for _, slot := range actionSlots(action) {
-			inv, ok := s.invByID(int32(slot.Container.ContainerID), tx)
-			if !ok {
+			changed, err := s.resolveSlot(slot, tx)
+			if err != nil {
 				continue
 			}
 			// Only the first action on a slot counts, as the others are based on changes made by this request.
-			changed := changedSlot{inv: inv, slot: slot.Slot}
 			if _, ok := acknowledged[changed]; !ok {
 				acknowledged[changed] = slot.StackNetworkID >= 0
 			}
 		}
 	}
-	h.removeResponseChanges(func(inv *inventory.Inventory, slot byte) bool {
-		return acknowledged[changedSlot{inv: inv, slot: slot}]
-	})
+	h.removeResponseChanges(func(changed inventorySlot) bool { return acknowledged[changed] })
 	if len(h.responseChanges) >= maxResponseChanges {
 		return fmt.Errorf("too many unacknowledged request slot changes")
 	}
@@ -514,19 +572,14 @@ func mineBlockSlot(a *protocol.MineBlockStackRequestAction) protocol.StackReques
 }
 
 // removeResponseChanges removes all cached response changes that have expired or for which acknowledged returns true.
-func (h *ItemStackRequestHandler) removeResponseChanges(acknowledged func(inv *inventory.Inventory, slot byte) bool) {
-	for requestID, containerChanges := range h.responseChanges {
-		for inv, changes := range containerChanges {
-			for slot, val := range changes {
-				if acknowledged(inv, slot) || h.current.Sub(val.timestamp) > time.Second*5 {
-					delete(changes, slot)
-				}
-			}
-			if len(changes) == 0 {
-				delete(containerChanges, inv)
+func (h *ItemStackRequestHandler) removeResponseChanges(acknowledged func(changed inventorySlot) bool) {
+	for requestID, changes := range h.responseChanges {
+		for changed, val := range changes {
+			if acknowledged(changed) || h.current.Sub(val.timestamp) > time.Second*5 {
+				delete(changes, changed)
 			}
 		}
-		if len(containerChanges) == 0 {
+		if len(changes) == 0 {
 			delete(h.responseChanges, requestID)
 		}
 	}
@@ -534,66 +587,91 @@ func (h *ItemStackRequestHandler) removeResponseChanges(acknowledged func(inv *i
 
 // itemInSlot looks for the item in the slot as indicated by the slot info passed.
 func (h *ItemStackRequestHandler) itemInSlot(slot protocol.StackRequestSlotInfo, s *Session, tx *world.Tx) (item.Stack, error) {
-	inv, ok := s.invByID(int32(slot.Container.ContainerID), tx)
-	if !ok {
-		return item.Stack{}, fmt.Errorf("unable to find container with ID %v", slot.Container.ContainerID)
-	}
-
-	i, err := inv.Item(s.invSlot(inv, int(slot.Slot)))
+	resolved, err := s.resolveSlot(slot, tx)
 	if err != nil {
-		return i, err
+		return item.Stack{}, err
 	}
-	return i, nil
+	return resolved.inv.Item(resolved.slot)
 }
 
 // setItemInSlot sets an item stack in the slot of a container present in the slot info.
 func (h *ItemStackRequestHandler) setItemInSlot(slot protocol.StackRequestSlotInfo, i item.Stack, s *Session, tx *world.Tx) {
-	inv, _ := s.invByID(int32(slot.Container.ContainerID), tx)
-	sl := s.invSlot(inv, int(slot.Slot))
+	resolved, _ := s.resolveSlot(slot, tx)
+	h.setItem(resolved, slot, i)
+}
 
-	before, _ := inv.Item(sl)
-	_ = inv.SetItem(sl, i)
-	h.heldItemChanged = h.heldItemChanged || s.heldItemSlot(inv, sl)
+// setItem sets an item stack in a slot and tracks the change. The slot info passed is that with which the client referred
+// to the slot.
+func (h *ItemStackRequestHandler) setItem(slot inventorySlot, info protocol.StackRequestSlotInfo, i item.Stack) {
+	change, ok := h.changes[slot]
+	if !ok {
+		// Only the first change holds the item to revert to: Later ones would see that of an earlier action.
+		before, _ := slot.inv.Item(slot.slot)
+		change = changeInfo{before: before, slots: map[byte]byte{}}
+		h.changes[slot] = change
+	}
+	change.slots[info.Container.ContainerID] = info.Slot
 
-	respSlot := protocol.StackResponseSlotInfo{
-		Slot:                 slot.Slot,
-		HotbarSlot:           slot.Slot,
-		Count:                byte(i.Count()),
-		StackNetworkID:       item_id(i),
-		DurabilityCorrection: int32(i.MaxDurability() - i.Durability()),
-	}
-
-	if h.changes[slot.Container.ContainerID] == nil {
-		h.changes[slot.Container.ContainerID] = map[byte]changeInfo{}
-	}
-	h.changes[slot.Container.ContainerID][slot.Slot] = changeInfo{
-		after:  respSlot,
-		before: before,
-	}
+	_ = slot.inv.SetItem(slot.slot, i)
 
 	if h.responseChanges[h.currentRequest] == nil {
-		h.responseChanges[h.currentRequest] = map[*inventory.Inventory]map[byte]responseChange{}
+		h.responseChanges[h.currentRequest] = map[inventorySlot]responseChange{}
 	}
-	if h.responseChanges[h.currentRequest][inv] == nil {
-		h.responseChanges[h.currentRequest][inv] = map[byte]responseChange{}
-	}
-	h.responseChanges[h.currentRequest][inv][slot.Slot] = responseChange{
-		id:        respSlot.StackNetworkID,
+	h.responseChanges[h.currentRequest][slot] = responseChange{
+		id:        item_id(i),
 		timestamp: h.current,
 	}
 }
 
-// resolve resolves the request with the ID passed.
-func (h *ItemStackRequestHandler) resolve(id int32, s *Session) {
-	info := make([]protocol.StackResponseContainerInfo, 0, len(h.changes))
-	for container, slotInfo := range h.changes {
-		slots := make([]protocol.StackResponseSlotInfo, 0, len(slotInfo))
-		for _, slot := range slotInfo {
-			slots = append(slots, slot.after)
+// onResolve runs f once all actions of the current request were handled successfully. f does not run if the request is
+// rejected.
+func (h *ItemStackRequestHandler) onResolve(f func()) {
+	h.pendingEffects = append(h.pendingEffects, f)
+}
+
+// spendLevels deducts experience levels from the player once the request is resolved, returning an error if the player
+// does not have enough left after what earlier actions spent.
+func (h *ItemStackRequestHandler) spendLevels(levels int, c Controllable) error {
+	if c.ExperienceLevel() < h.levelsSpent+levels {
+		return fmt.Errorf("not enough experience")
+	}
+	h.levelsSpent += levels
+	return nil
+}
+
+// resolve resolves the request with the ID passed. If an error is returned, nothing was done and the request must be
+// rejected.
+func (h *ItemStackRequestHandler) resolve(id int32, s *Session, c Controllable) error {
+	if h.levelsSpent > 0 {
+		// Event handlers called since the levels were spent may have changed the level of the player.
+		if c.ExperienceLevel() < h.levelsSpent && !c.GameMode().CreativeInventory() {
+			return fmt.Errorf("not enough experience")
 		}
+		c.SetExperienceLevel(max(0, c.ExperienceLevel()-h.levelsSpent))
+	}
+	// Dropping an item changes its slot, so these must run before responding.
+	for _, f := range h.pendingEffects {
+		f()
+	}
+
+	slots := make(map[byte][]protocol.StackResponseSlotInfo)
+	for changed, change := range h.changes {
+		i, _ := changed.inv.Item(changed.slot)
+		for container, slot := range change.slots {
+			slots[container] = append(slots[container], protocol.StackResponseSlotInfo{
+				Slot:                 slot,
+				HotbarSlot:           slot,
+				Count:                byte(i.Count()),
+				StackNetworkID:       item_id(i),
+				DurabilityCorrection: int32(i.MaxDurability() - i.Durability()),
+			})
+		}
+	}
+	info := make([]protocol.StackResponseContainerInfo, 0, len(slots))
+	for container, slotInfo := range slots {
 		info = append(info, protocol.StackResponseContainerInfo{
 			Container: protocol.FullContainerName{ContainerID: container},
-			SlotInfo:  slots,
+			SlotInfo:  slotInfo,
 		})
 	}
 	s.writePacket(&packet.ItemStackResponse{Responses: []protocol.ItemStackResponse{{
@@ -601,13 +679,12 @@ func (h *ItemStackRequestHandler) resolve(id int32, s *Session) {
 		RequestID:     id,
 		ContainerInfo: info,
 	}}})
-
-	h.changes = map[byte]map[byte]changeInfo{}
-	h.pendingResults = nil
+	h.reset()
+	return nil
 }
 
 // reject rejects the item stack request sent by the client so that it is reverted client-side.
-func (h *ItemStackRequestHandler) reject(id int32, s *Session, tx *world.Tx) {
+func (h *ItemStackRequestHandler) reject(id int32, s *Session) {
 	s.writePacket(&packet.ItemStackResponse{
 		Responses: []protocol.ItemStackResponse{{
 			Status:    protocol.ItemStackResponseStatusError,
@@ -616,15 +693,18 @@ func (h *ItemStackRequestHandler) reject(id int32, s *Session, tx *world.Tx) {
 	})
 
 	// Revert changes that we already made for valid actions.
-	for container, slots := range h.changes {
-		for slot, info := range slots {
-			inv, _ := s.invByID(int32(container), tx)
-			_ = inv.SetItem(s.invSlot(inv, int(slot)), info.before)
-		}
+	for changed, change := range h.changes {
+		_ = changed.inv.SetItem(changed.slot, change.before)
 	}
+	delete(h.responseChanges, id)
+	h.reset()
+}
 
-	h.changes = map[byte]map[byte]changeInfo{}
-	h.pendingResults = nil
+// reset clears all state kept for the duration of a single request.
+func (h *ItemStackRequestHandler) reset() {
+	h.changes, h.pendingDrops = map[inventorySlot]changeInfo{}, map[inventorySlot]struct{}{}
+	h.pendingResults, h.pendingEffects = nil, nil
+	h.ignoreDestroy, h.levelsSpent = false, 0
 }
 
 // call uses an event.Context, slot and item.Stack to call the event handler function passed. An error is returned if

@@ -1184,6 +1184,7 @@ func (p *Player) respawn(f func(p *Player)) {
 
 	p.Handler().HandleRespawn(p, &pos, &w)
 
+	p.session().CloseContainer(p.tx)
 	sess := p.conn()
 	src := p.tx.World()
 	handle := p.tx.RemoveEntity(p)
@@ -3806,6 +3807,7 @@ func (p *Player) Tick(tx *world.Tx, current int64) {
 	if p.clearShieldBlockState(tx.World(), current) {
 		p.updateState()
 	}
+	p.session().CloseInvalidContainer(tx, p)
 	if p.Dead() {
 		return
 	}

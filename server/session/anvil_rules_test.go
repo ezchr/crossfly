@@ -321,7 +321,7 @@ func anvilSessionTest(t *testing.T, f func(tx *world.Tx, s *Session, h *ItemStac
 	s.openedPos.Store(&pos)
 	s.containerOpened.Store(true)
 	s.openedContainerID.Store(1)
-	h := &ItemStackRequestHandler{changes: map[byte]map[byte]changeInfo{}, responseChanges: map[int32]map[*inventory.Inventory]map[byte]responseChange{}}
+	h := &ItemStackRequestHandler{changes: map[inventorySlot]changeInfo{}, responseChanges: map[int32]map[inventorySlot]responseChange{}, pendingDrops: map[inventorySlot]struct{}{}}
 	if err := w.Do(func(tx *world.Tx) {
 		tx.SetBlock(pos, block.Anvil{}, nil)
 		s.ui.SlotFunc(func(int, item.Stack, item.Stack) { s.sendInv(s.ui, protocol.WindowIDUI) })

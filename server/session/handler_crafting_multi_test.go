@@ -28,7 +28,7 @@ func multiCraftTest(t *testing.T, id string, f func(tx *world.Tx, s *Session, h 
 	s.inv = inventory.New(36, nil)
 	s.recipes = map[uint32]recipe.Recipe{7: recipe.NewMulti(uuid.MustParse(id))}
 	s.openedContainerID.Store(1)
-	h := &ItemStackRequestHandler{changes: map[byte]map[byte]changeInfo{}, responseChanges: map[int32]map[*inventory.Inventory]map[byte]responseChange{}}
+	h := &ItemStackRequestHandler{changes: map[inventorySlot]changeInfo{}, responseChanges: map[int32]map[inventorySlot]responseChange{}, pendingDrops: map[inventorySlot]struct{}{}}
 	if err := w.Do(func(tx *world.Tx) { f(tx, s, h) }).Wait(context.Background()); err != nil {
 		t.Fatal(err)
 	}
