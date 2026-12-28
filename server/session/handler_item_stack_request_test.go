@@ -447,6 +447,7 @@ func newClient(t *testing.T, w *world.World) *client {
 		requests:  make(chan packet.Packet),
 		responses: make(chan protocol.ItemStackResponse, 16),
 		closes:    make(chan struct{}, 16),
+		virtual:   make(chan packet.VirtualContainerClose, 16),
 		lidCloses: make(chan struct{}, 16),
 		closed:    make(chan struct{}),
 	}, nextID: -1}
@@ -555,8 +556,9 @@ type conn struct {
 	id        uuid.UUID
 	requests  chan packet.Packet
 	responses chan protocol.ItemStackResponse
-	closes    chan struct{} // Closing of the container opened by the client.
-	lidCloses chan struct{} // Closing of the lid of any chest in view.
+	closes    chan struct{}                     // Closing of the container opened by the client.
+	virtual   chan packet.VirtualContainerClose // Closing of a virtual container opened by the client.
+	lidCloses chan struct{}                     // Closing of the lid of any chest in view.
 
 	once   sync.Once
 	closed chan struct{}
@@ -585,6 +587,8 @@ func (c *conn) WritePacket(pk packet.Packet) error {
 		c.responses <- pk.Responses[0]
 	case *packet.ContainerClose:
 		c.closes <- struct{}{}
+	case *packet.VirtualContainerClose:
+		c.virtual <- *pk
 	case *packet.BlockEvent:
 		if pk.EventData == 0 {
 			c.lidCloses <- struct{}{}

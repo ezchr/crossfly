@@ -14,6 +14,7 @@ import (
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/go-gl/mathgl/mgl64"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
 // containerPos is the position of the container opened in tests. It is within reach of the client.
@@ -223,6 +224,50 @@ func TestVirtualContainer(t *testing.T) {
 		destination.Do(func(tx *world.Tx) { tx.AddEntity(handle) })
 	})
 	c.expectClose(t)
+}
+
+// TestVirtualContainerWindow checks that items can be moved in a window opened with a VirtualContainerOpen, that the
+// response names the container as the client did, and that the session closes it with the packet meant for it.
+func TestVirtualContainerWindow(t *testing.T) {
+	w, destination := newWorld(t, nil), newWorld(t, nil)
+	c := newClient(t, w)
+	inv, diamonds := inventory.New(27, nil), item.NewStack(item.Diamond{}, 64)
+	_ = inv.SetItem(0, diamonds)
+	c.do(func(tx *world.Tx, p *player.Player) { c.session.OpenVirtualContainer(inv) })
+	if _, ok := c.request(t, place(16, slot(protocol.ContainerVirtualContainer, 0, diamonds), slot(protocol.ContainerHotBar, 0, item.Stack{}))); ok {
+		t.Error("items were taken from a virtual container while the window is another one")
+	}
+
+	const id = 5
+	c.do(func(tx *world.Tx, p *player.Player) { c.session.SetVirtualContainer(id) })
+	c.conn.requests <- &packet.ItemStackRequest{Requests: []protocol.ItemStackRequest{{
+		RequestID: c.nextID, Actions: []protocol.StackRequestAction{place(32, slot(protocol.ContainerVirtualContainer, 0, diamonds), slot(protocol.ContainerHotBar, 0, item.Stack{}))},
+	}}}
+	resp := <-c.conn.responses
+	if resp.Status != protocol.ItemStackResponseStatusOK {
+		t.Fatal("taking an item from the container was rejected")
+	}
+	if !slices.ContainsFunc(resp.ContainerInfo, func(i protocol.StackResponseContainerInfo) bool {
+		return i.Container.ContainerID == protocol.ContainerVirtualContainer
+	}) {
+		t.Errorf("the response does not name the container: %+v", resp.ContainerInfo)
+	}
+
+	c.do(func(tx *world.Tx, p *player.Player) {
+		handle := tx.RemoveEntity(p)
+		destination.Do(func(tx *world.Tx) { tx.AddEntity(handle) })
+	})
+	select {
+	case pk := <-c.conn.virtual:
+		if pk.SessionID != id || pk.Kind != packet.VirtualContainerCloseKindRequest {
+			t.Errorf("closed with %+v", pk)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("container was not closed for the client")
+	}
+	if len(c.conn.closes) != 0 {
+		t.Error("the window was also closed as a normal one")
+	}
 }
 
 // TestContainerOpenedAfterWorldSwitch checks that the session noticing a world switch does not close a container that

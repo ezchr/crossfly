@@ -430,6 +430,10 @@ func (s *Session) invByID(id int32, tx *world.Tx) (*inventory.Inventory, bool) {
 		switch id {
 		case protocol.ContainerLevelEntity:
 			return s.openedWindow.Load(), true
+		case protocol.ContainerVirtualContainer:
+			if s.openedVirtual.Load() != 0 {
+				return s.openedWindow.Load(), true
+			}
 		case protocol.ContainerHorseEquip:
 			// The equipment of an entity window (mob_container.go).
 			if s.entityWindowOpen() {

@@ -112,16 +112,19 @@ type Session struct {
 	inTransaction, containerOpened atomic.Bool
 	openedWindowID                 atomic.Uint32
 	openedContainerID              atomic.Uint32
-	openedWindow                   atomic.Pointer[inventory.Inventory]
-	openedPos                      atomic.Pointer[cube.Pos]
-	trade                          atomic.Pointer[tradeState]
-	openedWorld                    atomic.Pointer[world.World] // Nil for containers not backed by a block.
-	openedEnderChest               block.EnderChest
-	swingingArm                    atomic.Bool
-	changingSlot                   atomic.Bool
-	changingDimension              atomic.Bool
-	moving                         bool
-	shieldUse                      shieldUseState
+	// openedVirtual is the session ID of the opened window if it is a virtual container (a container screen with no
+	// block or entity behind it, as menus use), or 0.
+	openedVirtual     atomic.Uint64
+	openedWindow      atomic.Pointer[inventory.Inventory]
+	openedPos         atomic.Pointer[cube.Pos]
+	trade             atomic.Pointer[tradeState]
+	openedWorld       atomic.Pointer[world.World] // Nil for containers not backed by a block.
+	openedEnderChest  block.EnderChest
+	swingingArm       atomic.Bool
+	changingSlot      atomic.Bool
+	changingDimension atomic.Bool
+	moving            bool
+	shieldUse         shieldUseState
 
 	// anvilShown is whether the client was last sent an anvil input or material that differs from the
 	// real item (AnvilInputs); anvilResync counts down the requests whose slots are sent again after.

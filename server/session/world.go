@@ -1916,6 +1916,16 @@ func (s *Session) closeWindow(clientRequested bool) bool {
 	s.openedContainerID.Store(0)
 	s.openedWindow.Store(inventory.New(1, nil))
 	s.openedWorld.Store(nil)
+	if id := s.openedVirtual.Swap(0); id != 0 {
+		if !clientRequested {
+			s.writePacket(&packet.VirtualContainerClose{
+				SessionID: id,
+				Kind:      packet.VirtualContainerCloseKindRequest,
+				Cause:     packet.VirtualContainerCloseCauseServerRequested,
+			})
+		}
+		return true
+	}
 	if !clientRequested {
 		s.writePacket(&packet.ContainerClose{
 			WindowID:      windowID,

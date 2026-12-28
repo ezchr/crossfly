@@ -15,5 +15,8 @@ func (s *Session) OpenVirtualContainer(inv *inventory.Inventory) {
 	s.containerOpened.Store(true)
 }
 
+// SetVirtualContainer makes the window opened a virtual container with the session ID passed.
+func (s *Session) SetVirtualContainer(id uint64) { s.openedVirtual.Store(id) }
+
 // ChunksDirty reports whether the next background tick will send chunks.
 func (s *Session) ChunksDirty() bool { return s.chunksDirty.Load() }
