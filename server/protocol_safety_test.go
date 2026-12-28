@@ -173,8 +173,12 @@ func (c *testClient) WritePacket(pk packet.Packet) error {
 // returns once the server has handled all of them, or false if that made it close the connection.
 func (c *testClient) send(t *testing.T, packets ...packet.Packet) bool {
 	t.Helper()
-	// The server only reads this last packet, which it ignores, after handling those before it.
-	for _, pk := range append(packets, &packet.Animate{}) {
+	// The server reads up to 18 packets ahead of the one it handles. These, which it ignores, are only all read after
+	// it handled those before them.
+	for range 20 {
+		packets = append(packets, &packet.Animate{})
+	}
+	for _, pk := range packets {
 		buf := new(bytes.Buffer)
 		pk.Marshal(protocol.NewWriter(buf, 0))
 		decoded := packet.NewClientPool()[pk.ID()]()

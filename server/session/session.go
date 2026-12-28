@@ -208,7 +208,8 @@ type Conn interface {
 	// RemoteAddr returns the remote network address.
 	RemoteAddr() net.Addr
 	// ReadPacket reads a packet.Packet from the Conn. An error is returned if a deadline was set that was
-	// exceeded or if the Conn was closed while awaiting a packet.
+	// exceeded or if the Conn was closed while awaiting a packet. ReadPacket may be called again before pk is handled,
+	// so pk must not be reused.
 	ReadPacket() (pk packet.Packet, err error)
 	// WritePacket writes a packet.Packet to the Conn. An error is returned if the Conn was closed before sending the
 	// packet.
@@ -520,6 +521,7 @@ func (s *Session) release(tx *world.Tx, c Controllable) {
 // eventually.
 func (s *Session) CloseConnection() {
 	s.connOnce.Do(func() {
+		close(s.closeBackground)
 		if s.disconnectSent.Load() {
 			// Closing a NetherNet connection drops data still in flight, so the
 			// client would never see the Disconnect message and show a generic
@@ -528,7 +530,6 @@ func (s *Session) CloseConnection() {
 		} else {
 			_ = s.conn.Close()
 		}
-		close(s.closeBackground)
 	})
 }
 
@@ -626,8 +627,12 @@ func (s *Session) ClientData() login.ClientData {
 	return s.conn.ClientData()
 }
 
+// maxPacketBatch is the maximum number of packets handled in one transaction and
+// the size of the queue they are read into.
+const maxPacketBatch = 16
+
 // handlePackets continuously handles incoming packets from the connection. It processes them accordingly.
-// Once the connection is closed, handlePackets will return.
+// Once the connection is closed, handlePackets will return. Packets read before the client closed it are still handled.
 func (s *Session) handlePackets() {
 	defer s.CloseConnection()
 	reason := "unknown"
@@ -654,16 +659,22 @@ func (s *Session) handlePackets() {
 			s.logCloseError("close session", err)
 		}
 	}()
-	for {
-		pk, err := s.readPacket()
-		if err != nil {
-			reason = "connection: " + err.Error()
+
+	var readErr error
+	queue, stop := make(chan packet.Packet, maxPacketBatch), make(chan struct{})
+	defer close(stop)
+	go s.readPackets(queue, stop, &readErr)
+
+	var pk packet.Packet
+	handle := func(tx *world.Tx, c Controllable) error {
+		return s.handlePacketBatch(pk, queue, tx, c)
+	}
+	for pk = range queue {
+		if s.connectionClosed() {
+			reason = "connection: closed by the server"
 			return
 		}
-		err = s.withControllable(context.Background(), func(tx *world.Tx, c Controllable) error {
-			return s.handlePacketRecovered(pk, tx, c)
-		})
-		if err != nil {
+		if err := s.withControllable(context.Background(), handle); err != nil {
 			if sessionOwnerStopped(err) {
 				reason = fmt.Sprintf("the player was closed on the server (%T): %v", pk, err)
 				return
@@ -676,17 +687,13 @@ func (s *Session) handlePackets() {
 				s.disconnectAfterPanic("process packet", p)
 				return
 			}
-			// A packet the server could not handle is usually a desync (an entity that just went,
-			// a stale slot), not a reason to drop a real player as upstream did. Only a flood of
-			// them, which a normal client never sends, ends the session.
-			if s.packetErrors.tooMany(time.Now()) {
-				s.conf.Log.Warn("process packet: too many packets the server could not handle, closing the connection", "last", err.Error())
-				reason = "too many packets the server could not handle"
-				return
-			}
-			s.conf.Log.Debug("process packet: " + err.Error())
+			s.conf.Log.Warn("process packet: closing the connection", "err", err.Error())
+			reason = err.Error()
+			return
 		}
 	}
+	// readErr was set before queue was closed.
+	reason = "connection: " + fmt.Sprint(readErr)
 }
 
 // NoteServerClose logs who closed the session's player while its client was still connected (not
@@ -727,6 +734,81 @@ func (e *packetErrors) tooMany(now time.Time) bool {
 	}
 	e.n++
 	return e.n > maxPacketErrors
+}
+
+// readPackets reads packets from the connection into queue until the
+// connection fails or stop is closed, after which it stores the error of the
+// connection in err and closes queue.
+func (s *Session) readPackets(queue chan<- packet.Packet, stop <-chan struct{}, err *error) {
+	defer close(queue)
+	for {
+		select {
+		case <-stop:
+			return
+		default:
+		}
+		pk, readErr := s.readPacket()
+		if readErr != nil {
+			*err = readErr
+			return
+		}
+		select {
+		case queue <- pk:
+		case <-stop:
+			return
+		}
+	}
+}
+
+// handlePacketBatch handles pk and the packets already in queue, up to
+// maxPacketBatch. It never waits for a packet. The remaining packets are left
+// in queue if a packet has an effect that must complete before the next one is
+// handled in a new transaction, such as c leaving its world. An error is only
+// returned if it ends the session.
+func (s *Session) handlePacketBatch(pk packet.Packet, queue <-chan packet.Packet, tx *world.Tx, c Controllable) error {
+	version := s.ent.BindingVersion()
+	for n := 1; ; n++ {
+		if s.connectionClosed() {
+			return nil
+		}
+		if err := s.handlePacketRecovered(pk, tx, c); err != nil {
+			if _, ok := errors.AsType[*sessionPanic](err); ok || sessionOwnerStopped(err) {
+				return err
+			}
+			// A packet the server could not handle is usually a desync (an entity that just went,
+			// a stale slot), not a reason to drop a real player as upstream did. Only a flood of
+			// them, which a normal client never sends, ends the session.
+			if s.packetErrors.tooMany(time.Now()) {
+				return fmt.Errorf("%w, last: %w", errPacketFlood, err)
+			}
+			s.conf.Log.Debug("process packet: " + err.Error())
+		}
+		if n == maxPacketBatch || tx.HasDeferred() || s.ent.BindingVersion() != version || s.connectionClosed() {
+			return nil
+		}
+		var ok bool
+		select {
+		case pk, ok = <-queue:
+			if !ok {
+				return nil
+			}
+		default:
+			return nil
+		}
+	}
+}
+
+// errPacketFlood is returned if a client sent too many packets that the server could not handle.
+var errPacketFlood = errors.New("too many packets the server could not handle")
+
+// connectionClosed reports whether CloseConnection was called.
+func (s *Session) connectionClosed() bool {
+	select {
+	case <-s.closeBackground:
+		return true
+	default:
+		return false
+	}
 }
 
 // background performs background tasks of the Session. This includes chunk sending and automatic command updating.
