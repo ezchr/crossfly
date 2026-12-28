@@ -61,11 +61,9 @@ func (l *List) RemovePeer(p *Peer) {
 
 // sendPeerTo lists p for the session to. l.mu must be held.
 func (l *List) sendPeerTo(p *Peer, to *Session) {
+	runtimeID := world_handleRuntimeID(p.Handle)
 	to.entityMutex.Lock()
-	to.currentEntityRuntimeID += 1
-	runtimeID := to.currentEntityRuntimeID
 	to.entityRuntimeIDs[p.Handle] = runtimeID
-	to.entities[runtimeID] = p.Handle
 	to.entityMutex.Unlock()
 
 	to.writePacket(&packet.PlayerList{Entries: []protocol.PlayerListEntry{{

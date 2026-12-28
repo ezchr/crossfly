@@ -135,8 +135,6 @@ func newTestSession() *Session {
 		entities:         map[uint64]*world.EntityHandle{},
 		hiddenEntities:   map[uuid.UUID]struct{}{},
 		br:               world.DefaultBlockRegistry,
-		// Runtime ID 1 is the player itself.
-		currentEntityRuntimeID: selfEntityRuntimeID,
 	}
 }
 

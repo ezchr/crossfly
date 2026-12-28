@@ -81,7 +81,7 @@ func (s *Session) queueMove(pk *packet.MoveActorAbsolute) {
 		b.sent[pk.EntityRuntimeID] = b.tick
 		delete(b.pending, pk.EntityRuntimeID)
 		b.mu.Unlock()
-		s.writePacket(pk)
+		s.writeMove(pk)
 		return
 	}
 	b.pending[pk.EntityRuntimeID] = pk
@@ -126,6 +126,6 @@ func (s *Session) FlushEntityMovement(viewer mgl64.Vec3) {
 	}
 	b.mu.Unlock()
 	for _, pk := range out {
-		s.writePacket(pk)
+		s.writeMove(pk)
 	}
 }
