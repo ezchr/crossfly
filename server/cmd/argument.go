@@ -177,7 +177,7 @@ func (p parser) float(line *Line, v reflect.Value) error {
 		return line.UsageError()
 	}
 	value, err := strconv.ParseFloat(arg, v.Type().Bits())
-	if err != nil {
+	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
 		return MessageNumberInvalid.F(arg)
 	}
 	v.SetFloat(value)
@@ -274,7 +274,7 @@ func (p parser) vec3(line *Line, v reflect.Value) error {
 			vals[i], err = offset(part[1:])
 			vals[i] += origin[i]
 		default:
-			vals[i], err = strconv.ParseFloat(part, 64)
+			vals[i], err = parseFloat(part)
 		}
 		if err != nil {
 			return MessageNumberInvalid.F(part)
@@ -313,7 +313,16 @@ func offset(s string) (float64, error) {
 	if s == "" {
 		return 0, nil
 	}
-	return strconv.ParseFloat(s, 64)
+	return parseFloat(s)
+}
+
+// parseFloat parses a finite number.
+func parseFloat(s string) (float64, error) {
+	f, err := strconv.ParseFloat(s, 64)
+	if err == nil && (math.IsNaN(f) || math.IsInf(f, 0)) {
+		return 0, strconv.ErrRange
+	}
+	return f, err
 }
 
 // localToWorld turns local coordinates (left, up, forward) from origin, facing

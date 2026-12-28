@@ -16,9 +16,14 @@ import (
 // but also solves issues with block entities such as item frames and lecterns as of v1.19.10.
 const subChunkRequests = true
 
-// pendingBlobThreshold is the maximum number of pending client-cache blobs before terrain payloads fall back to being
-// sent inline until client acknowledgements free space.
-const pendingBlobThreshold = 4096
+const (
+	// pendingBlobThreshold is the maximum number of pending client-cache blobs before terrain payloads fall back to
+	// being sent inline until client acknowledgements free space.
+	pendingBlobThreshold = 4096
+	// maxOpenChunkTransactions is the number of sub-chunk responses that may be awaiting blob statuses before terrain
+	// is sent inline. Clients that send statuses stay far below this, even with a latency of several seconds.
+	maxOpenChunkTransactions = 256
+)
 
 // ViewChunk ...
 func (s *Session) ViewChunk(pos world.ChunkPos, dim world.Dimension, blockEntities map[cube.Pos]world.Block, c *chunk.Chunk) {
@@ -58,7 +63,14 @@ func (s *Session) ViewSubChunks(centre world.SubChunkPos, offsets []protocol.Sub
 	entries := make([]protocol.SubChunkEntry, 0, len(offsets))
 	transaction := make(map[uint64]struct{})
 	heightMaps := make(map[*chunk.Chunk]chunk.SubChunkHeightMaps, 1)
+	seen := make(map[protocol.SubChunkOffset]struct{}, len(offsets))
 	for _, offset := range offsets {
+		if _, ok := seen[offset]; ok {
+			// Encoding a sub-chunk is expensive, so only do it once per request.
+			continue
+		}
+		seen[offset] = struct{}{}
+
 		ind := int16(centre.Y()) + int16(offset[1]) - int16(r[0])>>4
 		if ind < 0 || ind > int16(r.Height()>>4) {
 			entries = append(entries, protocol.SubChunkEntry{Result: protocol.SubChunkResultIndexOutOfBounds, Offset: offset})
@@ -170,7 +182,7 @@ func (s *Session) sendBlobHashes(pos world.ChunkPos, dim world.Dimension, c *chu
 	}
 
 	s.blobMu.Lock()
-	if len(s.blobs) >= pendingBlobThreshold {
+	if len(s.blobs) >= pendingBlobThreshold || len(s.openChunkTransactions) >= maxOpenChunkTransactions {
 		s.blobMu.Unlock()
 		s.sendNetworkChunk(pos, dim, c, blockEntities)
 		return
@@ -245,6 +257,9 @@ func (s *Session) trackBlob(blob []byte) (uint64, bool) {
 	hash := xxhash.Sum64(blob)
 	s.blobMu.Lock()
 	defer s.blobMu.Unlock()
+	if len(s.openChunkTransactions) >= maxOpenChunkTransactions {
+		return 0, false
+	}
 	if _, ok := s.blobs[hash]; !ok && len(s.blobs) >= pendingBlobThreshold {
 		return 0, false
 	}

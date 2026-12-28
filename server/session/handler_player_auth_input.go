@@ -129,6 +129,9 @@ func (h PlayerAuthInputHandler) handleBreaking(pk *packet.PlayerAuthInput, s *Se
 		if !ok {
 			return fmt.Errorf("item stack request flag set without item stack request")
 		}
+		if err := verifyStackRequests(request); err != nil {
+			return err
+		}
 		s.inTransaction.Store(true)
 		defer s.inTransaction.Store(false)
 

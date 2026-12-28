@@ -2179,9 +2179,13 @@ func (p *Player) UseItemOnBlock(pos cube.Pos, face cube.Face, clickPos mgl64.Vec
 	if p.previewClick(pos, face, &clickPos, false) {
 		return
 	}
-	if _, ok := p.tx.Block(pos).(block.Air); ok || !p.canReach(pos.Vec3Centre()) {
-		// The client used its item on a block that does not exist server-side or one it couldn't reach. Stop trying
-		// to use the item immediately.
+	if !p.canReach(pos.Vec3Centre()) {
+		// Check this before reading the block, so that distant positions never load or generate a chunk.
+		p.resendNearbyBlocks(pos, face)
+		return
+	}
+	if _, ok := p.tx.Block(pos).(block.Air); ok {
+		// The client used its item on a block that does not exist server-side. Stop trying to use the item immediately.
 		p.resendNearbyBlocks(pos, face)
 		return
 	}
@@ -2849,8 +2853,11 @@ func (p *Player) ContinueBreakingBlock(pos cube.Pos, face cube.Face) {
 // startBreaking makes the player start breaking the block at the position passed, without starting the
 // cracks in the block or breaking it. It returns false if the block cannot be broken.
 func (p *Player) startBreaking(pos cube.Pos, face cube.Face) bool {
-	if _, air := p.tx.Block(pos).(block.Air); air || !p.canReachBreaking(pos) {
-		// The block was either out of range or air, so it can't be broken by the player.
+	if !p.canReachBreaking(pos) {
+		// Check this before reading the block, so that distant positions never load or generate a chunk.
+		return false
+	}
+	if _, air := p.tx.Block(pos).(block.Air); air {
 		return false
 	}
 	if !p.buildPermitted(pos) {
@@ -3167,14 +3174,19 @@ func (p *Player) BreakBlock(pos cube.Pos) {
 	if p.previewClick(pos, cube.FaceUp, nil, true) {
 		return
 	}
+	if !p.canReachBreaking(pos) || !p.GameMode().AllowsEditing() {
+		// Check this before reading the block, so that distant positions never load or generate a chunk.
+		p.resendNearbyBlocks(pos)
+		return
+	}
 	b := p.tx.Block(pos)
 	if _, air := b.(block.Air); air {
 		// Don't do anything if the position broken is already air.
 		return
 	}
 	// A creative player may break the border block itself, as in Bedrock; the rest of its column stays locked.
-	_, isBorder := p.tx.Block(pos).(interface{ BorderColumn() })
-	if !p.canReachBreaking(pos) || !p.GameMode().AllowsEditing() || (!p.buildPermitted(pos) && !(isBorder && p.GameMode().CreativeInventory())) {
+	_, isBorder := b.(interface{ BorderColumn() })
+	if !p.buildPermitted(pos) && !(isBorder && p.GameMode().CreativeInventory()) {
 		p.resendNearbyBlocks(pos)
 		return
 	}

@@ -3,6 +3,7 @@ package session
 import (
 	"fmt"
 	"math/rand/v2"
+	"unicode/utf8"
 
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/item"
@@ -16,6 +17,8 @@ const (
 	anvilInputSlot = 0x1
 	// anvilMaterialSlot is the slot index of the material in the anvil.
 	anvilMaterialSlot = 0x2
+	// maxAnvilNameLength is the number of characters that may be in the new name of an item.
+	maxAnvilNameLength = 50
 )
 
 // handleCraftRecipeOptional handles the CraftRecipeOptional request action, sent when taking a result from an anvil
@@ -45,6 +48,13 @@ func (h *ItemStackRequestHandler) handleCraftRecipeOptional(a *protocol.CraftRec
 	// An item whose enchantments the anvil took off while it lay here (anvil_strip.go) is made into
 	// the result as it was.
 	input = item.RestoreAnvilHeld(input)
+	if len(filterStrings) > 0 {
+		// Names set by the server may exceed the limit and must not prevent the item from being repaired.
+		name := filterStrings[a.FilterStringIndex]
+		if name != input.CustomName() && (!utf8.ValidString(name) || utf8.RuneCountInString(name) > maxAnvilNameLength) {
+			return fmt.Errorf("item name must be valid UTF-8 of at most %v characters", maxAnvilNameLength)
+		}
+	}
 	material, _ := h.itemInSlot(protocol.StackRequestSlotInfo{
 		Container: protocol.FullContainerName{ContainerID: protocol.ContainerAnvilMaterial},
 		Slot:      anvilMaterialSlot,

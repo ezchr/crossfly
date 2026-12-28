@@ -105,6 +105,9 @@ type Session struct {
 	// resync is the last resend of a hotbar slot the client reported as another item (slot_resync.go).
 	resync slotResync
 
+	lastSkinChange time.Time
+	skinResent     bool // Set if the skin was resent since lastSkinChange.
+
 	inTransaction, containerOpened atomic.Bool
 	openedWindowID                 atomic.Uint32
 	openedContainerID              atomic.Uint32
