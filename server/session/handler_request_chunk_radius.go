@@ -1,6 +1,8 @@
 package session
 
 import (
+	"fmt"
+
 	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
@@ -37,6 +39,10 @@ func (h *RequestChunkRadiusHandler) Handle(p packet.Packet, s *Session, tx *worl
 	pk := p.(*packet.RequestChunkRadius)
 	if h.toolCheck(pk, s) {
 		return nil
+	}
+
+	if pk.ChunkRadius < 0 {
+		return fmt.Errorf("chunk radius must not be negative, but got %v", pk.ChunkRadius)
 	}
 
 	radius := min(max(pk.ChunkRadius, 1), s.maxRadius())

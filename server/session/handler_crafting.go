@@ -197,6 +197,9 @@ func matchingStacks(has, expected recipe.Item) bool {
 			if !variants {
 				return has.Comparable(expected)
 			}
+			if has.Empty() {
+				return false
+			}
 			nameOne, _ := has.Item().EncodeItem()
 			nameTwo, _ := expected.Item().EncodeItem()
 			return nameOne == nameTwo
@@ -205,6 +208,9 @@ func matchingStacks(has, expected recipe.Item) bool {
 	case recipe.ItemTag:
 		switch has := has.(type) {
 		case item.Stack:
+			if has.Empty() {
+				return false
+			}
 			name, _ := has.Item().EncodeItem()
 			return expected.Contains(name)
 		case recipe.ItemTag:

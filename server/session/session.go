@@ -463,6 +463,11 @@ func (s *Session) Close(tx *world.Tx, c Controllable) {
 // close closes the session, which in turn closes the controllable and the connection that the session
 // manages.
 func (s *Session) close(tx *world.Tx, c Controllable) {
+	// Handlers, the player provider and chat subscribers may panic. Everything that must happen regardless is deferred,
+	// so that nothing of the session is left behind.
+	defer s.release(tx, c)
+	defer s.conf.HandleStop(tx, c)
+
 	if tx != nil {
 		c.MoveItemsToInventory()
 		s.closeCurrentContainer(tx, false)
@@ -470,8 +475,29 @@ func (s *Session) close(tx *world.Tx, c Controllable) {
 	if s.viewLayer != nil {
 		_ = s.viewLayer.Close()
 	}
+}
 
-	s.conf.HandleStop(tx, c)
+// release releases everything that refers to the session or its Controllable, removing the latter from its world.
+func (s *Session) release(tx *world.Tx, c Controllable) {
+	// This should always be called last due to the timing of the removal of
+	// entity runtime IDs.
+	defer func() {
+		s.list().remove(s, c)
+		forgetMaps(s)
+		s.entityMutex.Lock()
+		clear(s.entityRuntimeIDs)
+		clear(s.entities)
+		s.entityMutex.Unlock()
+	}()
+	// Note: Be aware of where RemoveEntity is called. This must not be done too
+	// early.
+	if tx != nil {
+		defer func() {
+			tx.RemoveEntity(c)
+			_ = s.ent.Close()
+		}()
+	}
+	defer s.Chat().Unsubscribe(c)
 
 	// Clear the inventories so that they no longer hold references to the connection.
 	_ = s.inv.Close()
@@ -485,23 +511,6 @@ func (s *Session) close(tx *world.Tx, c Controllable) {
 	if !s.conf.QuitMessage.Zero() {
 		s.Chat().Writet(s.conf.QuitMessage, s.conn.IdentityData().DisplayName)
 	}
-	s.Chat().Unsubscribe(c)
-
-	// Note: Be aware of where RemoveEntity is called. This must not be done too
-	// early.
-	if tx != nil {
-		tx.RemoveEntity(c)
-		_ = s.ent.Close()
-	}
-
-	// This should always be called last due to the timing of the removal of
-	// entity runtime IDs.
-	s.list().remove(s, c)
-	forgetMaps(s)
-	s.entityMutex.Lock()
-	clear(s.entityRuntimeIDs)
-	clear(s.entities)
-	s.entityMutex.Unlock()
 }
 
 // CloseConnection closes the underlying connection of the session so that the session ends up being closed
@@ -570,6 +579,18 @@ func (p *sessionPanic) Error() string {
 	return fmt.Sprintf("session task panicked: %v", p.value)
 }
 
+// readPacket reads the next packet of the client. A panic while reading it, which would exit the process, is
+// logged and returned as an error.
+func (s *Session) readPacket() (pk packet.Packet, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			s.conf.Log.Error("read packet: panic, disconnecting the player", "panic", fmt.Sprint(r), "stack", string(rdebug.Stack()))
+			err = fmt.Errorf("read packet: panic: %v", r)
+		}
+	}()
+	return s.conn.ReadPacket()
+}
+
 // handlePacketRecovered handles a packet like handlePacket, but returns a panic of the handler as a
 // *sessionPanic. It runs on the world owner and recovers there, so the world does not log the panic
 // as one of its own tasks and the transaction ends normally.
@@ -605,6 +626,7 @@ func (s *Session) ClientData() login.ClientData {
 // handlePackets continuously handles incoming packets from the connection. It processes them accordingly.
 // Once the connection is closed, handlePackets will return.
 func (s *Session) handlePackets() {
+	defer s.CloseConnection()
 	reason := "unknown"
 	defer func() {
 		s.ending.Store(true)
@@ -630,7 +652,7 @@ func (s *Session) handlePackets() {
 		}
 	}()
 	for {
-		pk, err := s.conn.ReadPacket()
+		pk, err := s.readPacket()
 		if err != nil {
 			reason = "connection: " + err.Error()
 			return

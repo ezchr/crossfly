@@ -30,16 +30,24 @@ func handlePlayerAction(action int32, face int32, pos protocol.BlockPos, entityR
 	case protocol.PlayerActionStopSleeping:
 		c.Wake()
 	case protocol.PlayerActionStartBreak:
+		breakingFace, err := faceFromProtocol(face)
+		if err != nil {
+			return err
+		}
 		s.swingingArm.Store(true)
 		defer s.swingingArm.Store(false)
 
-		s.breakingFace = cube.Face(face)
+		s.breakingFace = breakingFace
 		c.StartBreaking(blockPos(pos), s.breakingFace)
 	case protocol.PlayerActionContinueDestroyBlock:
+		breakingFace, err := faceFromProtocol(face)
+		if err != nil {
+			return err
+		}
 		s.swingingArm.Store(true)
 		defer s.swingingArm.Store(false)
 
-		s.breakingFace, s.continuedBreak = cube.Face(face), true
+		s.breakingFace, s.continuedBreak = breakingFace, true
 		c.ContinueBreakingBlock(blockPos(pos), s.breakingFace)
 	case protocol.PlayerActionAbortBreak:
 		c.AbortBreaking()
@@ -49,7 +57,11 @@ func handlePlayerAction(action int32, face int32, pos protocol.BlockPos, entityR
 
 		predicted := blockPos(pos)
 		if c.GameMode().CreativeInventory() && s.continuedBreak {
-			c.StartBreaking(predicted, cube.Face(face))
+			breakingFace, err := faceFromProtocol(face)
+			if err != nil {
+				return err
+			}
+			c.StartBreaking(predicted, breakingFace)
 		}
 		s.predictedBreak = &predicted
 	case protocol.PlayerActionStopBreak, protocol.PlayerActionCrackBreak:

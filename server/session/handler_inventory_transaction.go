@@ -166,7 +166,7 @@ func (h *InventoryTransactionHandler) handleNormalTransaction(pk *packet.Invento
 	if count > actual.Count() {
 		return fmt.Errorf("tried to throw %v items, but held only %v in slot", count, actual.Count())
 	}
-	if !expected.Equal(actual) {
+	if !equalsClientItem(expected, actual) {
 		return fmt.Errorf("different item thrown than held in slot: %#v was thrown but held %#v", expected, actual)
 	}
 
@@ -270,8 +270,13 @@ func (h *InventoryTransactionHandler) handleUseItemTransaction(data *protocol.Us
 	case protocol.UseItemActionBreakBlock:
 		c.BreakBlock(pos)
 	case protocol.UseItemActionClickBlock:
+		// The face is only meaningful, and thus only validated, when a block is clicked.
+		face, err := faceFromProtocol(data.BlockFace)
+		if err != nil {
+			return err
+		}
 		if !s.holdsClaimedItem(data, c) {
-			s.resendClickedBlocks(tx, c, pos, cube.Face(data.BlockFace))
+			s.resendClickedBlocks(tx, c, pos, face)
 			return nil
 		}
 		clickPos, ok := parseClickedPosition(data.ClickedPosition)
@@ -279,7 +284,7 @@ func (h *InventoryTransactionHandler) handleUseItemTransaction(data *protocol.Us
 			s.conf.Log.Debug("process packet: InventoryTransaction: clicked position is not finite", "pos", fmt.Sprint(data.ClickedPosition))
 			return nil
 		}
-		c.UseItemOnBlock(pos, cube.Face(data.BlockFace), clickPos)
+		c.UseItemOnBlock(pos, face, clickPos)
 	case protocol.UseItemActionClickAir:
 		if !shieldUseHandled && s.holdsClaimedItem(data, c) {
 			c.UseItem()

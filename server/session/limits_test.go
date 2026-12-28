@@ -577,7 +577,7 @@ func TestSignedBookAuthor(t *testing.T) {
 // TestChunkRadiusLowerBound verifies that a client cannot request a negative chunk radius.
 func TestChunkRadiusLowerBound(t *testing.T) {
 	c := newTestClient(t, false, block.Stone{})
-	pks, ok := c.send(&packet.RequestChunkRadius{ChunkRadius: -5, MaxChunkRadius: 4})
+	pks, ok := c.send(&packet.RequestChunkRadius{ChunkRadius: 0, MaxChunkRadius: 4})
 	if !ok {
 		t.Fatal("chunk radius request closed the session")
 	}

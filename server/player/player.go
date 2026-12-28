@@ -3454,8 +3454,11 @@ func (p *Player) Move(deltaPos mgl64.Vec3, deltaYaw, deltaPitch float64) {
 
 	p.data.Pos = res
 	p.data.Rot = resRot
+	var checkedDelta mgl64.Vec3
 	if deltaPos.Len() <= 3 {
-		// Only update velocity if the player is not moving too fast to prevent potential OOMs.
+		// Only update velocity and check the blocks moved through if the player is not moving too fast to prevent
+		// potential OOMs.
+		checkedDelta = deltaPos
 		p.data.Vel = deltaPos
 		p.checkBlockCollisions(deltaPos)
 	} else {
@@ -3484,7 +3487,7 @@ func (p *Player) Move(deltaPos mgl64.Vec3, deltaYaw, deltaPitch float64) {
 		p.conn().ViewEntityState(p)
 	}
 
-	p.onGround = p.checkOnGround(deltaPos)
+	p.onGround = p.checkOnGround(checkedDelta)
 	p.updateFallState(deltaPos.Y())
 	p.trackGameEventMovement()
 
