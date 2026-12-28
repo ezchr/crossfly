@@ -52,6 +52,7 @@ func (h *RequestChunkRadiusHandler) Handle(p packet.Packet, s *Session, tx *worl
 	}
 	s.chunkRadius = radius
 	s.chunkLoader.ChangeRadius(tx, int(radius))
+	s.chunksDirty.Store(true)
 	s.sendChunkPublisher(cube.PosFromVec3(c.Position()))
 	return nil
 }

@@ -241,6 +241,7 @@ func (s *Session) HideEntity(e world.Entity) {
 
 // ViewEntityMovement ...
 func (s *Session) ViewEntityMovement(e world.Entity, pos mgl64.Vec3, rot cube.Rotation, onGround bool) {
+	s.chunksMoved(e, pos)
 	id := s.entityRuntimeID(e)
 	if (id == selfEntityRuntimeID && s.moving) || s.entityHidden(e) || s.drivenBySelf(e) {
 		return
@@ -254,6 +255,7 @@ func (s *Session) ViewEntityMovement(e world.Entity, pos mgl64.Vec3, rot cube.Ro
 
 // ViewEntityDisplacement ...
 func (s *Session) ViewEntityDisplacement(e world.Entity, pos mgl64.Vec3, rot cube.Rotation, onGround bool) {
+	s.chunksMoved(e, pos)
 	if s.entityHidden(e) {
 		return
 	}
@@ -330,6 +332,7 @@ func (s *Session) ViewTimeCycle(doDayLightCycle bool) {
 
 // ViewEntityTeleport ...
 func (s *Session) ViewEntityTeleport(e world.Entity, position mgl64.Vec3) {
+	s.chunksMoved(e, position)
 	id := s.entityRuntimeID(e)
 	if s.entityHidden(e) {
 		return

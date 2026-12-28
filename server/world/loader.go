@@ -145,6 +145,15 @@ func (l *Loader) Load(tx *Tx, n int) {
 	}
 }
 
+// Loading reports whether the Loader still has chunks queued or being loaded.
+// Once false, it remains so until the Loader is moved or its radius or World is
+// changed.
+func (l *Loader) Loading() bool {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	return !l.closed && (l.loadHead < len(l.loadQueue) || len(l.pending) > 0)
+}
+
 // viewChunk passes a loaded chunk to the Loader's Viewer. If the chunk failed
 // to load, it is queued to be loaded again.
 func (l *Loader) viewChunk(tx *Tx, pos ChunkPos, wanted *atomic.Bool, c *Column) {

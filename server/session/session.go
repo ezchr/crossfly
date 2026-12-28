@@ -124,6 +124,13 @@ type Session struct {
 
 	lastChunkPos world.ChunkPos
 
+	// chunksDirty is set on the world owner when sendChunks has work to do.
+	chunksDirty atomic.Bool
+	// chunkWorld and chunkCentre are where sendChunks last ran. They may only be
+	// accessed on the world owner.
+	chunkWorld  *world.World
+	chunkCentre mgl64.Vec3
+
 	// recipes holds the recipes sent to the client by their network ID. It is shared between sessions and must not be
 	// modified.
 	recipes map[uint32]recipe.Recipe
@@ -428,6 +435,8 @@ func (s *Session) Spawn(c Controllable, tx *world.Tx) {
 	s.sendInv(s.armour.Inventory(), protocol.WindowIDArmour)
 	s.writePacket(&packet.PlayerHotBar{SelectedHotBarSlot: *s.heldSlot, WindowID: protocol.WindowIDInventory, SelectHotBarSlot: true})
 
+	s.chunksDirty.Store(true)
+
 	s.Chat().Subscribe(c)
 	if !s.conf.JoinMessage.Zero() {
 		s.Chat().Writet(s.conf.JoinMessage, s.conn.IdentityData().DisplayName)
@@ -722,8 +731,12 @@ func (s *Session) background() {
 	for {
 		select {
 		case <-t.C:
+			if i++; i%20 != 0 && !s.chunksDirty.Load() {
+				// There are no chunks to send or commands to update, so no transaction is needed.
+				continue
+			}
 			if err := s.withControllable(context.Background(), func(tx *world.Tx, c Controllable) error {
-				if i++; i%20 == 0 {
+				if i%20 == 0 {
 					// Enum resending happens relatively often and frequent updates are more important than with full
 					// command changes. Those are generally only related to permission changes, which doesn't happen often.
 					r = s.resendEnums(enums, enumValues, softEnums, r, c)
@@ -760,6 +773,7 @@ func (s *Session) sendChunks(tx *world.Tx, c Controllable) {
 	}
 	pos := c.Position()
 	s.chunkLoader.Move(tx, pos)
+	s.chunkWorld, s.chunkCentre = tx.World(), pos
 	blockPos := cube.PosFromVec3(pos)
 	if s.lastChunkPos != chunkPosFromBlockPos(blockPos) || worldSwitched {
 		s.sendChunkPublisher(blockPos)
@@ -773,6 +787,14 @@ func (s *Session) sendChunks(tx *world.Tx, c Controllable) {
 		toLoad = 4
 	}
 	s.chunkLoader.Load(tx, toLoad)
+	s.chunksDirty.Store(s.chunkLoader.Loading())
+}
+
+// chunksMoved marks chunks as dirty if e is the Session's own entity and pos is not where sendChunks last ran.
+func (s *Session) chunksMoved(e world.Entity, pos mgl64.Vec3) {
+	if e.H() == s.ent && pos != s.chunkCentre {
+		s.chunksDirty.Store(true)
+	}
 }
 
 // sendChunkPublisher moves the area in which the client keeps chunks to the chunk that pos is in.
