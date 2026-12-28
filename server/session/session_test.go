@@ -82,12 +82,12 @@ func TestSessionChunksDirty(t *testing.T) {
 	})
 
 	change("change radius", 0, func(tx *world.Tx, p *player.Player) {
-		if err := new(session.RequestChunkRadiusHandler).Handle(&packet.RequestChunkRadius{ChunkRadius: 3}, s, tx, p); err != nil {
+		if err := new(session.RequestChunkRadiusHandler).Handle(&packet.RequestChunkRadius{ChunkRadius: 3, MaxChunkRadius: 3}, s, tx, p); err != nil {
 			t.Errorf("change radius: %v", err)
 		}
 	})
 	change("expand radius", all-allSmall, func(tx *world.Tx, p *player.Player) {
-		if err := new(session.RequestChunkRadiusHandler).Handle(&packet.RequestChunkRadius{ChunkRadius: 4}, s, tx, p); err != nil {
+		if err := new(session.RequestChunkRadiusHandler).Handle(&packet.RequestChunkRadius{ChunkRadius: 4, MaxChunkRadius: 4}, s, tx, p); err != nil {
 			t.Errorf("expand radius: %v", err)
 		}
 	})

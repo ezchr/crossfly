@@ -12,6 +12,7 @@ import (
 type chunkRequest struct {
 	pos       ChunkPos
 	callbacks []chunkCallback
+	added     bool
 	signalled bool
 
 	// mu guards state, and callbacks while a worker may read them.
@@ -62,7 +63,9 @@ func newChunkWorkerPool(w *World) *chunkWorkerPool {
 }
 
 // doImmediate loads the chunk on the calling goroutine if no worker started on
-// it yet, or waits for the worker otherwise, and returns the chunk.
+// it yet, or waits for the worker otherwise, adds the chunk to the world and
+// returns it. Callers waiting for the chunk are called after the current
+// callback, because they may already be on the stack below doImmediate.
 func (r *chunkRequest) doImmediate(tx *Tx) *Column {
 	if r.take(chunkRequestLoading) {
 		func() {
@@ -72,7 +75,8 @@ func (r *chunkRequest) doImmediate(tx *Tx) *Column {
 		}()
 	}
 	<-r.done
-	r.signal(tx)
+	r.add(tx)
+	tx.Defer(r.signal)
 	return r.result
 }
 
@@ -206,13 +210,12 @@ func (p *chunkWorkerPool) drainAndAbort() {
 	}
 }
 
-// signal adds the finished chunk to the world and calls all callers waiting
-// for it. It always runs inside a world transaction.
-func (r *chunkRequest) signal(tx *Tx) {
-	if r.signalled {
+// add adds the finished chunk to the world, at most once.
+func (r *chunkRequest) add(tx *Tx) {
+	if r.added {
 		return
 	}
-	r.signalled = true
+	r.added = true
 
 	w := tx.World()
 	pos := r.pos
@@ -228,16 +231,28 @@ func (r *chunkRequest) signal(tx *Tx) {
 		if r.err != nil {
 			w.conf.Log.Error("load chunk: "+r.err.Error(), "X", pos[0], "Z", pos[1])
 		}
-		for _, recv := range r.callbacks {
-			recv.receive(tx, nil)
-		}
 		return
 	}
 	r.result = w.addChunk(pos, r.col)
+}
+
+// signal adds the finished chunk to the world if doImmediate did not do so yet
+// and calls all callers waiting for it.
+func (r *chunkRequest) signal(tx *Tx) {
+	if r.signalled {
+		return
+	}
+	r.signalled = true
+	r.add(tx)
+
+	w := tx.World()
 	if w.closed.Load() {
 		return
 	}
+	// The chunk may have been unloaded since it was added, so r.result could be
+	// a column that is no longer part of the world.
+	col := w.chunks[r.pos]
 	for _, recv := range r.callbacks {
-		recv.receive(tx, r.result)
+		recv.receive(tx, col)
 	}
 }

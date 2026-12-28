@@ -48,6 +48,8 @@ type playerData struct {
 	previewWorld  *world.World
 	// cur is the *Player last opened (ptype.Open).
 	cur *Player
+	// curPos is where the player was when cur was opened.
+	curPos mgl64.Vec3
 
 	xuid, playFabID   string
 	locale            language.Tag

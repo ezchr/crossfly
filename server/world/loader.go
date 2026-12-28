@@ -2,6 +2,7 @@ package world
 
 import (
 	"cmp"
+	"maps"
 	"math"
 	"slices"
 	"sync"
@@ -38,10 +39,11 @@ type Loader struct {
 func NewLoader(chunkRadius int, world *World, v Viewer) *Loader {
 	l := &Loader{r: chunkRadius, loaded: make(map[ChunkPos]*Column), pending: make(map[ChunkPos]*atomic.Bool), queued: &atomic.Int32{}, viewer: v}
 	l.world(world)
+	world.showWorld(v)
 	return l
 }
 
-// World returns the World that the Loader is in.
+// World returns the World that the Loader is in, or nil if the Loader was closed.
 func (l *Loader) World() *World {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
@@ -49,76 +51,89 @@ func (l *Loader) World() *World {
 }
 
 // ChangeWorld changes the World of the Loader. The currently loaded chunks are reset and any future loading
-// is done from the new World. The Tx passed must be a transaction of the new World.
+// is done from the new World. The Tx passed must be a transaction of the new World. ChangeWorld does nothing if the
+// Loader was closed.
 func (l *Loader) ChangeWorld(tx *Tx, new *World) {
-	l.mu.Lock()
-	old, left := l.w, l.loaded
-	l.loaded = make(map[ChunkPos]*Column)
-	l.clearPending()
-	l.queued = &atomic.Int32{}
-	old.viewerMu.Lock()
-	delete(old.viewers, l)
-	old.viewerMu.Unlock()
-	l.world(new)
-	// Viewers may lock l.mu while entities are hidden from them below.
-	l.mu.Unlock()
-
 	// An earlier departure from this World may not have run yet. It must not leave
 	// l in any chunk: an entity crossing from such a chunk into one that l loaded
-	// again would not be shown.
+	// again would not be shown. Viewers called below may load chunks from new, so it
+	// must be done first.
 	new.removeLoader(tx, l)
+
+	l.mu.Lock()
+	if l.closed {
+		l.mu.Unlock()
+		return
+	}
+	old, left, viewer := l.w, slices.Collect(maps.Keys(l.loaded)), l.viewer
+	clear(l.loaded)
+	l.clearPending()
+	l.queued = &atomic.Int32{}
+	old.removeWorldViewer(l)
+	l.world(new)
+	// Viewers may lock l.mu while they are called below.
+	l.mu.Unlock()
+
+	new.showWorld(viewer)
 
 	old.Do(func(tx *Tx) {
 		if l.World() == old {
 			// The return already removed l from all chunks.
 			return
 		}
-		for pos := range left {
-			old.removeViewer(tx, pos, l)
-		}
+		l.leave(tx, left)
 	})
 }
 
-// ChangeRadius changes the maximum chunk radius of the Loader.
+// ChangeRadius changes the maximum chunk radius of the Loader. ChangeRadius does nothing if the Loader was closed or is
+// in a different World than the Tx passed.
 func (l *Loader) ChangeRadius(tx *Tx, new int) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	w := tx.World()
 
+	l.mu.Lock()
+	if !l.in(w) || new == l.r {
+		l.mu.Unlock()
+		return
+	}
 	l.r = new
-	l.evictUnused(tx)
+	evicted := l.evictUnused()
 	l.populateLoadQueue()
+	l.mu.Unlock()
+
+	l.leave(tx, evicted)
 }
 
-// Move moves the loader to the position passed. The position is translated to a chunk position to load
+// Move moves the loader to the position passed. The position is translated to a chunk position to load. Move does
+// nothing if the Loader was closed or is in a different World than the Tx passed.
 func (l *Loader) Move(tx *Tx, pos mgl64.Vec3) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	w, chunkPos := tx.World(), chunkPosFromVec3(pos)
 
-	chunkPos := chunkPosFromVec3(pos)
-	if chunkPos == l.pos {
+	l.mu.Lock()
+	if !l.in(w) || chunkPos == l.pos {
+		l.mu.Unlock()
 		return
 	}
 	l.pos = chunkPos
-	l.evictUnused(tx)
+	evicted := l.evictUnused()
 	l.populateLoadQueue()
+	l.mu.Unlock()
+
+	l.leave(tx, evicted)
 }
 
 // Load queues up to n chunks around the loader's centre, from the middle outwards, to be loaded in
 // the background. The Viewer's ViewChunk is called for each chunk once ready, which may be after Load
-// returns. Load does nothing for n <= 0.
+// returns. Load does nothing for n <= 0, or if the Loader was closed or is in a different World than
+// the Tx passed.
 func (l *Loader) Load(tx *Tx, n int) {
+	w := tx.World()
 	for i := 0; i < n; i++ {
 		l.mu.Lock()
-		if l.closed || l.w == nil {
+		if !l.in(w) || l.loadHead >= len(l.loadQueue) {
 			l.mu.Unlock()
 			return
 		}
-		if l.loadHead >= len(l.loadQueue) {
-			l.mu.Unlock()
-			break
-		}
 		pos := l.loadQueue[l.loadHead]
-		w := tx.World()
 		wanted := new(atomic.Bool)
 		wanted.Store(true)
 		l.pending[pos] = wanted
@@ -157,62 +172,68 @@ func (l *Loader) Loading() bool {
 // viewChunk passes a loaded chunk to the Loader's Viewer. If the chunk failed
 // to load, it is queued to be loaded again.
 func (l *Loader) viewChunk(tx *Tx, pos ChunkPos, wanted *atomic.Bool, c *Column) {
-	viewer, w, ok := l.recordChunk(tx, pos, wanted, c)
+	w := tx.World()
+	viewer, ok := l.recordChunk(w, pos, wanted, c)
 	if !ok {
 		return
 	}
-	// The Viewer is called with l.mu released. Showing an entity to a Viewer may read a block outside the chunk being
-	// viewed, which can complete a chunk request that another Load queued. Completing a request runs its callbacks
-	// inline on this goroutine, and the callback a Loader registers is this method, so holding l.mu here would
-	// deadlock the world's transaction goroutine against itself.
+	// l.mu must not be held here: Viewers may use the Loader or load other chunks.
 	viewer.ViewChunk(pos, w.Dimension(), c.BlockEntities, c.Chunk)
-	w.addViewer(tx, c, l, viewer)
-
-	if l.removeIfStale(w, pos) {
-		// The Loader was closed or moved to a different World while the Viewer was being called, so it will never
-		// remove itself from this chunk again. Undo the addition instead of leaking the Viewer into the old World.
+	if !l.chunkStale(w, pos, c) {
+		w.addViewer(tx, c, l, viewer)
+		if !l.chunkStale(w, pos, c) {
+			return
+		}
 		w.removeViewer(tx, pos, l)
+	}
+	if cur := l.World(); cur != nil && cur != w {
+		// The Viewer may have been shown the chunk at pos in cur first, which the chunk of w then replaced.
+		cur.Do(func(tx *Tx) { l.reload(tx, pos) })
 	}
 }
 
-// recordChunk records a chunk as loaded by the Loader and returns the Viewer and World to pass it to. The last return
-// value is false if the chunk should not be viewed at all.
-//
-// The chunk is recorded before the Viewer is called rather than after it, so that a re-entrant call for the same
-// position returns at the pending check below instead of blocking on a lock this goroutine already holds.
-func (l *Loader) recordChunk(tx *Tx, pos ChunkPos, wanted *atomic.Bool, c *Column) (Viewer, *World, bool) {
+// chunkStale checks if the Loader left chunk c of World w since recordChunk recorded it.
+func (l *Loader) chunkStale(w *World, pos ChunkPos, c *Column) bool {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	return !l.in(w) || l.loaded[pos] != c
+}
+
+// reload queues the chunk at pos to be loaded and shown to the Viewer again if it is currently loaded.
+func (l *Loader) reload(tx *Tx, pos ChunkPos) {
+	w := tx.World()
+
+	l.mu.Lock()
+	if _, ok := l.loaded[pos]; !ok || !l.in(w) {
+		l.mu.Unlock()
+		return
+	}
+	delete(l.loaded, pos)
+	l.queueLoad(pos)
+	l.mu.Unlock()
+
+	l.leave(tx, []ChunkPos{pos})
+}
+
+// recordChunk records a chunk of World w as loaded and returns the Viewer to show it to. It returns false if the chunk
+// should not be shown.
+func (l *Loader) recordChunk(w *World, pos ChunkPos, wanted *atomic.Bool, c *Column) (Viewer, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	if l.closed || l.viewer == nil || l.w == nil || l.w != tx.World() || l.pending[pos] != wanted {
-		return nil, nil, false
+	if !l.in(w) || l.pending[pos] != wanted {
+		return nil, false
 	}
 	delete(l.pending, pos)
 	if c == nil {
 		l.queueLoad(pos)
-		return nil, nil, false
+		return nil, false
 	}
-	if _, ok := l.loaded[pos]; ok {
-		return nil, nil, false
-	}
-	if !l.withinLoadRadius(pos) {
-		return nil, nil, false
+	if _, ok := l.loaded[pos]; ok || !l.withinLoadRadius(pos) {
+		return nil, false
 	}
 	l.loaded[pos] = c
-	return l.viewer, l.w, true
-}
-
-// removeIfStale removes the chunk position passed from the chunks the Loader has loaded if the Loader was closed or
-// moved to a different World than the one passed, and reports whether it did.
-func (l *Loader) removeIfStale(w *World, pos ChunkPos) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	if !l.closed && l.w == w {
-		return false
-	}
-	delete(l.loaded, pos)
-	return true
+	return l.viewer, true
 }
 
 // Chunk attempts to return a chunk at the given ChunkPos. If the chunk is not loaded, the second return value will
@@ -225,23 +246,38 @@ func (l *Loader) Chunk(pos ChunkPos) (*Column, bool) {
 }
 
 // Close closes the loader. It unloads all chunks currently loaded for the viewer, and hides all entities that
-// are currently shown to it.
+// are currently shown to it. If the Loader is in a different World than the Tx passed, this happens in the
+// background. Closing a Loader more than once has no effect.
 func (l *Loader) Close(tx *Tx) {
+	w := tx.World()
+
 	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	for pos := range l.loaded {
-		tx.World().removeViewer(tx, pos, l)
+	if l.closed {
+		l.mu.Unlock()
+		return
 	}
-	l.loaded = map[ChunkPos]*Column{}
+	old, left := l.w, slices.Collect(maps.Keys(l.loaded))
+	l.closed, l.w, l.viewer = true, nil, nil
+	l.loadQueue, l.loadHead = nil, 0
+	clear(l.loaded)
 	l.clearPending()
+	old.removeWorldViewer(l)
+	l.mu.Unlock()
 
-	l.w.viewerMu.Lock()
-	delete(l.w.viewers, l)
-	l.w.viewerMu.Unlock()
+	if old == w {
+		l.leave(tx, left)
+		return
+	}
+	// If old is already closing, removeDepartedLoaders removes l instead.
+	old.Do(func(tx *Tx) { l.leave(tx, left) })
+}
 
-	l.closed = true
-	l.viewer = nil
+// world sets the loader's world, adds them to the world's viewer list, then starts populating the load queue.
+// This is only here to get rid of duplicated code, ChangeWorld should be used instead of this.
+func (l *Loader) world(new *World) {
+	l.w = new
+	l.w.addWorldViewer(l, l.viewer)
+	l.populateLoadQueue()
 }
 
 // clearPending forgets all chunks requested, so that requests no one else needs are skipped. l.mu must be held.
@@ -252,29 +288,35 @@ func (l *Loader) clearPending() {
 	clear(l.pending)
 }
 
-// world sets the loader's world, adds them to the world's viewer list, then starts populating the load queue.
-// This is only here to get rid of duplicated code, ChangeWorld should be used instead of this.
-func (l *Loader) world(new *World) {
-	l.w = new
-	l.w.addWorldViewer(l)
-	l.populateLoadQueue()
+// in checks if the Loader is open and in World w. l.mu must be held.
+func (l *Loader) in(w *World) bool {
+	return !l.closed && l.w == w
 }
 
-// evictUnused gets rid of chunks in the loaded map which are no longer within the chunk radius of the loader,
-// and should therefore be removed.
-func (l *Loader) evictUnused(tx *Tx) {
+// leave removes the Loader from the chunks passed, which must be in the World of tx. l.mu must not be held.
+func (l *Loader) leave(tx *Tx, chunks []ChunkPos) {
+	for _, pos := range chunks {
+		tx.World().removeViewer(tx, pos, l)
+	}
+}
+
+// evictUnused gets rid of chunks in the loaded map which are no longer within the chunk radius of the loader. It
+// returns their positions, which the Loader must leave once l.mu is released.
+func (l *Loader) evictUnused() []ChunkPos {
 	for pos, wanted := range l.pending {
 		if !l.withinLoadRadius(pos) {
 			wanted.Store(false)
 			delete(l.pending, pos)
 		}
 	}
+	var evicted []ChunkPos
 	for pos := range l.loaded {
 		if !l.withinLoadRadius(pos) {
 			delete(l.loaded, pos)
-			l.w.removeViewer(tx, pos, l)
+			evicted = append(evicted, pos)
 		}
 	}
+	return evicted
 }
 
 // withinLoadRadius checks if a chunk position is within the Loader's radius.

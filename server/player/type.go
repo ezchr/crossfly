@@ -16,8 +16,9 @@ func (t ptype) Open(tx *world.Tx, handle *world.EntityHandle, data *world.Entity
 	// Mobs open the players they look at every tick: within one transaction
 	// the *Player of the last Open is handed out again (its inventory
 	// callbacks were set for it). Transactions are never reused, so one of
-	// an earlier transaction never matches.
-	if c := pd.cur; c != nil && c.tx == tx && c.handle == handle && c.data == data {
+	// an earlier transaction never matches. Neither does one from before the
+	// player was moved: HandleInventories tells the session of a new position.
+	if c := pd.cur; c != nil && c.tx == tx && c.handle == handle && c.data == data && pd.curPos == data.Pos {
 		return c
 	}
 	p := &Player{
@@ -38,7 +39,7 @@ func (t ptype) Open(tx *world.Tx, handle *world.EntityHandle, data *world.Entity
 		pd.offHand.SlotFunc(p.broadcastItems)
 		pd.armour.Inventory().SlotFunc(p.broadcastArmour)
 	}
-	pd.cur = p
+	pd.cur, pd.curPos = p, data.Pos
 	return p
 }
 
