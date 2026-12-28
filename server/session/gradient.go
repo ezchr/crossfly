@@ -48,6 +48,14 @@ func expandGradients(pk packet.Packet) packet.Packet {
 		}
 	case *packet.InventorySlot:
 		pk.NewItem.Stack.NBTData = itemNBTGradients(pk.NewItem.Stack.NBTData)
+	case *packet.PrimitiveShapes: // floating texts
+		for i, shape := range pk.Shapes {
+			if t, ok := shape.ExtraShapeData.(*protocol.TextShape); ok && textcolour.Has(t.Text) {
+				text := *t
+				text.Text = bedrockText(t.Text)
+				pk.Shapes[i].ExtraShapeData = &text
+			}
+		}
 	}
 	return pk
 }

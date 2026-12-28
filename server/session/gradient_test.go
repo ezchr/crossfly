@@ -16,6 +16,17 @@ func TestExpandGradientsInText(t *testing.T) {
 	}
 }
 
+func TestExpandGradientsInFloatingText(t *testing.T) {
+	shape := &protocol.TextShape{Text: "<gradient:c:6>a\nb</gradient>"}
+	pk := expandGradients(&packet.PrimitiveShapes{Shapes: []protocol.PrimitiveShape{{ExtraShapeData: shape}}}).(*packet.PrimitiveShapes)
+	if got := pk.Shapes[0].ExtraShapeData.(*protocol.TextShape).Text; got != "§ca\n§6b" {
+		t.Fatalf("got %q", got)
+	}
+	if shape.Text == pk.Shapes[0].ExtraShapeData.(*protocol.TextShape).Text {
+		t.Fatal("the original shape changed")
+	}
+}
+
 func TestExpandGradientsLeavesSharedMapsAlone(t *testing.T) {
 	meta := protocol.EntityMetadata{protocol.EntityDataKeyName: gradient}
 	pk := expandGradients(&packet.SetActorData{EntityMetadata: meta}).(*packet.SetActorData)
