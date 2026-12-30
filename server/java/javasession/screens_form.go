@@ -52,7 +52,7 @@ func (s *Session) sendDrawn(id int32, seq uint64, data *javapack.DrawData, npc b
 		plain()
 		return
 	}
-	data.Small, data.ItemTexture, data.NPC = !sc.Original, itemTexture, npc
+	data.Small, data.ItemTexture, data.NPC = !s.originalSize(sc), itemTexture, npc
 	s.goSafe("drawing a form", func() {
 		d := &s.txt().drawn
 		d.mu.Lock()

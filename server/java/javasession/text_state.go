@@ -38,6 +38,7 @@ type textState struct {
 	dialogues map[int32]dialogue.Dialogue
 	nextForm  int32
 	drawn     drawnScreen // the form drawn as the pack's screen (screens_form.go)
+	size      menuSize    // screens_size.go
 	side      drawnSide   // screens_side.go
 	hud       hudState    // screens_hud.go
 

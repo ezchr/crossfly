@@ -1,6 +1,7 @@
 package javasession
 
 import (
+	"github.com/google/uuid"
 	"os"
 	"strconv"
 	"strings"
@@ -174,5 +175,38 @@ func TestDrawnSidebar(t *testing.T) {
 	s.tickScreens()
 	if ps := s.take(); len(ps) != 1 {
 		t.Errorf("removing it sent %d packets", len(ps))
+	}
+}
+
+// The size command opens the dialog, a choice is kept and used, and it is no command without drawn forms.
+func TestMenuSize(t *testing.T) {
+	_, _, s := testWorld(t)
+	saved := map[uuid.UUID]bool{}
+	sc := &Screens{Draw: &javapack.DrawAtlas{}, Command: "size",
+		LoadOriginal: func(id uuid.UUID) (bool, bool) { v, ok := saved[id]; return v, ok },
+		SaveOriginal: func(id uuid.UUID, v bool) { saved[id] = v }}
+	s.jp, s.packScreens = &server.Player{}, sc
+	if s.runSizeCommand("size") {
+		t.Fatal("a command without the pack")
+	}
+	s.jp.Info.PacksLoaded = true
+	s.take()
+	if !s.runSizeCommand("size") || s.runSizeCommand("sizes") {
+		t.Fatal("wrong command")
+	}
+	if b := body(s.take(), v778.ClientboundPlayShowDialog); !strings.Contains(b, "> Small size <") {
+		t.Fatal("small is the size at first")
+	}
+	s.sizeClicked(sizeOriginal)
+	if b := body(s.take(), v778.ClientboundPlayShowDialog); !strings.Contains(b, "> Original size <") || !saved[s.id] || !s.originalSize(sc) {
+		t.Fatal("the choice was not taken")
+	}
+	s.txt().size.loaded = false // the next join
+	if !s.originalSize(sc) {
+		t.Fatal("the choice was not kept")
+	}
+	s.sizeClicked(sizeClose)
+	if !has(s.take(), v778.ClientboundPlayClearDialog) {
+		t.Fatal("the dialog stayed open")
 	}
 }

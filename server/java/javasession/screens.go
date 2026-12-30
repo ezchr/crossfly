@@ -1,12 +1,12 @@
 package javasession
 
 import (
-
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/ezchr/delta/bedrockpack/javapack"
 	jitem "github.com/ezchr/go-mcjava/item"
+	"github.com/google/uuid"
 )
 
 // Screens are the screens a converted Bedrock pack (javapack.Convert) has of its own, for Java
@@ -22,7 +22,13 @@ type Screens struct {
 	// title is not shown. SideMarkers are cut out of a sidebar shown plain (Result.SideMarkers).
 	HUDMarkers, SideMarkers []string
 	// Original draws forms at the pack's own size, not made to fit a small window.
+	// It is what a player sees who has not chosen (Command).
 	Original bool
+	// Command, if set, is the command that lets a player choose the size of drawn forms.
+	// LoadOriginal and SaveOriginal, if set, keep the choices; ok is false for a player without one.
+	Command      string
+	LoadOriginal func(id uuid.UUID) (original, ok bool)
+	SaveOriginal func(id uuid.UUID, original bool)
 	// Wants, if set, is told the pictures and sizes screens needed and the pack does not have: the
 	// next conversion's Input.IconWants and PicWants.
 	Wants func(icons, pics []string)

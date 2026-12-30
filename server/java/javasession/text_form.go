@@ -433,7 +433,7 @@ func (s *Session) CloseDialogue() {
 
 // handleClickAction handles a custom_click_action: a form or dialogue button.
 func (s *Session) handleClickAction(id string, payload []byte) {
-	if s.drawnClicked(id) || id != formAction && id != dialogueAction {
+	if s.drawnClicked(id) || id != formAction && id != dialogueAction && id != sizeAction {
 		return
 	}
 	vals, err := readClickPayload(payload)
@@ -443,6 +443,10 @@ func (s *Session) handleClickAction(id string, payload []byte) {
 	}
 	fid, _ := vals["f"].(int32)
 	button, _ := vals["b"].(int32)
+	if id == sizeAction {
+		s.sizeClicked(button)
+		return
+	}
 	if button == drawnTextDone || button == drawnTextCancel {
 		s.drawnTextAnswered(fid, button, vals)
 		return

@@ -42,6 +42,9 @@ func (s *Session) handleTextPacket(id int32, body []byte) (handled bool, err err
 		if !validChat(command) {
 			return true, nil
 		}
+		if s.runSizeCommand(command) {
+			return true, nil
+		}
 		s.inTx(func(c session.Controllable) { c.ExecuteCommand("/" + command) })
 	case v778.ServerboundPlayCommandSuggestion:
 		id := r.VarInt()

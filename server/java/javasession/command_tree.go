@@ -416,6 +416,9 @@ var cmdSeed = maphash.MakeSeed()
 // transaction.
 func (s *Session) sendCommands(c session.Controllable) {
 	t := buildCommandTree(c, s.Commands())
+	if name := s.sizeCommand(); name != "" {
+		t.child(0, cmdNode{kind: nodeLiteral, name: name, redirect: -1, prop: -1, exec: true})
+	}
 	w := s.packet()
 	t.encode(w, s.ver)
 	h := maphash.Bytes(cmdSeed, w.B)
