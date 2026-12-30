@@ -18,6 +18,8 @@ github.com/df-mc/worldupgrader v1.0.22 h1:Wt1T0imJ9avprhp3vhr21iYLDZ6LqxVqH7LMiq
 github.com/df-mc/worldupgrader v1.0.22/go.mod h1:tsSOLTRm9mpG7VHvYpAjjZrkRHWmSbKZAm9bOLNnlDk=
 github.com/ezchr/delta/bedrockpack v0.3.1-0.20261228210144-a6e0fa48fe1f h1:kROsNUk23Yp2yuIyjOgeks5YCpHneZX2U1ffPicI0K0=
 github.com/ezchr/delta/bedrockpack v0.3.1-0.20261228210144-a6e0fa48fe1f/go.mod h1:dm5zCCVw0YBVh7BO7ALe6EoJn3GJC1sYNgkkPPW7ykM=
+github.com/ezchr/delta/bedrockpack v0.3.1-0.20261230030444-37536dca9bc2 h1:vPTh/o90FzifivI7W8AvoLvVwy0WWtBVxWxQKgvjh1c=
+github.com/ezchr/delta/bedrockpack v0.3.1-0.20261230030444-37536dca9bc2/go.mod h1:dm5zCCVw0YBVh7BO7ALe6EoJn3GJC1sYNgkkPPW7ykM=
 github.com/ezchr/go-mcjava v0.2.9 h1:/TT1E/YwZp6+/yvVs10CDz0DywdXYqEYKO0k0BoxOws=
 github.com/ezchr/go-mcjava v0.2.9/go.mod h1:HOaSPx0QM+jt5w6VgvlYxgZu1PpyQX0h6BR+bZ/XES0=
 github.com/ezchr/go-nethernet v1.0.31 h1:/60AJSFPs72vSaOCplD+6a+fnPJ8tbnCsCBGqRongLU=

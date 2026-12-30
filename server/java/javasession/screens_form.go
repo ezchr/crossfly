@@ -150,8 +150,8 @@ func writeDrawnLines(w *wire.Writer, c *javapack.Compiled, form int32) {
 			text.BoolTag(w, "italic", r.Italic)
 			text.BoolTag(w, "underlined", false)
 			text.BoolTag(w, "strikethrough", false)
-			text.BoolTag(w, "obfuscated", false)
-			text.IntTag(w, "shadow_color", 0)
+			text.BoolTag(w, "obfuscated", r.Obfuscated)
+			text.IntTag(w, "shadow_color", int32(r.ShadowARGB()))
 			if r.Click >= 0 {
 				text.Key(w, text.TagCompound, "click_event")
 				text.StringTag(w, "action", "custom")

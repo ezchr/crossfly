@@ -65,6 +65,12 @@ func (s *Session) noteHUD(global, t string) bool {
 		if h.globals == nil {
 			h.globals = javapack.HudGlobals{}
 		}
+		// A text the pack's HUD keeps on screen when others follow it.
+		for _, k := range sc.HUD.Keeps {
+			if key := javapack.HudKeptKey(k); k.Global == global && strings.Contains(t, k.Marker) && h.globals[key] != t {
+				h.globals[key], h.dirty = t, true
+			}
+		}
 		if h.globals[global] != t {
 			h.globals[global], h.dirty = t, true
 		}

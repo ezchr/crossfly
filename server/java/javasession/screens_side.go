@@ -163,11 +163,7 @@ func drawnRuns(runs []javapack.DrawRun) []byte {
 			if r.Italic {
 				text.BoolTag(w, "italic", true)
 			}
-			shadow := uint32(0)
-			if r.Shadow { // a quarter of the colour, as the client's own
-				shadow = 0xFF000000 | r.Color>>2&0x3F3F3F
-			}
-			text.IntTag(w, "shadow_color", int32(shadow))
+			text.IntTag(w, "shadow_color", int32(r.ShadowARGB()))
 			w.Byte(text.TagEnd)
 		}
 	}
